@@ -1,0 +1,350 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:karida_mesh/app/app_controller.dart';
+import 'package:karida_mesh/app/map/geo.dart';
+import 'package:karida_mesh/app/map/map_input.dart';
+import 'package:karida_mesh/app/map/own_place.dart';
+import 'package:karida_mesh/app/map/waypoints/waypoints.dart';
+import 'package:karida_mesh/data/mesh_store.dart';
+import 'package:karida_mesh/data/waypoint.dart';
+import 'package:karida_mesh/main.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'simple_areas.dart';
+import 'simple_map.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory folder;
+  setUp(() => folder = Directory.systemTemp.createTempSync());
+  tearDown(() => folder.deleteSync(recursive: true));
+
+  Waypoint at(double lat, String name, {int id = 0}) => Waypoint(
+    id: id,
+    lat: lat,
+    lon: 139,
+    name: name,
+    kind: WaypointKind.trap,
+    note: 'cedar',
+    made: DateTime(2026, 12, 29, 9),
+  );
+
+  group('store', () {
+    test('kept, changed and deleted', () {
+      final path = '${folder.path}/mesh.db';
+      var db = MeshStore(path);
+      final id = db.waypoints.save(at(35.1, 'Trap'));
+      db.close();
+      db = MeshStore(path);
+      final w = db.waypoints.all().single;
+      expect(
+        (w.id, w.lat, w.lon, w.name, w.kind, w.note, w.made),
+        (
+          id,
+          35.1,
+          139.0,
+          'Trap',
+          WaypointKind.trap,
+          'cedar',
+          DateTime(2026, 12, 29, 9),
+        ),
+      );
+      db.waypoints.save(at(35.2, 'Trap 2', id: id));
+      expect(db.waypoints.all().single.name, 'Trap 2');
+      db.waypoints.delete(id);
+      expect(db.waypoints.all(), isEmpty);
+      // An open panel must not show another one later.
+      expect(db.waypoints.save(at(35, 'Next')), isNot(id));
+      db.close();
+      expect('$w', 'Waypoint');
+    });
+
+    test('the nearest first', () {
+      final db = MeshStore.inMemory();
+      final all = Waypoints(db.waypoints)
+        ..save(at(35.3, 'far'))
+        ..save(at(35.1, 'near'))
+        ..save(at(35.2, 'middle'));
+      Iterable<String> names(Spot? own) => all.from(own).map((w) => w.name);
+      expect(names(const Spot(35, 139)), ['near', 'middle', 'far']);
+      expect(names(null), ['middle', 'near', 'far']);
+      db.close();
+    });
+  });
+
+  testWidgets('two maps share the own place', (t) async {
+    var listening = 0;
+    late MockStreamHandlerEventSink phone;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockStreamHandler(
+          const EventChannel('mesh/place'),
+          MockStreamHandler.inline(
+            onListen: (_, sink) {
+              listening++;
+              phone = sink;
+            },
+            onCancel: (_) => listening--,
+          ),
+        );
+    Future<void> settle() async {
+      for (var i = 0; i < 5; i++) {
+        await t.pump();
+      }
+    }
+
+    final below = OwnPlace()..wanted = true;
+    await settle();
+    phone.success([35.1, 139.2, 12.5]);
+    await settle();
+    final above = OwnPlace()..wanted = true;
+    await settle();
+    expect(listening, 1);
+    expect(above.value!.position.lat, 35.1);
+    above.dispose();
+    await settle();
+    // The one below still hears the phone.
+    phone.success([35.3, 139.2, 12.5]);
+    await settle();
+    expect((listening, below.value!.position.lat), (1, 35.3));
+    below.dispose();
+    await settle();
+    expect(listening, 0);
+  });
+
+  group('screens', () {
+    late AppController c;
+    late String answer;
+    setUp(() {
+      answer = 'granted';
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('mesh/phone'), (
+            m,
+          ) async {
+            if (m.method == 'location') return answer;
+            throw MissingPluginException();
+          });
+    });
+
+    Future<void> open(
+      WidgetTester t, {
+      String lang = 'en',
+      double scale = 1,
+      Size size = const Size(360, 720),
+    }) async {
+      t.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      c = AppController(folder);
+      addTearDown(c.dispose);
+      await t.runAsync(c.begin);
+      await t.pumpWidget(
+        KaridaMesh(
+          c,
+          locale: Locale(lang),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
+      );
+      await t.pumpAndSettle();
+      // Without a device the app opens somewhere else.
+      await t.tap(find.text(lang == 'ja' ? '地図' : 'Map').last);
+      await t.pumpAndSettle();
+    }
+
+    Future<void> tap(WidgetTester t, Finder f) async {
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.tap(f);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    }
+
+    Future<void> close(WidgetTester t) async {
+      await t.pumpWidget(const SizedBox());
+      expect(t.takeException(), isNull);
+    }
+
+    /// The map on the page that is open. The one below may be drawn later.
+    MapInput top(WidgetTester t) =>
+        t.widget<SimpleMap>(find.byType(SimpleMap).last).input;
+
+    Future<void> hold(WidgetTester t, Spot at) async {
+      SimpleMap.last.onMoved(MapCamera(at, 14));
+      SimpleMap.last.onHold!(at);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('press, choose, write, change and delete', (t) async {
+      await open(t);
+      await hold(t, const Spot(35.45, 139.16));
+      expect(find.text('Choose the place'), findsOneWidget);
+      // The map was moved below the pin.
+      top(t).onMoved(const MapCamera(Spot(35.46, 139.17), 15));
+      await t.pump();
+      await tap(t, find.text('Use this place'));
+      await t.enterText(find.byType(TextField).first, ' Cedar ');
+      await tap(t, find.text('Trap'));
+      await tap(t, find.text('Save'));
+
+      final w = c.store.waypoints.all().single;
+      expect(
+        (w.lat, w.lon, w.name, w.kind),
+        (35.46, 139.17, 'Cedar', WaypointKind.trap),
+      );
+      expect(SimpleMap.last.selectedPin, w.id);
+      expect(find.text('Only me'), findsOneWidget);
+
+      await tap(t, find.text('Edit'));
+      expect(find.text('Edit waypoint'), findsOneWidget);
+      await tap(t, find.text('Change place'));
+      top(t).onMoved(const MapCamera(Spot(35.5, 139.2), 15));
+      await t.pump();
+      await tap(t, find.text('Use this place'));
+      await t.enterText(find.byType(TextField).first, '');
+      await tap(t, find.text('Water'));
+      await tap(t, find.text('Save'));
+      final changed = c.store.waypoints.all().single;
+      // Without a name it is called like its icon.
+      expect((changed.id, changed.lat, changed.name), (w.id, 35.5, 'Water'));
+      expect(changed.made, w.made);
+
+      await tap(t, find.text('Delete'));
+      await tap(t, find.text('Cancel'));
+      expect(c.store.waypoints.all(), hasLength(1));
+      await tap(t, find.text('Delete'));
+      await tap(t, find.text('Delete').last);
+      expect(c.store.waypoints.all(), isEmpty);
+      expect(SimpleMap.last.pins, isEmpty);
+      expect(find.text('Records'), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('too far away to choose a place', (t) async {
+      await open(t);
+      SimpleMap.last.onHold!(const Spot(35.45, 139.16));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Zoom in'), findsOneWidget);
+      await tap(t, find.text('Use this place'));
+      expect(find.text('Choose the place'), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('here: at once if the place is good', (t) async {
+      await open(t);
+      // The search sign turns, so nothing settles.
+      await t.tap(find.byTooltip('Show where I am'));
+      await t.pump();
+      await t.pump();
+      SimpleMap.last.onOwn(const Spot(35.4, 139.1, accuracy: 10));
+      await t.pumpAndSettle();
+      await tap(t, find.text('Records'));
+      expect(find.text('None yet'), findsOneWidget);
+      // Otherwise nobody knows any more where "here" is.
+      expect(SimpleMap.last.showOwn, isTrue);
+      await tap(t, find.text('Set a waypoint here'));
+      await tap(t, find.text('Car'));
+      await tap(t, find.text('Save'));
+      expect(c.store.waypoints.all().single.lat, 35.4);
+      expect(find.text('This position is close to you'), findsOneWidget);
+
+      // Seen again in the list.
+      await tap(t, find.byTooltip('Close'));
+      SimpleMap.last.onOwn(const Spot(35.41, 139.1, accuracy: 10));
+      await t.pump();
+      await tap(t, find.text('Records'));
+      await tap(t, find.text('Waypoints'));
+      expect(find.text('About 1.1 km south of you'), findsOneWidget);
+      await tap(t, find.text('Car'));
+      expect(SimpleMap.last.selectedPin, isNotNull);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(SimpleMap.last.selectedPin, isNull);
+      await close(t);
+    });
+
+    testWidgets('here: a rough place is shown on the map first', (t) async {
+      await open(t);
+      // The search sign turns, so nothing settles.
+      await t.tap(find.byTooltip('Show where I am'));
+      await t.pump();
+      await t.pump();
+      SimpleMap.last.onOwn(const Spot(35.4, 139.1, accuracy: 400));
+      await t.pumpAndSettle();
+      await tap(t, find.text('Records'));
+      await t.tap(find.text('Set a waypoint here'));
+      // It still waits for a better place, so nothing settles.
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('Choose the place'), findsOneWidget);
+      MapCamera? to;
+      top(t).mover.onGo = (x) => to = x;
+      top(t).onOwn(const Spot(35.41, 139.1, accuracy: 15));
+      await t.pumpAndSettle();
+      expect(to!.at.lat, 35.41);
+      await close(t);
+    });
+
+    testWidgets('here: location is not allowed', (t) async {
+      answer = 'denied';
+      await open(t);
+      await tap(t, find.text('Records'));
+      await tap(t, find.text('Set a waypoint here'));
+      expect(find.textContaining('not allowed'), findsOneWidget);
+      await tap(t, find.text('Close'));
+      // The user can still choose the place by hand.
+      expect(find.text('Choose the place'), findsOneWidget);
+      expect(SimpleMap.last.showOwn, isFalse);
+      await close(t);
+    });
+
+    testWidgets('no place and no name in the log', (t) async {
+      await open(t);
+      await hold(t, const Spot(35.45, 139.16));
+      await tap(t, find.text('Use this place'));
+      await t.enterText(find.byType(TextField).first, 'Cedar');
+      await tap(t, find.text('Save'));
+      expect(c.store.waypoints.all(), hasLength(1));
+      await close(t);
+      for (final f in folder.listSync().whereType<File>()) {
+        if (!f.path.contains('log')) continue;
+        final all = String.fromCharCodes(f.readAsBytesSync());
+        expect(all, isNot(matches(RegExp(r'35\.45|139\.16|Cedar'))));
+      }
+    });
+
+    for (final lang in ['ja', 'en']) {
+      for (final (size, scale) in const [
+        (Size(360, 640), 2.0),
+        (Size(740, 360), 1.0),
+      ]) {
+        testWidgets('every page fits, $lang, $size, $scale', (t) async {
+          final ja = lang == 'ja';
+          await open(t, lang: lang, size: size, scale: scale);
+          await tap(t, find.text(ja ? '記録' : 'Records'));
+          await tap(t, find.text(ja ? '目印' : 'Waypoints'));
+          await t.binding.handlePopRoute();
+          await t.pumpAndSettle();
+          await hold(t, const Spot(35.45, 139.16));
+          await tap(t, find.text(ja ? 'ここにする' : 'Use this place'));
+          await t.enterText(
+            find.byType(TextField).first,
+            'A very long name for a small waypoint',
+          );
+          FocusManager.instance.primaryFocus?.unfocus();
+          await t.pumpAndSettle();
+          await tap(t, find.text(ja ? 'わな' : 'Trap'));
+          await tap(t, find.text(ja ? '保存' : 'Save'));
+          await tap(t, find.text(ja ? '編集' : 'Edit'));
+          await tap(t, find.text(ja ? '保存' : 'Save'));
+          await tap(t, find.byTooltip(ja ? '閉じる' : 'Close'));
+          await close(t);
+        });
+      }
+    }
+  });
+}

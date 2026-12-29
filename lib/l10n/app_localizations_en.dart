@@ -1099,4 +1099,120 @@ class L10nEn extends L10n {
   @override
   String get independent =>
       'Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.';
+
+  @override
+  String get records => 'Records';
+
+  @override
+  String get setHere => 'Set a waypoint here';
+
+  @override
+  String get holdHint => 'Or press and hold the map for another place';
+
+  @override
+  String get waypoints => 'Waypoints';
+
+  @override
+  String waypointCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count',
+      zero: 'None yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waypointsEmpty =>
+      'Set a waypoint to find a place again, for example your car or a trap. Waypoints stay on this phone.';
+
+  @override
+  String get addWaypoint => 'Set a waypoint';
+
+  @override
+  String get pinHint => 'Move the map until the pin is at the right place.';
+
+  @override
+  String get pinFar => 'Zoom in to the place you want to mark.';
+
+  @override
+  String get choosePlace => 'Choose the place';
+
+  @override
+  String get useMyPlace => 'Use my place';
+
+  @override
+  String get useThisPlace => 'Use this place';
+
+  @override
+  String get newWaypoint => 'New waypoint';
+
+  @override
+  String get editWaypoint => 'Edit waypoint';
+
+  @override
+  String get changePlace => 'Change place';
+
+  @override
+  String get waypointName => 'Name';
+
+  @override
+  String get waypointKind => 'Icon';
+
+  @override
+  String get waypointNote => 'Note (optional)';
+
+  @override
+  String get onlyThisPhone => 'Stays on this phone.';
+
+  @override
+  String get saveWaypoint => 'Save';
+
+  @override
+  String get waypointFailed =>
+      'This waypoint could not be saved. Is there free space on the phone?';
+
+  @override
+  String get deleteWaypointFailed =>
+      'This waypoint could not be deleted. Please try again.';
+
+  @override
+  String get deleteWaypointNote => 'This cannot be undone.';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get waypointMade => 'Set on';
+
+  @override
+  String get whoSees => 'Who can see it';
+
+  @override
+  String get onlyMe => 'Only me';
+
+  @override
+  String get kindPlace => 'Place';
+
+  @override
+  String get kindMeeting => 'Meeting';
+
+  @override
+  String get kindCar => 'Car';
+
+  @override
+  String get kindWater => 'Water';
+
+  @override
+  String get kindDanger => 'Danger';
+
+  @override
+  String get kindHut => 'Hut';
+
+  @override
+  String get kindTrap => 'Trap';
+
+  @override
+  String get kindAnimal => 'Animal';
 }

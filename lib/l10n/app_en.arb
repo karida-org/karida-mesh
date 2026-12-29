@@ -652,5 +652,47 @@
   "aboutMeshtastic": "To talk to the devices, the app uses the message definitions of the Meshtastic project, also under GPL-3.0.",
   "messageDefinitions": "Meshtastic message definitions",
   "trademark": "Meshtastic® is a registered trademark of Meshtastic LLC. Meshtastic software components are released under various licenses, see GitHub for details. No warranty is provided - use at your own risk.",
-  "independent": "Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC."
+  "independent": "Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.",
+  "records": "Records",
+  "setHere": "Set a waypoint here",
+  "holdHint": "Or press and hold the map for another place",
+  "waypoints": "Waypoints",
+  "waypointCount": "{count, plural, =0{None yet} other{{count}}}",
+  "@waypointCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "waypointsEmpty": "Set a waypoint to find a place again, for example your car or a trap. Waypoints stay on this phone.",
+  "addWaypoint": "Set a waypoint",
+  "pinHint": "Move the map until the pin is at the right place.",
+  "pinFar": "Zoom in to the place you want to mark.",
+  "choosePlace": "Choose the place",
+  "useMyPlace": "Use my place",
+  "useThisPlace": "Use this place",
+  "newWaypoint": "New waypoint",
+  "editWaypoint": "Edit waypoint",
+  "changePlace": "Change place",
+  "waypointName": "Name",
+  "waypointKind": "Icon",
+  "waypointNote": "Note (optional)",
+  "onlyThisPhone": "Stays on this phone.",
+  "saveWaypoint": "Save",
+  "waypointFailed": "This waypoint could not be saved. Is there free space on the phone?",
+  "deleteWaypointFailed": "This waypoint could not be deleted. Please try again.",
+  "deleteWaypointNote": "This cannot be undone.",
+  "edit": "Edit",
+  "waypointMade": "Set on",
+  "whoSees": "Who can see it",
+  "onlyMe": "Only me",
+  "kindPlace": "Place",
+  "kindMeeting": "Meeting",
+  "kindCar": "Car",
+  "kindWater": "Water",
+  "kindDanger": "Danger",
+  "kindHut": "Hut",
+  "kindTrap": "Trap",
+  "kindAnimal": "Animal"
 }

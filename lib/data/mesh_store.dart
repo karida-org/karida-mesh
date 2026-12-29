@@ -3,8 +3,9 @@ import 'package:sqlite3/sqlite3.dart';
 import '../radio/place.dart';
 import '../radio/radio_snapshot.dart';
 import 'message.dart';
+import 'waypoint_store.dart';
 
-/// Messages and people on this phone, also there without a connection.
+/// Messages, people and waypoints on this phone, also there without a connection.
 class MeshStore {
   MeshStore(String path) : _db = sqlite3.open(path) {
     _setUp();
@@ -14,6 +15,7 @@ class MeshStore {
   }
 
   final Database _db;
+  late final waypoints = WaypointStore(_db);
 
   void _setUp() {
     if (_db.userVersion < 1) {
@@ -63,6 +65,14 @@ class MeshStore {
         ALTER TABLE peers ADD COLUMN place_time INTEGER;
         ALTER TABLE peers ADD COLUMN place_precision INTEGER;
         PRAGMA user_version = 3;
+        COMMIT;
+      ''');
+    }
+    if (_db.userVersion < 4) {
+      _db.execute('''
+        BEGIN;
+        ${WaypointStore.table}
+        PRAGMA user_version = 4;
         COMMIT;
       ''');
     }

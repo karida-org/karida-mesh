@@ -4,53 +4,76 @@ import 'package:flutter/rendering.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'geo.dart';
 import 'map_input.dart';
 import 'mark_view.dart';
+import 'waypoints/pin_view.dart';
 
-/// The people on the map. Not the layer of the map package, because that one
-/// hides everybody who is behind a mountain in 3D.
+/// The people and waypoints on the map. Not the layer of the map package,
+/// because that one hides everybody who is behind a mountain in 3D.
 class PeopleLayer extends StatelessWidget {
-  const PeopleLayer(
-    this.marks, {
-    required this.selected,
-    required this.onMark,
-    super.key,
-  });
+  const PeopleLayer(this.input, {super.key});
+  final MapInput input;
 
-  /// The newest positions first.
-  final List<Mark> marks;
-  final int? selected;
-  final void Function(int num) onMark;
+  /// Further away, the names of waypoints would only cover each other.
+  static const _names = 12.0;
+
+  /// From below to above: waypoints, then people, then what is selected. The
+  /// newest ones come first in the lists, so they are on top.
+  List<_Item> _items(double zoom) {
+    final all = [
+      for (final p in input.pins.reversed)
+        _pin(p, named: zoom >= _names, selected: p.id == input.selectedPin),
+      for (final m in input.marks.reversed) _person(m),
+    ];
+    return [...all.where((i) => !i.selected), ...all.where((i) => i.selected)];
+  }
+
+  _Item _person(Mark m) => _Item(
+    ValueKey(m.num),
+    m.at,
+    middle: MarkView.middle,
+    selected: m.num == input.selected,
+    onTap: () => input.onMark(m.num),
+    child: MarkView(m),
+  );
+
+  _Item _pin(Pin p, {required bool named, required bool selected}) => _Item(
+    ValueKey('pin ${p.id}'),
+    p.at,
+    middle: PinView.height(large: selected),
+    selected: selected,
+    label: p.name,
+    onTap: input.onPin == null ? null : () => input.onPin!(p.id),
+    child: PinView(
+      p.kind,
+      name: (named || selected) && p.name.isNotEmpty ? p.name : null,
+      large: selected,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final map = MapController.maybeOf(context);
     final camera = CameraPosition.maybeOf(context);
-    if (map == null || camera == null || marks.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    if (map == null || camera == null) return const SizedBox.shrink();
+    final all = _items(camera.zoom);
+    if (all.isEmpty) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, box) {
         final size = box.biggest;
-        // The last one is on top.
-        final all = [
-          for (final m in marks.reversed)
-            if (m.num != selected) m,
-          for (final m in marks)
-            if (m.num == selected) m,
-        ];
         final spots = map.toScreenLocations([
-          for (final m in all) Geographic(lon: m.at.lon, lat: m.at.lat),
+          for (final i in all) Geographic(lon: i.at.lon, lat: i.at.lat),
         ]);
         final near = (Offset.zero & size).inflate(130);
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            for (final (i, m) in all.indexed)
-              if (near.contains(spots[i]) &&
+            for (final (n, i) in all.indexed)
+              if (near.contains(spots[n]) &&
                   inFront(
-                    m.at.lat,
-                    m.at.lon,
+                    i.at.lat,
+                    i.at.lon,
                     lat: camera.center.lat,
                     lon: camera.center.lon,
                     zoom: camera.zoom,
@@ -62,19 +85,22 @@ class PeopleLayer extends StatelessWidget {
                         tan(camera.fieldOfView * degree2Radian / 2),
                   ))
                 Positioned(
-                  key: ValueKey(m.num),
-                  left: spots[i].dx,
-                  top: spots[i].dy - MarkView.middle,
+                  key: i.key,
+                  left: spots[n].dx,
+                  top: spots[n].dy - i.middle,
                   child: FractionalTranslation(
                     translation: const Offset(-0.5, 0),
                     child: _LetMapMove(
                       child: Semantics(
-                        button: true,
-                        selected: m.num == selected,
+                        button: i.onTap != null,
+                        selected: i.selected,
+                        label: i.label,
+                        excludeSemantics: i.label != null,
+                        onTap: i.label == null ? null : i.onTap,
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
-                          onTap: () => onMark(m.num),
-                          child: MarkView(m),
+                          onTap: i.onTap,
+                          child: i.child,
                         ),
                       ),
                     ),
@@ -85,6 +111,30 @@ class PeopleLayer extends StatelessWidget {
       },
     );
   }
+}
+
+/// Something that stands on the map.
+class _Item {
+  const _Item(
+    this.key,
+    this.at, {
+    required this.middle,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+    this.label,
+  });
+  final Key key;
+  final Spot at;
+
+  /// How far the place is below the upper edge of [child].
+  final double middle;
+  final bool selected;
+
+  /// Read aloud instead of the texts in [child].
+  final String? label;
+  final VoidCallback? onTap;
+  final Widget child;
 }
 
 /// A tilted map also gives a point on the screen for places behind the

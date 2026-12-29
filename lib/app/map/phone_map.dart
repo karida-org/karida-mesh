@@ -233,6 +233,9 @@ class _PhoneMapState extends State<PhoneMap> {
       }
     },
     onClick: (_) => _in.onGround(),
+    onLongClick: _in.onHold == null
+        ? null
+        : (e) => _in.onHold?.call(Spot(e.point.lat, e.point.lon)),
     onCameraMoveEnd: (e) {
       if (!mounted) return;
       _in.onMoved(_read(e.camera));
@@ -294,7 +297,7 @@ class _PhoneMapState extends State<PhoneMap> {
               ),
       ),
       if (_in.frame case final metres?) FrameLayer(metres),
-      PeopleLayer(_in.marks, selected: _in.selected, onMark: _in.onMark),
+      PeopleLayer(_in),
     ],
   );
 }
