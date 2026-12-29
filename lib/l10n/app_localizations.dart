@@ -519,6 +519,324 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'You cannot write to this person now: your device does not have their key.'**
   String get noKeyNow;
+
+  /// No description provided for @joinTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a team'**
+  String get joinTeam;
+
+  /// No description provided for @invite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get invite;
+
+  /// No description provided for @joinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code of the invitation, or paste the link.'**
+  String get joinHint;
+
+  /// No description provided for @noCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is not available. You can paste the link instead.'**
+  String get noCamera;
+
+  /// No description provided for @cameraRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The app may not use the camera. You can allow it in the settings of your phone, or paste the link.'**
+  String get cameraRefused;
+
+  /// No description provided for @pasteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste link'**
+  String get pasteLink;
+
+  /// No description provided for @nothingToPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no invitation in the clipboard. Copy the link first.'**
+  String get nothingToPaste;
+
+  /// No description provided for @notAnInvitation.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an invitation to a team.'**
+  String get notAnInvitation;
+
+  /// No description provided for @linkDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation is damaged. Ask for a new one.'**
+  String get linkDamaged;
+
+  /// No description provided for @otherCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation has radio settings for another country. This app only sets up devices for Japan, so nothing was changed.'**
+  String get otherCountry;
+
+  /// No description provided for @unusualRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation has radio settings this app does not support. Nothing was changed.'**
+  String get unusualRadio;
+
+  /// No description provided for @deviceNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your device first.'**
+  String get deviceNeeded;
+
+  /// No description provided for @joinQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Join \"{team}\"?'**
+  String joinQuestion(String team);
+
+  /// No description provided for @useQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to \"{team}\"?'**
+  String useQuestion(String team);
+
+  /// No description provided for @alreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device is already set to \"{team}\".'**
+  String alreadyIn(String team);
+
+  /// No description provided for @publicTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Everybody nearby can read the messages of this team.'**
+  String get publicTeam;
+
+  /// No description provided for @staysOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on your device: {names}. This app shows and announces only messages of the team in use.'**
+  String staysOn(String names);
+
+  /// No description provided for @goesAway.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be removed from your device: {names}. To get back in later, you need a new invitation.'**
+  String goesAway(String names);
+
+  /// No description provided for @radioChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio setting changes to {radio}. You will no longer hear people who use the old setting.'**
+  String radioChanges(String radio);
+
+  /// No description provided for @positionExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Your exact position is sent to: {team}'**
+  String positionExact(String team);
+
+  /// No description provided for @positionRough.
+  ///
+  /// In en, this message translates to:
+  /// **'Your approximate position is sent to: {team}'**
+  String positionRough(String team);
+
+  /// No description provided for @positionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position is not sent to any team.'**
+  String get positionNone;
+
+  /// No description provided for @toInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can pass messages and positions on to the internet.'**
+  String get toInternet;
+
+  /// No description provided for @restartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device then restarts. This takes about a minute.'**
+  String get restartNote;
+
+  /// No description provided for @join.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get join;
+
+  /// No description provided for @useTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get useTeam;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @noRadioYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device has no radio setting yet, and this invitation does not contain one. Ask for an invitation for a new device.'**
+  String get noRadioYet;
+
+  /// No description provided for @noPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no room for another team on your device.'**
+  String get noPlace;
+
+  /// No description provided for @unknownRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device has unusual radio settings. This app cannot tell what joining would change, so it changes nothing.'**
+  String get unknownRadio;
+
+  /// No description provided for @changing.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up your device'**
+  String get changing;
+
+  /// No description provided for @changingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the device near your phone and leave the app open.'**
+  String get changingNote;
+
+  /// No description provided for @joined.
+  ///
+  /// In en, this message translates to:
+  /// **'You are in \"{team}\"'**
+  String joined(String team);
+
+  /// No description provided for @joinedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The app has read the new settings back from your device.'**
+  String get joinedNote;
+
+  /// No description provided for @undone.
+  ///
+  /// In en, this message translates to:
+  /// **'The old settings are back.'**
+  String get undone;
+
+  /// No description provided for @undoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The app has read them back from your device.'**
+  String get undoneNote;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @undoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo is possible as long as this page is open.'**
+  String get undoNote;
+
+  /// No description provided for @writeUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Your device still has the old settings.'**
+  String get writeUnchanged;
+
+  /// No description provided for @writeUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'The app could not confirm the change. Keep the device near your phone and try again.'**
+  String get writeUnsure;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @inviteTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation to \"{team}\"'**
+  String inviteTo(String team);
+
+  /// No description provided for @inviteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever has this code can read the messages and positions of the team. Show it only to people you want in the team.'**
+  String get inviteWarning;
+
+  /// No description provided for @inviteRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Everybody in the team needs the same radio setting: {radio}'**
+  String inviteRadio(String radio);
+
+  /// No description provided for @forNewDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'For a new device'**
+  String get forNewDevice;
+
+  /// No description provided for @forNewDeviceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Also sets the radio setting in the official Meshtastic app. Removes all other teams from the other device.'**
+  String get forNewDeviceNote;
+
+  /// No description provided for @shareLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the link'**
+  String get shareLink;
+
+  /// No description provided for @cannotInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'The public channel needs no invitation: everybody nearby can read it.'**
+  String get cannotInvite;
+
+  /// No description provided for @qrLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code of the invitation'**
+  String get qrLabel;
+
+  /// No description provided for @otherTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'Other teams on your device'**
+  String get otherTeams;
+
+  /// No description provided for @slotOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Japan, {preset}, slot {slot}'**
+  String slotOnly(String preset, int slot);
+
+  /// No description provided for @notForRealDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'This version does not change real devices yet. You can try it with the simulated device.'**
+  String get notForRealDevices;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

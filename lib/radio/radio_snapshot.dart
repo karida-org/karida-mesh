@@ -1,12 +1,9 @@
-import 'dart:convert';
-
-import 'package:crypto/crypto.dart';
-
 import '../proto/meshtastic/channel.pb.dart';
 import '../proto/meshtastic/config.pb.dart';
 import '../proto/meshtastic/mesh.pb.dart';
 import '../proto/meshtastic/portnums.pbenum.dart';
 import '../proto/meshtastic/telemetry.pb.dart';
+import 'device_settings.dart';
 
 /// A person, animal or thing with a radio, as our device knows it.
 class Peer {
@@ -53,8 +50,8 @@ class ChannelInfo {
 
 /// What the app keeps from a device.
 ///
-/// The device also sends its private key, the admin keys and the channel keys.
-/// They are dropped here and must never reach the screen, the log or the disk.
+/// The device also sends its private key and the admin keys. They are dropped
+/// here. The channel keys are only in [settings], see there.
 class RadioSnapshot {
   int? nodeNum;
   String? firmware;
@@ -67,6 +64,10 @@ class RadioSnapshot {
   final channels = <int, ChannelInfo>{};
   final nodes = <int, Peer>{};
   int messages = 0;
+
+  final _channels = <Channel>[];
+  Config_LoRaConfig _lora = Config_LoRaConfig();
+  DeviceSettings get settings => DeviceSettings(_channels, _lora);
 
   Peer? get self => nodeNum == null ? null : nodes[nodeNum];
   int? get battery => self?.battery;
@@ -82,12 +83,6 @@ class RadioSnapshot {
   static String idOf(int num) =>
       '!${(num & 0xffffffff).toRadixString(16).padLeft(8, '0')}';
 
-  /// A short fingerprint of name and key. The key cannot be read from it.
-  static String _channelId(ChannelSettings s) => sha256
-      .convert([...utf8.encode(s.name), 0, ...s.psk])
-      .toString()
-      .substring(0, 16);
-
   /// Reads one message of the start download.
   void add(FromRadio m) {
     messages++;
@@ -101,10 +96,11 @@ class RadioSnapshot {
         _addNode(m.nodeInfo);
       case FromRadio_PayloadVariant.channel:
         final c = m.channel;
+        _channels.add(c);
         if (c.role != Channel_Role.DISABLED) {
           channels[c.index] = ChannelInfo(
             c.index,
-            _channelId(c.settings),
+            DeviceSettings.idOf(c.settings),
             c.settings.name,
             isMain: c.role == Channel_Role.PRIMARY,
           );
@@ -117,6 +113,7 @@ class RadioSnapshot {
   }
 
   void _addLora(Config_LoRaConfig c) {
+    _lora = c;
     region = c.region.name;
     preset = c.usePreset ? c.modemPreset.name : null;
     slot = c.channelNum;

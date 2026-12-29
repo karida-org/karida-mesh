@@ -10,9 +10,11 @@ import '../data/messenger.dart';
 import '../log/app_log.dart';
 import '../notify/notifier.dart';
 import '../radio/ble_mesh_link.dart';
+import '../radio/device_settings.dart';
 import '../radio/mesh_link.dart';
 import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
+import '../radio/settings_writer.dart';
 import '../radio/simulated_link.dart';
 import 'my_device.dart';
 import 'phone.dart';
@@ -275,6 +277,27 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   List<Message> personMessages(int peer) => current?.num == null
       ? const []
       : store.messages(Talk.person(current!.num!, peer));
+
+  /// Real devices are read only until Daniel has agreed to the first test.
+  bool get mayChange => session?.link.deviceId == SimulatedLink.id;
+
+  /// The device reports settings it may not have saved.
+  bool get unsaved => session?.unsaved ?? false;
+
+  /// True while the settings of the device are being written.
+  bool changing = false;
+
+  /// Writes [target] to the connected device and reads it back.
+  Future<WriteResult> change(DeviceSettings target) async {
+    if (!mayChange) throw StateError('Not for real devices yet');
+    if (changing) throw StateError('Already changing');
+    changing = true;
+    try {
+      return await SettingsWriter(session!).write(target);
+    } finally {
+      changing = false;
+    }
+  }
 
   Future<void> send(String text, {Peer? to}) => to == null
       ? messenger!.sendToTeam(text)

@@ -273,4 +273,206 @@ class L10nEn extends L10n {
   @override
   String get noKeyNow =>
       'You cannot write to this person now: your device does not have their key.';
+
+  @override
+  String get joinTeam => 'Join a team';
+
+  @override
+  String get invite => 'Invite';
+
+  @override
+  String get joinHint =>
+      'Scan the QR code of the invitation, or paste the link.';
+
+  @override
+  String get noCamera =>
+      'The camera is not available. You can paste the link instead.';
+
+  @override
+  String get cameraRefused =>
+      'The app may not use the camera. You can allow it in the settings of your phone, or paste the link.';
+
+  @override
+  String get pasteLink => 'Paste link';
+
+  @override
+  String get nothingToPaste =>
+      'There is no invitation in the clipboard. Copy the link first.';
+
+  @override
+  String get notAnInvitation => 'This is not an invitation to a team.';
+
+  @override
+  String get linkDamaged => 'This invitation is damaged. Ask for a new one.';
+
+  @override
+  String get otherCountry =>
+      'This invitation has radio settings for another country. This app only sets up devices for Japan, so nothing was changed.';
+
+  @override
+  String get unusualRadio =>
+      'This invitation has radio settings this app does not support. Nothing was changed.';
+
+  @override
+  String get deviceNeeded => 'Connect your device first.';
+
+  @override
+  String joinQuestion(String team) {
+    return 'Join \"$team\"?';
+  }
+
+  @override
+  String useQuestion(String team) {
+    return 'Switch to \"$team\"?';
+  }
+
+  @override
+  String alreadyIn(String team) {
+    return 'Your device is already set to \"$team\".';
+  }
+
+  @override
+  String get publicTeam =>
+      'Everybody nearby can read the messages of this team.';
+
+  @override
+  String staysOn(String names) {
+    return 'Stays on your device: $names. This app shows and announces only messages of the team in use.';
+  }
+
+  @override
+  String goesAway(String names) {
+    return 'Will be removed from your device: $names. To get back in later, you need a new invitation.';
+  }
+
+  @override
+  String radioChanges(String radio) {
+    return 'The radio setting changes to $radio. You will no longer hear people who use the old setting.';
+  }
+
+  @override
+  String positionExact(String team) {
+    return 'Your exact position is sent to: $team';
+  }
+
+  @override
+  String positionRough(String team) {
+    return 'Your approximate position is sent to: $team';
+  }
+
+  @override
+  String get positionNone => 'Your position is not sent to any team.';
+
+  @override
+  String get toInternet =>
+      'Members can pass messages and positions on to the internet.';
+
+  @override
+  String get restartNote =>
+      'Your device then restarts. This takes about a minute.';
+
+  @override
+  String get join => 'Join';
+
+  @override
+  String get useTeam => 'Use';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get noRadioYet =>
+      'Your device has no radio setting yet, and this invitation does not contain one. Ask for an invitation for a new device.';
+
+  @override
+  String get noPlace => 'There is no room for another team on your device.';
+
+  @override
+  String get unknownRadio =>
+      'Your device has unusual radio settings. This app cannot tell what joining would change, so it changes nothing.';
+
+  @override
+  String get changing => 'Setting up your device';
+
+  @override
+  String get changingNote =>
+      'Keep the device near your phone and leave the app open.';
+
+  @override
+  String joined(String team) {
+    return 'You are in \"$team\"';
+  }
+
+  @override
+  String get joinedNote =>
+      'The app has read the new settings back from your device.';
+
+  @override
+  String get undone => 'The old settings are back.';
+
+  @override
+  String get undoneNote => 'The app has read them back from your device.';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get undoNote => 'Undo is possible as long as this page is open.';
+
+  @override
+  String get writeUnchanged =>
+      'That did not work. Your device still has the old settings.';
+
+  @override
+  String get writeUnsure =>
+      'The app could not confirm the change. Keep the device near your phone and try again.';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String inviteTo(String team) {
+    return 'Invitation to \"$team\"';
+  }
+
+  @override
+  String get inviteWarning =>
+      'Whoever has this code can read the messages and positions of the team. Show it only to people you want in the team.';
+
+  @override
+  String inviteRadio(String radio) {
+    return 'Everybody in the team needs the same radio setting: $radio';
+  }
+
+  @override
+  String get forNewDevice => 'For a new device';
+
+  @override
+  String get forNewDeviceNote =>
+      'Also sets the radio setting in the official Meshtastic app. Removes all other teams from the other device.';
+
+  @override
+  String get shareLink => 'Send the link';
+
+  @override
+  String get cannotInvite =>
+      'The public channel needs no invitation: everybody nearby can read it.';
+
+  @override
+  String get qrLabel => 'QR code of the invitation';
+
+  @override
+  String get otherTeams => 'Other teams on your device';
+
+  @override
+  String slotOnly(String preset, int slot) {
+    return 'Japan, $preset, slot $slot';
+  }
+
+  @override
+  String get notForRealDevices =>
+      'This version does not change real devices yet. You can try it with the simulated device.';
 }

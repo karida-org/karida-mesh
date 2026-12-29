@@ -2,9 +2,18 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
+import 'package:karida_mesh/app/invite_screen.dart';
+import 'package:karida_mesh/app/join_confirm_screen.dart';
 import 'package:karida_mesh/app/my_device.dart';
+import 'package:karida_mesh/app/qr_view.dart';
+import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
+import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
+import 'package:karida_mesh/radio/settings_writer.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
+import 'package:karida_mesh/team/join_plan.dart';
+import 'package:karida_mesh/team/team_link.dart';
+import 'package:karida_mesh/theme/mesh_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -96,6 +105,122 @@ void main() {
       c.dispose();
     });
   });
+
+  test('a real device is not changed', () async {
+    final a = AppController(
+      folder,
+      makeLink: (id) => link = SimulatedLink(
+        deviceId: id,
+        delay: const Duration(milliseconds: 1),
+      ),
+    );
+    await a.begin();
+    await a.connect(const MyDevice('AA:BB', 'Real'));
+    await until(() => a.isReady);
+    expect(a.mayChange, isFalse);
+    await expectLater(a.change(a.data!.settings), throwsStateError);
+    expect(link.sent.every((m) => m.hasWantConfigId()), isTrue);
+    a.dispose();
+  });
+
+  test('joining leaves no key on the disk', () async {
+    final a = make();
+    await a.begin();
+    await a.connect(device);
+    await until(() => a.isReady);
+    final plan = JoinPlan(
+      a.data!.settings,
+      TeamLink([
+        ChannelSettings(name: 'New', psk: 'SECRETKEY-OF-NEW'.codeUnits),
+      ]),
+    );
+    expect(await a.change(plan.after), WriteResult.done);
+    expect(a.data!.main!.name, 'New');
+    a.dispose();
+    for (final f in folder.listSync().whereType<File>()) {
+      final all = String.fromCharCodes(f.readAsBytesSync());
+      expect(all, isNot(contains('SECRETKEY')), reason: f.path);
+    }
+  });
+
+  for (final lang in ['ja', 'en']) {
+    testWidgets('join, undo and invite on a small phone, $lang', (t) async {
+      t.view.physicalSize = const Size(320, 640);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      final l = lookupL10n(Locale(lang));
+      await t.runAsync(() async {
+        final c = make();
+        await c.begin();
+        await c.connect(device);
+        await until(() => c.isReady);
+        final before = c.data!.settings;
+        Future<void> show(Widget w) async {
+          await t.pumpWidget(
+            MaterialApp(
+              key: UniqueKey(),
+              theme: MeshTheme.light,
+              locale: Locale(lang),
+              localizationsDelegates: L10n.localizationsDelegates,
+              supportedLocales: L10n.supportedLocales,
+              home: w,
+            ),
+          );
+          await t.pump();
+          expect(t.takeException(), isNull);
+        }
+
+        Future<void> press(String text) async {
+          await t.scrollUntilVisible(
+            find.text(text),
+            100,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await t.pump();
+          await t.tap(find.text(text));
+          await t.pump();
+          expect(t.takeException(), isNull);
+        }
+
+        final link = TeamLink([
+          ChannelSettings(name: 'New', psk: List.filled(32, 7)),
+        ], replace: true);
+        await show(JoinConfirmScreen(c, link));
+        expect(find.text(l.joinQuestion('New')), findsOneWidget);
+        expect(find.text(l.goesAway('Trial')), findsOneWidget);
+        await press(l.join);
+        expect(find.text(l.changing), findsOneWidget);
+        await until(() => !c.changing);
+        await t.pump();
+        expect(find.text(l.joined('New')), findsOneWidget);
+        expect(c.data!.main!.name, 'New');
+        await press(l.undo);
+        await until(() => !c.changing);
+        await t.pump();
+        expect(find.text(l.undone), findsOneWidget);
+        expect(c.data!.settings.sameAs(before), isTrue);
+
+        await show(InviteScreen(c));
+        final qr = t.widget<QrView>(find.byType(QrView));
+        final invited = TeamLink.parse(qr.data);
+        expect(invited.channels.single.name, 'Trial');
+        expect(invited.replace, isFalse);
+        await press(l.forNewDevice);
+        await t.scrollUntilVisible(
+          find.byType(QrView),
+          -100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        final full = t.widget<QrView>(find.byType(QrView));
+        expect(TeamLink.parse(full.data).replace, isTrue);
+        expect(find.textContaining('SECRET'), findsNothing);
+        await t.pumpWidget(const SizedBox());
+        c.dispose();
+      });
+    });
+  }
 
   for (final lang in ['ja', 'en']) {
     for (final dark in [false, true]) {
