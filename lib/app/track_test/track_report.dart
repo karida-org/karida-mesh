@@ -24,6 +24,7 @@ class TrackReport {
     var listening = false;
     DateTime? from;
     var i = 0;
+    TrackEvent? first, before;
     void quiet(DateTime to) {
       if (!listening || from == null) return;
       final d = to.difference(from);
@@ -39,40 +40,62 @@ class TrackReport {
         case 'start' || 'continue':
           listening = true;
           from = e.time;
+          first = before = e;
         case 'pause' || 'finish':
           quiet(e.time);
           listening = false;
+          _use(first, e);
+          first = null;
         case 'interrupted':
           interruptions++;
+          // Until the last sign of life. What came later was not measured.
+          if (before case final b?) quiet(b.time);
           listening = false;
+          _use(first, before);
+          first = null;
+        default:
+          if (first != null) before = e;
       }
-      if (e.charging) wasCharging = true;
+      if (first != null && e.charging) wasCharging = true;
     }
+    _use(first, before);
     for (; i < fixes.length; i++) {
       quiet(fixes[i].$1.time);
       from = fixes[i].$1.time;
     }
-    quiet(until);
+    if (running || run.ended != null) quiet(until);
     for (final (f, saved, _) in fixes) {
       final late = saved.difference(f.time);
       if (late > longestDelay) longestDelay = late;
     }
-    final battery = [
-      for (final e in events)
-        if (e.level != null) e,
-    ];
-    if (battery.length > 1) {
-      final hours =
-          battery.last.time.difference(battery.first.time).inSeconds / 3600;
-      percent = battery.first.level! - battery.last.level!;
-      final (a, b) = (battery.first.charge, battery.last.charge);
-      if (a != null && b != null) milliampHours = (a - b) / 1000;
-      if (hours > 0) {
-        percentPerHour = percent! / hours;
-        if (milliampHours case final m?) milliampHoursPerHour = m / hours;
-      }
+    for (var n = 1; n < fixes.length; n++) {
+      final (x, y) = (fixes[n - 1].$1.at, fixes[n].$1.at);
+      if (x.lat == y.lat && x.lon == y.lon) repeated++;
     }
   }
+
+  /// Adds the battery of one stretch without a pause or an interruption.
+  void _use(TrackEvent? a, TrackEvent? b) {
+    if (a == null || b == null || identical(a, b)) return;
+    if (a.level == null || b.level == null) return;
+    measured += b.time.difference(a.time);
+    percent = (percent ?? 0) + a.level! - b.level!;
+    if (a.charge != null && b.charge != null) {
+      milliampHours = (milliampHours ?? 0) + (a.charge! - b.charge!) / 1000;
+    }
+  }
+
+  double? _perHour(num? used) => used == null || measured.inSeconds == 0
+      ? null
+      : used * 3600 / measured.inSeconds;
+  double? get percentPerHour => _perHour(percent);
+  double? get milliampHoursPerHour => _perHour(milliampHours);
+
+  /// The time the battery numbers are about, without pauses.
+  Duration measured = Duration.zero;
+
+  /// The same place as before, to the last digit: maybe not a new one.
+  int repeated = 0;
 
   final Run run;
   late final DateTime until;
@@ -83,7 +106,7 @@ class TrackReport {
   int interruptions = 0;
   bool wasCharging = false;
   int? percent;
-  double? percentPerHour, milliampHours, milliampHoursPerHour;
+  double? milliampHours;
 
   /// When the app was still running for sure.
   static DateTime lastSign(Run run, List<TrackEvent> events, DateTime? saved) {
@@ -104,11 +127,13 @@ class TrackReport {
   /// Plain English, only for this test.
   List<(String, String)> get rows => [
     ('Time', _span(until.difference(run.started))),
-    if (percent != null)
+    if (percent != null) ...[
+      ('Battery measured for', _span(measured)),
       (
         'Battery',
         '$percent %${percentPerHour == null ? '' : ', ${percentPerHour!.toStringAsFixed(1)} % per hour'}',
       ),
+    ],
     if (milliampHoursPerHour != null)
       (
         'Battery, exact',
@@ -124,6 +149,7 @@ class TrackReport {
         '$points, not used: ${uses[FixUse.still] ?? 0} standing still, '
             '${uses[FixUse.poor] ?? 0} poor, ${uses[FixUse.jump] ?? 0} jumps',
       ),
+      ('Exactly the same place again', '$repeated'),
       ('Longest time without a position', _span(longestSilence)),
       ('Longest delay until saved', _span(longestDelay)),
     ],

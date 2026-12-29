@@ -39,7 +39,7 @@ class TrackLine {
     if (last == null || _cut) return _begin(f);
     final d = distance(last.at, f.at);
     final silent = f.time.difference(_lastGood!);
-    final seconds = f.time.difference(last.time).inMilliseconds / 1000;
+    final seconds = silent.inMilliseconds / 1000;
     if (d > tooFast * (seconds < 1 ? 1 : seconds)) {
       // Again and again: then the place before was the wrong one.
       if (++_jumps < 5) return FixUse.jump;

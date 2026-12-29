@@ -57,7 +57,19 @@ class TrackRecorder extends ChangeNotifier {
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
   Future<void> start(int every) async {
-    if (state != TrackState.idle) return;
+    if (state != TrackState.idle || _busy) return;
+    // A second tap must not begin a second one.
+    _busy = true;
+    try {
+      await _start(every);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  bool _busy = false;
+
+  Future<void> _start(int every) async {
     problem = await _ask<String>('begin', 'Recording your track (test)');
     if (problem != null) return notifyListeners();
     run = Run(log.begin(_clock(), every), _clock(), null, every);

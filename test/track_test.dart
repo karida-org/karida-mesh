@@ -50,6 +50,16 @@ void main() {
       expect(l.metres, closeTo(15, 0.1));
     });
 
+    test('a jump after a long rest is still a jump', () {
+      final l = TrackLine()..add(fix(0, 0));
+      for (var s = 5; s <= 600; s += 5) {
+        l.add(fix(2, s));
+      }
+      expect(l.add(fix(5000, 605)), FixUse.jump);
+      expect(l.add(fix(12, 610)), FixUse.kept);
+      expect(l.metres, closeTo(12, 0.1));
+    });
+
     test('a tunnel is a gap and not distance', () {
       final l = TrackLine()
         ..add(fix(0, 0))
@@ -182,9 +192,45 @@ void main() {
       final report = TrackReport(log, log.runs().single, now);
       expect(report.metres, closeTo(30, 0.2));
       expect(report.longestSilence, lessThan(const Duration(minutes: 1)));
-      expect(report.percent, 6);
-      expect(report.milliampHours, 240);
+      // The two hours of the pause do not count.
+      expect(report.percent, 0);
+      expect(report.measured, lessThan(const Duration(minutes: 1)));
       expect(calls.last.method, 'interrupted');
+      r.dispose();
+      log.close();
+    });
+
+    test('the battery only counts while it is measured', () {
+      final log = open();
+      final run = log.begin(t0, 5);
+      void event(int minutes, String what, int level, {bool plug = false}) =>
+          log.addEvent(run, t0.add(Duration(minutes: minutes)), what, {
+            'level': level,
+            'charge': level * 40000,
+            'charging': plug,
+          });
+      event(0, 'start', 90);
+      event(60, 'pause', 86);
+      event(120, 'continue', 86);
+      event(180, 'alive', 82);
+      // Empty, charged and opened again. Positions had stopped long before.
+      event(600, 'interrupted', 100, plug: true);
+      event(600, 'app was closed, null', 100, plug: true);
+      final r = TrackReport(log, log.runs().single, t0);
+      expect((r.percent, r.percentPerHour), (8, 4));
+      expect(r.milliampHoursPerHour, 160);
+      expect(r.measured, const Duration(hours: 2));
+      expect(r.wasCharging, isFalse);
+      expect(r.longestSilence, const Duration(hours: 1));
+      expect(r.until, t0.add(const Duration(hours: 3)));
+      log.close();
+    });
+
+    test('a double tap begins only one', () async {
+      final log = open();
+      final r = recorder(log);
+      await Future.wait([r.start(5), r.start(5)]);
+      expect(log.runs(), hasLength(1));
       r.dispose();
       log.close();
     });
