@@ -344,7 +344,7 @@ class SavedAreas extends ChangeNotifier {
     final part = a._parts[language];
     var quiet = Duration.zero;
     final step = patience ~/ 30;
-    var cut = false;
+    var cut = a.state == AreaState.noInternet;
     final watch = Timer.periodic(step, (_) {
       // Then the map package does not even try, and reports nothing.
       if (a._turn == turn && online == cut) {
@@ -374,7 +374,7 @@ class SavedAreas extends ChangeNotifier {
                 if (e is! PartProblem) {
                   if (!done.isCompleted) done.completeError(e, s);
                 } else if (a._turn == turn) {
-                  a._state = e.noInternet
+                  a._state = e.noInternet || cut
                       ? AreaState.noInternet
                       : AreaState.trouble;
                   _tell();

@@ -149,6 +149,21 @@ void main() {
       expect((a.megabytes, a.share), (9, 0.9));
     });
 
+    test('the second language does not keep "No internet"', () async {
+      Future<void> wait(int ms) => Future.delayed(Duration(milliseconds: ms));
+      areas = SavedAreas(phone, patience: const Duration(milliseconds: 1500))
+        ..save(plan('A'), language: 'ja');
+      final a = areas.all.single;
+      await wait(20);
+      phone.online = false;
+      await wait(150);
+      expect(a.state, AreaState.noInternet);
+      await phone.arrives(1);
+      phone.online = true;
+      await wait(150);
+      expect(a.state, AreaState.saving);
+    });
+
     test('a full phone says nothing, so the app looks at the clock', () async {
       Future<void> wait(int ms) => Future.delayed(Duration(milliseconds: ms));
       areas = SavedAreas(phone, patience: const Duration(milliseconds: 450))
