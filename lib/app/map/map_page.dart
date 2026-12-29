@@ -56,8 +56,9 @@ class _MapPageState extends State<MapPage> {
   bool _allowed = false;
   Timer? _searching;
 
-  /// The map goes to the own place as soon as that is known.
-  bool _toOwn = false;
+  /// The map goes to the own place as soon as that is known, unless the user
+  /// has moved it since then. This is what it showed at that time.
+  MapCamera? _waiting;
   late final AppLifecycleListener _life;
 
   @override
@@ -66,7 +67,7 @@ class _MapPageState extends State<MapPage> {
     _settings.addListener(_redraw);
     // The user may have changed something in the settings of the phone.
     _life = AppLifecycleListener(
-      onShow: () {
+      onResume: () {
         if (widget.visible) unawaited(_checkOwn());
       },
     );
@@ -151,7 +152,7 @@ class _MapPageState extends State<MapPage> {
     _settings.own = true;
     setState(() => _allowed = true);
     if (_own case final own?) return _goOwn(own);
-    _toOwn = true;
+    _waiting = _camera;
     _searching?.cancel();
     setState(
       () => _searching = Timer(_patience, () {
@@ -166,16 +167,18 @@ class _MapPageState extends State<MapPage> {
   }
 
   void _onOwn(Spot? at) {
-    setState(() => _own = at);
-    if (at == null || !_toOwn) return;
-    _searching?.cancel();
-    _searching = null;
-    _goOwn(at);
+    setState(() {
+      _own = at;
+      if (at == null) return;
+      _searching?.cancel();
+      _searching = null;
+    });
+    if (at != null && _waiting != null) _goOwn(at);
   }
 
   void _goOwn(Spot at) {
     _placed = true;
-    _toOwn = false;
+    _waiting = null;
     setState(() => _selected = null);
     _mover.go(MapCamera(at, max(14, _camera.zoom)));
   }
@@ -183,7 +186,7 @@ class _MapPageState extends State<MapPage> {
   // One person.
 
   void _select(Peer p) {
-    _toOwn = false;
+    _waiting = null;
     setState(() => _selected = p.num);
     // The panel covers a part of the map. Its height is known only later.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -229,8 +232,11 @@ class _MapPageState extends State<MapPage> {
         (now.at.lon - _start!.at.lon).abs() > 0.2;
     final turned = now.bearing != _camera.bearing;
     _camera = now;
-    // After a long search, do not take the user away from what they look at.
-    if (_searching == null) _toOwn = false;
+    // Do not take the user away from what they look at.
+    if (_waiting case final from?) {
+      final far = distance(from.at, now.at) > 2000000 / pow(2, now.zoom);
+      if (far || (from.zoom - now.zoom).abs() > 0.2) _waiting = null;
+    }
     if (turned) setState(() {});
     if (moved) _placed = true;
     // The first view of all of Japan is not worth keeping.

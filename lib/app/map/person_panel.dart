@@ -26,6 +26,7 @@ class PersonPanel extends StatelessWidget {
     final t = L10n.of(context);
     final m = MeshColors.of(context);
     final place = p.place!;
+    final away = own == null ? null : awayText(t, own!, place);
     return Material(
       color: Theme.of(context).cardTheme.color,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -61,11 +62,8 @@ class PersonPanel extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (own case final own?)
-                          Text(
-                            awayText(t, own, place),
-                            style: const TextStyle(fontSize: 16),
-                          ),
+                        if (away != null)
+                          Text(away, style: const TextStyle(fontSize: 16)),
                       ],
                     ),
                   ),

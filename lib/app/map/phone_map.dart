@@ -35,6 +35,7 @@ class _PhoneMapState extends State<PhoneMap> {
 
   /// Only while the map could not be loaded.
   Timer? _offline;
+  late final AppLifecycleListener _life;
 
   /// Names, trails and contour lines, if this style has a photo.
   List<StyleLayer> _overPhoto = const [];
@@ -58,6 +59,7 @@ class _PhoneMapState extends State<PhoneMap> {
   void initState() {
     super.initState();
     _connect(_in.mover);
+    _life = AppLifecycleListener(onShow: _shownAgain, onResume: _shownAgain);
     _own
       ..addListener(_tellOwn)
       ..wanted = _in.showOwn;
@@ -73,6 +75,7 @@ class _PhoneMapState extends State<PhoneMap> {
       _startWaiting();
       _watch();
     }
+    if (_in.shown && !old.input.shown) _shownAgain();
     if (old.input.names != _in.names) _showNames();
     if (old.input.threeD != _in.threeD) {
       _showRelief();
@@ -87,6 +90,7 @@ class _PhoneMapState extends State<PhoneMap> {
 
   @override
   void dispose() {
+    _life.dispose();
     _tooLong?.cancel();
     _offline?.cancel();
     _own
@@ -101,8 +105,14 @@ class _PhoneMapState extends State<PhoneMap> {
   /// Also called while the page is being built, so it answers a moment later.
   void _tellOwn() => scheduleMicrotask(() {
     if (!mounted) return;
-    final at = _own.value?.position;
-    _in.onOwn(at == null ? null : Spot(at.lat, at.lon));
+    _in.onOwn(switch (_own.value) {
+      null => null,
+      final l => Spot(
+        l.position.lat,
+        l.position.lon,
+        accuracy: l.accuracy ?? 0,
+      ),
+    });
   });
 
   void _connect(MapMover mover) => mover
@@ -124,6 +134,11 @@ class _PhoneMapState extends State<PhoneMap> {
       if (!_in.shown || !OwnPlace.appIsOpen) return _startWaiting();
       _failed();
     });
+  }
+
+  /// The time while nobody could see the map does not count.
+  void _shownAgain() {
+    if (_style == null && !_in.empty) _startWaiting();
   }
 
   void _watch() {

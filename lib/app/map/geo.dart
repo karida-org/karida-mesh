@@ -2,8 +2,11 @@ import 'dart:math';
 
 /// A point on the map.
 class Spot {
-  const Spot(this.lat, this.lon);
+  const Spot(this.lat, this.lon, {this.accuracy = 0});
   final double lat, lon;
+
+  /// How many metres it can be wrong, as far as that is known.
+  final double accuracy;
 }
 
 /// What the map shows. [bearing] is the direction at the top, and [pitch]

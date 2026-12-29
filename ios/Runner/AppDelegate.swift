@@ -115,14 +115,23 @@ final class PlaceStream: NSObject, FlutterStreamHandler, CLLocationManagerDelega
   override init() {
     super.init()
     manager.desiredAccuracy = kCLLocationAccuracyBest
-    manager.distanceFilter = 3
+    manager.pausesLocationUpdatesAutomatically = false
     manager.delegate = self
   }
 
   func onListen(withArguments arguments: Any?, eventSink: @escaping FlutterEventSink) -> FlutterError? {
     sink = eventSink
-    manager.startUpdatingLocation()
+    begin()
     return nil
+  }
+
+  /// Starting without permission, or with location off, would make iOS ask.
+  private func begin() {
+    manager.stopUpdatingLocation()
+    switch manager.authorizationStatus {
+    case .authorizedAlways, .authorizedWhenInUse: manager.startUpdatingLocation()
+    default: sink?(nil)
+    }
   }
 
   func onCancel(withArguments arguments: Any?) -> FlutterError? {
@@ -132,7 +141,9 @@ final class PlaceStream: NSObject, FlutterStreamHandler, CLLocationManagerDelega
   }
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations all: [CLLocation]) {
-    guard let l = all.last, l.horizontalAccuracy >= 0, l.timestamp.timeIntervalSinceNow > -20 else { return }
+    // Without the exact location, iOS sends a new place only a few times an hour.
+    let oldest: TimeInterval = manager.accuracyAuthorization == .fullAccuracy ? 20 : 1800
+    guard let l = all.last, l.horizontalAccuracy >= 0, -l.timestamp.timeIntervalSinceNow < oldest else { return }
     sink?([l.coordinate.latitude, l.coordinate.longitude, l.horizontalAccuracy])
   }
 
@@ -142,6 +153,6 @@ final class PlaceStream: NSObject, FlutterStreamHandler, CLLocationManagerDelega
   }
 
   func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-    if sink != nil { manager.startUpdatingLocation() }
+    if sink != nil { begin() }
   }
 }

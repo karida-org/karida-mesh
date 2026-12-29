@@ -201,6 +201,10 @@ void main() {
     final rough = Place(35, 139, precision: 10);
     expect(awayText(l, const Spot(35.1, 139), rough), l.insideToo);
     expect(awayText(l, const Spot(35, 139), Place(35, 139)), l.nearYou);
+    // The own place can be wrong by 2 km: nothing exact to say.
+    const own = Spot(35, 139, accuracy: 2000);
+    expect(awayText(l, own, Place(35.01, 139)), isNull);
+    expect(awayText(l, own, Place(35.5, 139)), startsWith('About 56 km'));
   });
 
   group('OwnPlace', () {
@@ -257,6 +261,16 @@ void main() {
       state(AppLifecycleState.resumed);
       await settle();
       expect(listening, 1);
+
+      // No news for a while: not known any more. A rough place stays longer.
+      phone.success([35.1, 139.2, 12.5]);
+      await settle();
+      await t.pump(const Duration(seconds: 61));
+      expect(own.value, isNull);
+      phone.success([35.1, 139.2, 2000.0]);
+      await settle();
+      await t.pump(const Duration(minutes: 20));
+      expect(own.value, isNotNull);
 
       own.wanted = false;
       await settle();
@@ -397,6 +411,22 @@ void main() {
         // Not known any more: no distance from an old place.
         SimpleMap.last.onOwn(null);
         await t.pump();
+
+        // A place that comes late moves the map, but not after the user did.
+        final now = SimpleMap.last.start;
+        for (final moved in [false, true]) {
+          to = null;
+          await press();
+          SimpleMap.last.onMoved(
+            MapCamera(Spot(now.at.lat + (moved ? 1 : 0), now.at.lon), now.zoom),
+          );
+          SimpleMap.last.onOwn(const Spot(35.44, 139.18));
+          await t.pump();
+          expect(to, moved ? isNull : isNotNull);
+          SimpleMap.last.onOwn(null);
+          SimpleMap.last.onMoved(now);
+          await t.pump();
+        }
         await t.tap(find.text('Hana 2 min ago'));
         await t.pump();
         expect(find.textContaining('About 2.3 km'), findsNothing);

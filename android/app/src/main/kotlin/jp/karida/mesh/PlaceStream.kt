@@ -33,9 +33,10 @@ class PlaceStream(context: Context) : EventChannel.StreamHandler, LocationListen
         } else {
             listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { it in all }
         }
+        // No smallest distance: somebody who stands still would get no place
+        // after switching location off and on.
         val request = LocationRequestCompat.Builder(2000)
             .setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY)
-            .setMinUpdateDistanceMeters(3f)
             .build()
         for (p in providers) {
             try {

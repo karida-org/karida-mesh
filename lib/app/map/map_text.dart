@@ -28,12 +28,13 @@ String placeText(L10n t, Place p) => switch (p.time) {
   final time => t.placeAge(ageText(t, time)),
 };
 
-/// "About 2.4 km northwest of you".
-String awayText(L10n t, Spot from, Place to) {
+/// "About 2.4 km northwest of you". Null if the own place is too rough for it.
+String? awayText(L10n t, Spot from, Place to) {
   final there = Spot(to.lat, to.lon);
   final metres = distance(from, there);
-  // Inside the circle, distance and direction would only be a guess.
+  // Inside a circle, distance and direction would only be a guess.
   if (to.radius case final r? when metres < r) return t.insideToo;
+  if (from.accuracy > 100 && metres < 2 * from.accuracy) return null;
   if (metres < 30) return t.nearYou;
   return t.away(_length(metres), direction(from, there));
 }
