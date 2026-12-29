@@ -45,8 +45,8 @@ abstract final class Phone {
   static Future<void> keepMapsOutOfBackup() async {
     try {
       await _channel.invokeMethod<void>('keepMapsOutOfBackup');
-    } on MissingPluginException {
-      return;
+    } catch (_) {
+      return; // Only the backup gets larger.
     }
   }
 

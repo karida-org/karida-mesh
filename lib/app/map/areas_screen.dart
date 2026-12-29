@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,7 +12,7 @@ import 'map_input.dart';
 import 'saved_areas.dart';
 
 /// The maps on the phone. Closes with the area the user wants to see.
-class AreasScreen extends StatelessWidget {
+class AreasScreen extends StatefulWidget {
   const AreasScreen(
     this.areas, {
     required this.map,
@@ -24,6 +26,20 @@ class AreasScreen extends StatelessWidget {
   final MapCamera from;
 
   @override
+  State<AreasScreen> createState() => _AreasScreenState();
+}
+
+class _AreasScreenState extends State<AreasScreen> {
+  SavedAreas get areas => widget.areas;
+
+  @override
+  void initState() {
+    super.initState();
+    // Is everything still there?
+    unawaited(areas.refresh());
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     return Scaffold(
@@ -34,7 +50,11 @@ class AreasScreen extends StatelessWidget {
           builder: (context, _) => Column(
             children: [
               Expanded(
-                child: areas.all.isEmpty
+                child: !areas.loaded
+                    ? const Center(child: CircularProgressIndicator())
+                    : areas.unknown && areas.all.isEmpty
+                    ? _unknown(t)
+                    : areas.all.isEmpty
                     ? EmptyNote(t.areasEmpty)
                     : ListView.separated(
                         padding: const EdgeInsets.all(16),
@@ -52,8 +72,11 @@ class AreasScreen extends StatelessWidget {
                     FilledButton.icon(
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) =>
-                              AreaNewScreen(areas, map: map, from: from),
+                          builder: (_) => AreaNewScreen(
+                            areas,
+                            map: widget.map,
+                            from: widget.from,
+                          ),
                         ),
                       ),
                       icon: const Icon(Icons.add_rounded),
@@ -74,6 +97,18 @@ class AreasScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _unknown(L10n t) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    spacing: 12,
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Text(t.areasUnknown, textAlign: TextAlign.center),
+      ),
+      OutlinedButton(onPressed: areas.refresh, child: Text(t.tryAgain)),
+    ],
+  );
 }
 
 class _AreaCard extends StatelessWidget {
@@ -110,8 +145,10 @@ class _AreaCard extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  onPressed: () => _delete(context),
-                  tooltip: t.deleteArea,
+                  onPressed: a.state == AreaState.deleting
+                      ? null
+                      : () => _delete(context),
+                  tooltip: '${t.deleteArea}: ${a.plan.name}',
                   icon: const Icon(Icons.delete_outline_rounded),
                 ),
               ],
@@ -122,6 +159,7 @@ class _AreaCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: a.state == AreaState.waiting ? 0 : a.share,
                   minHeight: 8,
+                  semanticsLabel: a.plan.name,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -132,7 +170,13 @@ class _AreaCard extends StatelessWidget {
                 AreaState.saving => Text(t.areaSaving(a.megabytes, all)),
                 AreaState.noInternet => Text(t.areaNoNet),
                 AreaState.trouble => Text(t.areaTrouble),
-                AreaState.failed => _word(
+                AreaState.deleting => Text(t.areaDeleting),
+                AreaState.missing => _word(
+                  Icons.warning_amber_rounded,
+                  t.areaMissing,
+                  m.warning,
+                ),
+                AreaState.stuck => _word(
                   Icons.warning_amber_rounded,
                   t.areaFailed,
                   m.warning,
@@ -162,7 +206,7 @@ class _AreaCard extends StatelessWidget {
                     Text(
                       t.areaSaved(
                         a.megabytes,
-                        DateFormat.MMMd(t.localeName).format(a.plan.made),
+                        DateFormat.yMMMd(t.localeName).format(a.plan.made),
                       ),
                       style: muted,
                     )
@@ -171,17 +215,17 @@ class _AreaCard extends StatelessWidget {
                   if (a.running)
                     OutlinedButton(
                       onPressed: () => areas.pause(a),
-                      child: Text(t.pauseSaving),
+                      child: _named(t.pauseSaving),
                     )
                   else if (a.ready)
                     OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(a.plan),
-                      child: Text(t.showOnMap),
+                      child: _named(t.showOnMap),
                     )
-                  else
+                  else if (a.state != AreaState.deleting)
                     OutlinedButton(
                       onPressed: () => areas.resume(a, language: t.localeName),
-                      child: Text(t.continueSaving),
+                      child: _named(t.continueSaving),
                     ),
                 ],
               ),
@@ -191,6 +235,10 @@ class _AreaCard extends StatelessWidget {
       ),
     );
   }
+
+  /// Several cards have the same buttons. Read aloud they need the name.
+  Widget _named(String text) =>
+      Text(text, semanticsLabel: '$text: ${a.plan.name}');
 
   static Widget _word(IconData icon, String text, Color color) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,6 +270,10 @@ class _AreaCard extends StatelessWidget {
         ],
       ),
     );
-    if (yes ?? false) await areas.delete(a);
+    if (!(yes ?? false)) return;
+    final gone = await areas.delete(a);
+    if (gone || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(t.deleteAreaFailed)));
   }
 }

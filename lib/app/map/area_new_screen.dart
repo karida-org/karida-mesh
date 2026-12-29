@@ -34,6 +34,7 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
   final _name = TextEditingController();
   late Spot _at = widget.from.at;
   late final Timer _clock;
+  late double _zoom = widget.from.zoom;
   double _km = 10;
   Size _size = Size.zero;
   bool _failed = false;
@@ -75,20 +76,33 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
     ).clamp(4, 16),
   );
 
+  /// With all of Japan on the screen nobody can choose a place, and the middle
+  /// of it is the sea.
+  bool _far(double zoom) => pointsFor(5000, _at.lat, zoom) < 12;
+
   void _choose(double km) {
     setState(() => _km = km);
-    _mover.go(_camera(_at));
+    if (!_far(_zoom)) _mover.go(_camera(_at));
+  }
+
+  void _moved(MapCamera c) {
+    final far = _far(_zoom);
+    _at = c.at;
+    _zoom = c.zoom;
+    if (far != _far(_zoom)) setState(() {});
   }
 
   void _save() {
     final t = L10n.of(context);
+    // The map may still be moving. What the user sees in the frame counts.
+    final at = _mover.now?.call()?.at ?? _at;
     final made = DateTime.now();
     final name = _name.text.trim();
     widget.areas.save(
       AreaPlan(
         key: '${made.microsecondsSinceEpoch}',
         name: name.isEmpty ? t.areaDefault(widget.areas.all.length + 1) : name,
-        centre: _at,
+        centre: at,
         km: _km,
         made: made,
       ),
@@ -101,33 +115,53 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final language = t.localeName == 'ja' ? 'ja' : 'en';
-    final can = widget.areas.online && !_failed;
+    final can = widget.areas.online && !_failed && !_far(_zoom);
     return Scaffold(
       appBar: AppBar(title: Text(t.chooseArea)),
       body: SafeArea(
         child: LayoutBuilder(
-          builder: (context, box) => Column(
-            children: [
-              Expanded(child: _map(t, language)),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: box.maxHeight * 0.6),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                  child: _choices(t, can),
+          builder: (context, box) {
+            final wide = box.maxWidth > box.maxHeight && box.maxWidth > 560;
+            final choices = SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: _choices(t, can),
+            );
+            return Flex(
+              direction: wide ? Axis.horizontal : Axis.vertical,
+              children: [
+                Expanded(child: _map(t, language)),
+                ConstrainedBox(
+                  constraints: wide
+                      ? BoxConstraints(maxWidth: box.maxWidth * 0.5)
+                      : BoxConstraints(maxHeight: box.maxHeight * 0.6),
+                  child: choices,
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
+  /// After the phone was turned the frame has to fit again. Not while
+  /// somebody writes: the keyboard goes away again.
+  void _fit(Size now) {
+    if (now == _size || MediaQuery.viewInsetsOf(context).bottom > 0) return;
+    final first = _size == Size.zero;
+    _size = now;
+    if (first) {
+      _start = _far(_zoom) ? widget.from : _camera(_at);
+    } else if (!_far(_zoom)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _mover.go(_camera(_at));
+      });
+    }
+  }
+
   Widget _map(L10n t, String language) => LayoutBuilder(
     builder: (context, box) {
-      final first = _size == Size.zero;
-      _size = box.biggest;
-      if (first) _start = _camera(_at);
+      _fit(box.biggest);
       return Stack(
         children: [
           Positioned.fill(
@@ -153,26 +187,25 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
                 onMark: (_) {},
                 onGround: () => FocusScope.of(context).unfocus(),
                 onOwn: (_) {},
-                onMoved: (c) => _at = c.at,
+                onMoved: _moved,
                 onFailed: () => setState(() => _failed = true),
                 onAgain: () => setState(() => _failed = false),
               ),
             ),
           ),
-          Positioned(
-            left: 16,
-            right: 16,
-            top: 12,
-            child: Center(
-              child: _failed
-                  ? MapNote(
-                      t.mapFailed,
-                      action: t.tryAgain,
-                      onTap: () => setState(() => _failed = false),
-                    )
-                  : MapNote(t.chooseAreaHint),
+          if (_failed)
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 12,
+              child: Center(
+                child: MapNote(
+                  t.mapFailed,
+                  action: t.tryAgain,
+                  onTap: () => setState(() => _failed = false),
+                ),
+              ),
             ),
-          ),
           Positioned(
             left: 0,
             right: 0,
@@ -190,6 +223,10 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 12,
     children: [
+      Semantics(
+        liveRegion: true,
+        child: Text(_far(_zoom) ? t.chooseAreaFar : t.chooseAreaHint),
+      ),
       Text(t.frameSize, style: const TextStyle(fontWeight: FontWeight.w500)),
       Wrap(
         spacing: 8,
@@ -220,7 +257,7 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
             ),
           ),
           Text(
-            can ? t.wifiTip : t.saveNeedsNet,
+            widget.areas.online ? t.wifiTip : t.saveNeedsNet,
             style: TextStyle(color: MeshColors.of(context).muted),
           ),
         ],

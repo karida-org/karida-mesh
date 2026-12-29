@@ -14,13 +14,14 @@ class SimpleAreas implements AreaStore {
   /// What is being saved now, the newest last.
   final List<StreamController<StoredPart>> running = [];
   final List<String> asked = [];
-  final List<int> deleted = [];
+  final List<String> deleted = [];
 
   @override
   bool? online = true;
 
   @override
-  Future<List<StoredPart>> list() async => [...parts.values];
+  Future<List<StoredPart>> list() async =>
+      broken ? throw StateError('broken') : [...parts.values];
 
   @override
   Stream<StoredPart> save(AreaPlan plan, String language) {
@@ -56,6 +57,7 @@ class SimpleAreas implements AreaStore {
     );
     parts[p.id] = p;
     running.last.add(p);
+    if (p.complete) unawaited(running.last.close());
     await Future<void>.delayed(Duration.zero);
   }
 
@@ -64,9 +66,19 @@ class SimpleAreas implements AreaStore {
     await Future<void>.delayed(Duration.zero);
   }
 
+  /// The phone cannot delete or read right now.
+  bool broken = false;
+
   @override
-  Future<void> delete(int id) async {
-    parts.remove(id);
-    deleted.add(id);
+  Future<void> delete(String key) async {
+    if (broken) throw StateError('broken');
+    parts.removeWhere((_, p) => p.plan.key == key);
+    deleted.add(key);
+  }
+
+  /// Nothing more comes.
+  Future<void> ends() async {
+    unawaited(running.last.close());
+    await Future<void>.delayed(Duration.zero);
   }
 }

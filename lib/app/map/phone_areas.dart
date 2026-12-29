@@ -12,12 +12,19 @@ import 'saved_areas.dart';
 /// there by itself.
 class PhoneAreas implements AreaStore {
   Future<OfflineManager>? _made;
-  Future<OfflineManager> get _manager =>
-      _made ??= OfflineManager.createInstance().then((m) async {
-        // Maps can be loaded again, so they do not belong in the backup.
-        await Phone.keepMapsOutOfBackup();
-        return m;
-      });
+  Future<OfflineManager> get _manager => _made ??= _make();
+
+  Future<OfflineManager> _make() async {
+    try {
+      final m = await OfflineManager.createInstance();
+      // Maps can be loaded again, so they do not belong in the backup.
+      await Phone.keepMapsOutOfBackup();
+      return m;
+    } catch (_) {
+      _made = null; // The next one may try again.
+      rethrow;
+    }
+  }
 
   @override
   bool? get online => MapLibreNetwork.deviceOnline;
@@ -33,13 +40,17 @@ class PhoneAreas implements AreaStore {
   }
 
   @override
-  Stream<StoredPart> save(AreaPlan plan, String language) async* {
-    final m = await _manager;
+  Stream<StoredPart> save(AreaPlan plan, String language) {
     final box = square(plan.centre, plan.km * 1000);
-    yield* _follow(
-      plan,
-      language,
-      m.downloadRegion(
+    return _follow(plan, language, (m) async {
+      // A cancel may have come before the app knew about this one.
+      for (final r in await m.listOfflineRegions()) {
+        if (_read(r) case (final p, final l)?
+            when p.key == plan.key && l == language) {
+          return m.resumeDownload(regionId: r.id);
+        }
+      }
+      return m.downloadRegion(
         definition: OfflineTilePyramidRegionDefinition(
           bounds: GeoBox(
             west: box.first.lon,
@@ -62,38 +73,98 @@ class PhoneAreas implements AreaStore {
           'made': plan.made.millisecondsSinceEpoch,
           'language': language,
         },
-      ),
-    );
+      );
+    });
   }
 
   @override
-  Stream<StoredPart> resume(StoredPart part) async* {
+  Stream<StoredPart> resume(StoredPart part) => _follow(
+    part.plan,
+    part.language,
+    (m) async => m.resumeDownload(regionId: part.id),
+  );
+
+  @override
+  Future<void> delete(String key) async {
     final m = await _manager;
-    yield* _follow(
-      part.plan,
-      part.language,
-      m.resumeDownload(regionId: part.id),
-    );
+    for (final r in await m.listOfflineRegions()) {
+      if (_read(r) case (final plan, _)? when plan.key == key) {
+        await m.deleteRegion(regionId: r.id);
+      }
+    }
   }
 
-  @override
-  Future<void> delete(int id) async =>
-      (await _manager).deleteRegion(regionId: id);
+  /// Two things of the package need care:
+  /// - Its last message says "complete" also when the server has refused files.
+  ///   Only the status in the storage is true.
+  /// - A cancel while the region is still being made does not stop it. So a
+  ///   cancel waits here until the first message.
+  static const _makingTime = Duration(seconds: 10);
 
-  static Stream<StoredPart> _follow(
+  Stream<StoredPart> _follow(
     AreaPlan plan,
     String language,
-    Stream<DownloadProgress> from,
-  ) => from
-      .map((p) => _part(p.region.id, plan, language, p.status))
-      .handleError(
-        (Object e) => throw PartProblem(
-          noInternet:
-              (e as OfflineResourceException).reason ==
-              OfflineResourceErrorReason.connection,
-        ),
-        test: (e) => e is OfflineResourceException,
-      );
+    Future<Stream<DownloadProgress>> Function(OfflineManager m) start,
+  ) {
+    late final StreamController<StoredPart> out;
+    StreamSubscription<void>? from;
+    final begun = Completer<void>();
+    void begin() {
+      if (!begun.isCompleted) begun.complete();
+    }
+
+    var cancelled = false;
+    out = StreamController(
+      onListen: () async {
+        try {
+          final m = await _manager;
+          final its = await start(m);
+          if (cancelled) return begin();
+          from = its
+              .asyncMap((p) async {
+                begin();
+                final id = p.region.id;
+                final status = p.status.complete
+                    ? await m.getRegionStatus(regionId: id)
+                    : p.status;
+                if (!out.isClosed) out.add(_part(id, plan, language, status));
+              })
+              .listen(
+                (_) {},
+                onError: (Object e, StackTrace s) {
+                  begin();
+                  if (out.isClosed) return;
+                  out.addError(
+                    e is OfflineResourceException
+                        ? PartProblem(
+                            noInternet:
+                                e.reason ==
+                                OfflineResourceErrorReason.connection,
+                          )
+                        : e,
+                    s,
+                  );
+                },
+                onDone: () {
+                  begin();
+                  unawaited(out.close());
+                },
+              );
+        } catch (e, s) {
+          begin();
+          if (out.isClosed) return;
+          out.addError(e, s);
+          await out.close();
+        }
+      },
+      onCancel: () async {
+        cancelled = true;
+        await begun.future.timeout(_makingTime, onTimeout: () {});
+        await from?.cancel();
+      },
+    );
+    return out.stream;
+  }
 
   static StoredPart _part(
     int id,

@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
@@ -57,7 +59,7 @@ void main() {
     setUp(() async {
       phone = SimpleAreas();
       areas = SavedAreas(phone);
-      await areas.load();
+      await areas.refresh();
     });
 
     test('ready only when both languages are complete', () async {
@@ -118,7 +120,7 @@ void main() {
       // The phone is full, for example.
       await phone.fails(StateError('full'));
       await Future<void>.delayed(Duration.zero);
-      expect(a.state, AreaState.failed);
+      expect(a.state, AreaState.stuck);
       areas.resume(a, language: 'ja');
       expect(a.state, AreaState.saving);
     });
@@ -128,9 +130,82 @@ void main() {
       await phone.arrives(0.4);
       await areas.delete(areas.all.single);
       expect(areas.all, isEmpty);
-      expect(phone.deleted, [1]);
+      expect(phone.deleted, ['A']);
       expect(phone.parts, isEmpty);
       expect(phone.running, isEmpty);
+    });
+
+    test('the server refuses some parts: never "ready"', () async {
+      areas.save(plan('A'), language: 'ja');
+      await phone.arrives(0.9, bytes: 9000000);
+      await phone.ends();
+      await Future<void>.delayed(Duration.zero);
+      final a = areas.all.single;
+      expect(a.state, AreaState.missing);
+      expect(phone.asked, ['save A ja']);
+      areas.resume(a, language: 'ja');
+      // It counts again from the beginning. The user does not see that.
+      await phone.arrives(0.01, bytes: 1000);
+      expect((a.megabytes, a.share), (9, 0.9));
+    });
+
+    test('a full phone says nothing, so the app looks at the clock', () async {
+      Future<void> wait(int ms) => Future.delayed(Duration(milliseconds: ms));
+      areas = SavedAreas(phone, patience: const Duration(milliseconds: 450))
+        ..save(plan('A'), language: 'ja')
+        ..save(plan('B'), language: 'ja');
+      final a = areas.all[1];
+      await wait(250);
+      await phone.arrives(0.5);
+      await wait(250);
+      expect(a.state, AreaState.saving);
+      phone.online = false;
+      await wait(900);
+      expect(a.state, AreaState.saving);
+      phone.online = true;
+      await wait(650);
+      expect(a.state, AreaState.stuck);
+      expect(areas.all[0].state, AreaState.saving);
+    });
+
+    test('pause and continue in the same moment', () async {
+      areas.save(plan('A'), language: 'ja');
+      final a = areas.all.single;
+      unawaited(areas.pause(a));
+      areas
+        ..resume(a, language: 'ja')
+        ..resume(a, language: 'ja');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(a.state, AreaState.saving);
+      expect(phone.running, hasLength(1));
+      await areas.delete(a);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect((phone.running.length, areas.all.length), (0, 0));
+    });
+
+    test('a failed delete does not hide the area', () async {
+      phone = SimpleAreas(whole('A', 1));
+      areas = SavedAreas(phone);
+      await areas.refresh();
+      phone.broken = true;
+      expect(await areas.delete(areas.all.single), isFalse);
+      expect(areas.all.single.state, AreaState.stopped);
+      expect(areas.unknown, isTrue);
+      phone.broken = false;
+      await areas.refresh();
+      expect(areas.all.single.ready, isTrue);
+      expect(await areas.delete(areas.all.single), isTrue);
+      expect(areas.all, isEmpty);
+    });
+
+    test('the map on the server has changed', () async {
+      phone = SimpleAreas(whole('A', 1));
+      areas = SavedAreas(phone);
+      await areas.refresh();
+      expect(areas.all.single.ready, isTrue);
+      phone.parts[1] = StoredPart(1, plan('A'), 'ja', share: 0.7);
+      await areas.refresh();
+      expect(areas.all.single.state, AreaState.stopped);
     });
 
     test('after a restart', () async {
@@ -140,7 +215,7 @@ void main() {
         StoredPart(5, plan('C'), 'ja', bytes: 5000000, share: 0.2),
       ]);
       areas = SavedAreas(phone);
-      await areas.load();
+      await areas.refresh();
       expect(
         {for (final a in areas.all) a.plan.name: a.state},
         {'A': AreaState.ready, 'B': AreaState.stopped, 'C': AreaState.stopped},
@@ -215,6 +290,7 @@ void main() {
           await t.pump();
           expect(SimpleMap.last.frame, 5000);
           SimpleMap.last.onMoved(const MapCamera(Spot(35.3, 139.2), 12));
+          await t.pump();
           final save = find.text(ja ? 'この範囲を保存' : 'Save this area');
           await t.ensureVisible(save);
           await t.tap(save);
@@ -244,7 +320,7 @@ void main() {
           );
           expect(t.takeException(), isNull);
 
-          await t.tap(find.byTooltip(ja ? '削除' : 'Delete'));
+          await t.tap(find.byTooltip(ja ? '削除: エリア1' : 'Delete: Area 1'));
           await settle(t);
           await t.tap(find.text(ja ? '削除' : 'Delete').last);
           await settle(t);
@@ -304,6 +380,40 @@ void main() {
         await t.tap(find.text('Save this area'));
         await settle(t);
         expect(phone.asked, isEmpty);
+        await close(t);
+      });
+    });
+
+    testWidgets('all of Japan is too far away', (t) async {
+      await t.runAsync(() async {
+        await open(t, SimpleAreas());
+        SimpleMap.last.onMoved(const MapCamera(Spot(37, 137), 4));
+        await t.tap(find.byTooltip('Map type'));
+        await settle(t);
+        await t.tap(find.text('Offline maps'));
+        await settle(t);
+        await t.tap(find.text('Save a map'));
+        await settle(t);
+        expect(SimpleMap.last.start.zoom, 4);
+        final button = find.widgetWithText(FilledButton, 'Save this area');
+        expect(find.textContaining('Zoom in'), findsOneWidget);
+        expect(t.widget<FilledButton>(button).onPressed, isNull);
+        SimpleMap.last.onMoved(const MapCamera(Spot(35.45, 139.16), 11));
+        await t.pump();
+        expect(t.widget<FilledButton>(button).onPressed, isNotNull);
+
+        // The frame fits again after the phone was turned.
+        MapCamera? to;
+        SimpleMap.last.mover.onGo = (x) => to = x;
+        t.view.physicalSize = const Size(720, 360);
+        await t.pump();
+        await t.pump();
+        final map = t.getSize(find.byType(SimpleMap));
+        expect(map.height, greaterThan(200));
+        expect(
+          pointsFor(10000, 35.45, to!.zoom),
+          lessThan(min(map.width, map.height)),
+        );
         await close(t);
       });
     });

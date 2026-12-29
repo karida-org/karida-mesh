@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -22,7 +23,8 @@ class AreaPlan {
 
   /// About, measured in the mountains of Tanzawa. The first part is there even
   /// for a tiny area: all of Japan from far away, letters and symbols.
-  static int megabytes(double km) => (9.3 + 0.147 * km * km).round();
+  static int megabytes(double km) => (base + 0.147 * km * km).round();
+  static const base = 9.3;
 }
 
 /// The part of an area in one language. Both share nearly all of the data.
@@ -55,17 +57,35 @@ class PartProblem implements Exception {
 abstract interface class AreaStore {
   Future<List<StoredPart>> list();
 
-  /// Ends when everything is there. An error of the kind [PartProblem] does
-  /// not end it. Stops when nobody listens any more.
+  /// Ends when nothing more comes. Whether everything is there says
+  /// [StoredPart.complete], and only that. An error of the kind [PartProblem]
+  /// does not end it. Stops when nobody listens any more, and what it has made
+  /// until then is in [list] as soon as the cancel is done.
   Stream<StoredPart> save(AreaPlan plan, String language);
   Stream<StoredPart> resume(StoredPart part);
-  Future<void> delete(int id);
+
+  /// Everything that belongs to the area with this [AreaPlan.key].
+  Future<void> delete(String key);
 
   /// Null as long as that is not known.
   bool? get online;
 }
 
-enum AreaState { waiting, saving, noInternet, trouble, failed, stopped, ready }
+enum AreaState {
+  waiting,
+  saving,
+  noInternet,
+  trouble,
+
+  /// The server does not give some parts.
+  missing,
+
+  /// Nothing moves any more. Most likely the phone is full.
+  stuck,
+  stopped,
+  deleting,
+  ready,
+}
 
 class SavedArea {
   SavedArea(this.plan);
@@ -73,6 +93,10 @@ class SavedArea {
   final Map<String, StoredPart> _parts = {};
   AreaState _state = AreaState.stopped;
   AreaState get state => _state;
+
+  /// Goes up with everything the user does, so that something older cannot
+  /// change the state afterwards.
+  int _turn = 0;
 
   /// Without a guess: only true when everything is on the phone.
   bool get ready => _state == AreaState.ready;
@@ -84,8 +108,11 @@ class SavedArea {
     _ => false,
   };
 
+  bool get _complete =>
+      SavedAreas._languages.every((l) => _parts[l]?.complete ?? false);
+
   /// The languages share their data, so it is not counted twice.
-  int get bytes => _parts.values.fold(0, (a, p) => p.bytes > a ? p.bytes : a);
+  int get bytes => _parts.values.fold(0, (a, p) => max(a, p.bytes));
   int get megabytes => (bytes / 1e6).ceil();
 
   /// The second language is ready almost at once.
@@ -95,51 +122,98 @@ class SavedArea {
 /// The maps for places without a signal. One is saved after the other, so
 /// that the map server is not asked for too much at once.
 class SavedAreas extends ChangeNotifier {
-  SavedAreas(this._store);
+  SavedAreas(this._store, {this.patience = const Duration(seconds: 45)});
   final AreaStore _store;
+
+  /// A full phone reports nothing, it only stops. After this time without any
+  /// news the app says so.
+  final Duration patience;
 
   static const _languages = ['ja', 'en'];
 
   final List<SavedArea> _all = [];
   final List<SavedArea> _queue = [];
+  final Set<String> _deleted = {};
   StreamSubscription<StoredPart>? _saving;
+  Future<void>? _stopping;
   SavedArea? _now;
-  Completer<bool>? _done;
-  bool _gone = false;
+  Completer<void>? _done;
+  bool _working = false, _reading = false, _gone = false;
 
   /// The newest first.
   List<SavedArea> get all => List.unmodifiable(_all);
   Iterable<SavedArea> get ready => _all.where((a) => a.ready);
-  int get megabytes => _all.fold(0, (a, b) => a + b.megabytes);
   bool get online => _store.online ?? true;
 
-  /// Something was read, or there was nothing to read.
-  bool _loaded = false;
-  bool get loaded => _loaded;
-
-  Future<void> load() async {
-    if (_loaded) return;
-    final parts = await _store.list();
-    if (_gone || _loaded) return;
-    _loaded = true;
-    final areas = {for (final a in _all) a.plan.key: a};
-    for (final p in parts) {
-      final a = areas.putIfAbsent(p.plan.key, () {
-        final a = SavedArea(p.plan);
-        _all.add(a);
-        return a;
-      });
-      a._parts.putIfAbsent(p.language, () => p);
-    }
-    for (final a in _all) {
-      if (!a.running && _complete(a)) a._state = AreaState.ready;
-    }
-    _all.sort((a, b) => b.plan.made.compareTo(a.plan.made));
-    notifyListeners();
+  /// About. All areas share the far view of Japan, letters and symbols.
+  int get megabytes {
+    if (_all.isEmpty) return 0;
+    final base = AreaPlan.base.round();
+    final largest = _all.map((a) => a.megabytes).reduce(max);
+    return min(base, largest) +
+        _all.fold(0, (sum, a) => sum + max(0, a.megabytes - base));
   }
 
-  static bool _complete(SavedArea a) =>
-      _languages.every((l) => a._parts[l]?.complete ?? false);
+  /// The phone was asked at least once.
+  bool get loaded => _loaded;
+  bool _loaded = false;
+
+  /// The phone could not say what it has.
+  bool get unknown => _unknown;
+  bool _unknown = false;
+
+  /// Looks at what is really there. An area can also become incomplete, for
+  /// example when the map on the server has changed.
+  Future<void> refresh() async {
+    if (_reading || _gone) return;
+    _reading = true;
+    final before = {for (final a in _all) a: a._turn};
+    try {
+      final parts = await _store.list();
+      if (_gone) return;
+      _unknown = false;
+      final found = <String, List<StoredPart>>{};
+      for (final p in parts) {
+        (found[p.plan.key] ??= []).add(p);
+      }
+      for (final MapEntry(:key, value: its) in found.entries) {
+        if (_deleted.contains(key)) continue;
+        var a = _all.where((a) => a.plan.key == key).firstOrNull;
+        if (a == null) {
+          _all.add(a = SavedArea(its.first.plan));
+        } else if (a.running ||
+            a.state == AreaState.deleting ||
+            before[a] != a._turn) {
+          continue;
+        }
+        a._parts.clear();
+        for (final p in its) {
+          if (!(a._parts[p.language]?.complete ?? false)) {
+            a._parts[p.language] = p;
+          }
+        }
+        if (a._complete) {
+          a._state = AreaState.ready;
+        } else if (a.ready) {
+          a._state = AreaState.stopped;
+        }
+      }
+      _all
+        ..removeWhere(
+          (a) =>
+              !found.containsKey(a.plan.key) &&
+              a._turn == before[a] &&
+              (a.ready || a.state == AreaState.stopped),
+        )
+        ..sort((a, b) => b.plan.made.compareTo(a.plan.made));
+    } catch (_) {
+      _unknown = true;
+    } finally {
+      _loaded = true;
+      _reading = false;
+      _tell();
+    }
+  }
 
   /// [language]: the one to begin with.
   void save(AreaPlan plan, {required String language}) {
@@ -149,94 +223,151 @@ class SavedAreas extends ChangeNotifier {
   }
 
   void resume(SavedArea a, {required String language}) {
-    if (a.running || a.ready || !_all.contains(a)) return;
-    a._state = AreaState.waiting;
+    if (a.running ||
+        a.ready ||
+        a.state == AreaState.deleting ||
+        !_all.contains(a)) {
+      return;
+    }
+    a
+      .._turn += 1
+      .._state = AreaState.waiting;
     _queue.add(a);
     _tell();
-    if (_now == null) unawaited(_work(language));
+    if (!_working) unawaited(_work(language));
   }
 
   /// What is there stays there.
   Future<void> pause(SavedArea a) async {
-    _queue.remove(a);
-    if (a.running) a._state = AreaState.stopped;
-    if (_now == a) await _stop();
-    _tell();
+    if (!a.running) return;
+    a._state = AreaState.stopped;
+    await _end(a);
   }
 
-  Future<void> delete(SavedArea a) async {
-    await pause(a);
-    _all.remove(a);
-    _tell();
-    for (final p in a._parts.values) {
-      await _store.delete(p.id);
+  /// False if the phone did not do it. The area is still in the list then.
+  Future<bool> delete(SavedArea a) async {
+    if (a.state == AreaState.deleting || !_all.contains(a)) return true;
+    a._state = AreaState.deleting;
+    await _end(a);
+    try {
+      await _store.delete(a.plan.key);
+      _deleted.add(a.plan.key);
+      _all.remove(a);
+      _tell();
+      return true;
+    } catch (_) {
+      // Something may be gone already. Never call that ready.
+      a._state = AreaState.stopped;
+      _tell();
+      await refresh();
+      return false;
     }
+  }
+
+  Future<void> _end(SavedArea a) async {
+    a._turn += 1;
+    _queue.remove(a);
+    _tell();
+    if (_now == a) await _stop();
   }
 
   Future<void> _work(String first) async {
+    _working = true;
     while (_queue.isNotEmpty && !_gone) {
       final a = _now = _queue.removeAt(0);
+      final turn = a._turn;
       a._state = AreaState.saving;
       _tell();
+      var end = AreaState.missing;
       try {
         for (final l in [first, ..._languages.where((l) => l != first)]) {
+          if (a._turn != turn || _gone) break;
           if (a._parts[l]?.complete ?? false) continue;
-          if (!await _one(a, l)) break;
+          await _one(a, turn, l);
+          if (!(a._parts[l]?.complete ?? false)) break;
         }
-        if (a.running && _complete(a)) a._state = AreaState.ready;
-        // It ended, but not everything is there.
-        if (a.running) a._state = AreaState.failed;
+        if (a._complete) end = AreaState.ready;
       } catch (_) {
-        if (a.running) a._state = AreaState.failed;
+        end = AreaState.stuck;
       }
+      if (a._turn == turn) a._state = end;
       _now = null;
       _tell();
     }
+    _working = false;
   }
 
-  /// True when this language is complete, false when somebody stopped it.
-  Future<bool> _one(SavedArea a, String language) async {
-    final done = _done = Completer<bool>();
+  /// Until everything of this language is there, somebody stops it, or nothing
+  /// more comes.
+  Future<void> _one(SavedArea a, int turn, String language) async {
+    final done = _done = Completer<void>();
+    _stopping = null;
     final part = a._parts[language];
-    final stream = part == null
-        ? _store.save(a.plan, language)
-        : _store.resume(part);
-    _saving = stream.listen(
-      (p) {
-        a._parts[language] = p;
-        if (a.running) a._state = AreaState.saving;
-        _tell();
-        if (p.complete && !done.isCompleted) done.complete(true);
-      },
-      onError: (Object e, StackTrace s) {
-        if (e is PartProblem) {
-          if (!a.running) return;
-          a._state = e.noInternet ? AreaState.noInternet : AreaState.trouble;
-          _tell();
-        } else if (!done.isCompleted) {
-          done.completeError(e, s);
-        }
-      },
-      onDone: () {
-        if (!done.isCompleted) {
-          done.complete(a._parts[language]?.complete ?? false);
-        }
-      },
-    );
+    var quiet = Duration.zero;
+    final step = patience ~/ 9;
+    final watch = Timer.periodic(step, (_) {
+      // Without internet, waiting is all right.
+      if (a.state != AreaState.saving || !online) {
+        quiet = Duration.zero;
+      } else if ((quiet += step) >= patience && !done.isCompleted) {
+        done.completeError(TimeoutException('quiet'));
+      }
+    });
+    _saving =
+        (part == null ? _store.save(a.plan, language) : _store.resume(part))
+            .listen(
+              (p) {
+                quiet = Duration.zero;
+                a._parts[language] = _further(a._parts[language], p);
+                if (a._turn != turn) return;
+                a._state = AreaState.saving;
+                _tell();
+              },
+              onError: (Object e, StackTrace s) {
+                quiet = Duration.zero;
+                if (e is! PartProblem) {
+                  if (!done.isCompleted) done.completeError(e, s);
+                } else if (a._turn == turn) {
+                  a._state = e.noInternet
+                      ? AreaState.noInternet
+                      : AreaState.trouble;
+                  _tell();
+                }
+              },
+              onDone: () {
+                if (!done.isCompleted) done.complete();
+              },
+            );
     try {
-      return await done.future;
+      await done.future;
     } finally {
-      unawaited(_saving?.cancel());
-      _saving = null;
+      watch.cancel();
+      await _stop();
     }
   }
 
-  Future<void> _stop() async {
-    final saving = _saving;
-    _saving = null;
-    await saving?.cancel();
-    if (_done case final d? when !d.isCompleted) d.complete(false);
-  }
+  /// After "continue" the phone counts again from the beginning. The user
+  /// should not see that as a loss.
+  static StoredPart _further(StoredPart? old, StoredPart p) =>
+      old == null || p.complete || p.bytes >= old.bytes
+      ? p
+      : StoredPart(
+          p.id,
+          p.plan,
+          p.language,
+          bytes: old.bytes,
+          share: old.share,
+        );
+
+  /// Everybody who asks waits until it has really stopped.
+  Future<void> _stop() => _stopping ??= () async {
+    try {
+      await _saving?.cancel();
+    } finally {
+      _saving = null;
+      if (_done case final d? when !d.isCompleted) d.complete();
+    }
+  }();
 
   void _tell() {
     if (!_gone) notifyListeners();

@@ -97,7 +97,11 @@ class _Kinds extends StatelessWidget {
                 t.offlineMaps,
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              subtitle: Text(t.offlineCount(areas.ready.length)),
+              subtitle: Text(
+                areas.ready.isEmpty && areas.all.isNotEmpty
+                    ? t.areaPartly
+                    : t.offlineCount(areas.ready.length),
+              ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.pop(context, true),
             ),

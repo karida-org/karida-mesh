@@ -738,7 +738,7 @@ class L10nEn extends L10n {
 
   @override
   String get areaFailed =>
-      'Saving stopped. Is there enough free space on the phone?';
+      'Saving stopped. Check the free space on your phone, then continue.';
 
   @override
   String get areaReady => 'Works without a connection';
@@ -798,4 +798,21 @@ class L10nEn extends L10n {
   @override
   String get offNone =>
       'No internet. The map shows only what was loaded before.';
+
+  @override
+  String get chooseAreaFar => 'Zoom in to the place you want to save.';
+
+  @override
+  String get areaMissing =>
+      'Not complete. The map server did not give all parts. Please try again later.';
+
+  @override
+  String get areaDeleting => 'Deleting…';
+
+  @override
+  String get deleteAreaFailed =>
+      'This map could not be deleted. Please try again.';
+
+  @override
+  String get areasUnknown => 'The app cannot read the saved maps right now.';
 }

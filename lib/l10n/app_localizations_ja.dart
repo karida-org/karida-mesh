@@ -666,7 +666,7 @@ class L10nJa extends L10n {
   String get areaTrouble => '一部を読み込めません。自動でやり直しています。';
 
   @override
-  String get areaFailed => '保存が止まりました。スマホの空き容量を確認してください。';
+  String get areaFailed => '保存が止まりました。スマホの空き容量を確認してから続けてください。';
 
   @override
   String get areaReady => '圏外でも使えます';
@@ -723,4 +723,19 @@ class L10nJa extends L10n {
 
   @override
   String get offNone => '圏外です。前に読み込んだ地図だけを表示しています。';
+
+  @override
+  String get chooseAreaFar => '保存したい場所まで地図を拡大してください。';
+
+  @override
+  String get areaMissing => '一部を保存できませんでした。時間をおいて、もう一度お試しください。';
+
+  @override
+  String get areaDeleting => '削除しています…';
+
+  @override
+  String get deleteAreaFailed => '地図を削除できませんでした。もう一度お試しください。';
+
+  @override
+  String get areasUnknown => '保存した地図を読み込めません。';
 }

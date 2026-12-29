@@ -80,7 +80,7 @@ class _MapPageState extends State<MapPage> {
     // The user may have changed something in the settings of the phone.
     _life = AppLifecycleListener(
       onResume: () {
-        if (widget.visible) unawaited(_checkOwn());
+        if (widget.visible) _look();
       },
     );
     // The ages on the map.
@@ -89,7 +89,10 @@ class _MapPageState extends State<MapPage> {
     });
     _areas.addListener(_redraw);
     _net = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (widget.visible && _areas.online != _online) _redraw();
+      if (!widget.visible || _areas.online == _online) return;
+      _redraw();
+      // From now on it matters.
+      if (!_areas.online) unawaited(_areas.refresh());
     });
     if (widget.visible) _look();
   }
@@ -97,7 +100,7 @@ class _MapPageState extends State<MapPage> {
   /// Somebody looks at the map.
   void _look() {
     unawaited(_checkOwn());
-    unawaited(_areas.load());
+    unawaited(_areas.refresh());
   }
 
   @override

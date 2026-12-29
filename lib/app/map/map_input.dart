@@ -100,6 +100,9 @@ typedef MapBuilder = Widget Function(MapInput input);
 /// Moves the map. The map connects itself.
 class MapMover {
   void Function(MapCamera camera)? onGo;
+
+  /// Where the map is at this moment, also while it moves.
+  MapCamera? Function()? now;
   VoidCallback? onNorth;
 
   /// Direction and tilt stay as they are.

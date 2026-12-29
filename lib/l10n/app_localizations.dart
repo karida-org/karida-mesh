@@ -1213,7 +1213,7 @@ abstract class L10n {
   /// No description provided for @areaFailed.
   ///
   /// In en, this message translates to:
-  /// **'Saving stopped. Is there enough free space on the phone?'**
+  /// **'Saving stopped. Check the free space on your phone, then continue.'**
   String get areaFailed;
 
   /// No description provided for @areaReady.
@@ -1311,6 +1311,36 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'No internet. The map shows only what was loaded before.'**
   String get offNone;
+
+  /// No description provided for @chooseAreaFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in to the place you want to save.'**
+  String get chooseAreaFar;
+
+  /// No description provided for @areaMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not complete. The map server did not give all parts. Please try again later.'**
+  String get areaMissing;
+
+  /// No description provided for @areaDeleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get areaDeleting;
+
+  /// No description provided for @deleteAreaFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This map could not be deleted. Please try again.'**
+  String get deleteAreaFailed;
+
+  /// No description provided for @areasUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The app cannot read the saved maps right now.'**
+  String get areasUnknown;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

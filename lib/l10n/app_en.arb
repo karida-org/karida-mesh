@@ -467,7 +467,7 @@
   "areaSavingNote": "You can use other screens while saving.",
   "areaNoNet": "No internet. Saving goes on when it is back.",
   "areaTrouble": "Some parts cannot be loaded right now. The app keeps trying.",
-  "areaFailed": "Saving stopped. Is there enough free space on the phone?",
+  "areaFailed": "Saving stopped. Check the free space on your phone, then continue.",
   "areaReady": "Works without a connection",
   "areaPartly": "Not completely saved yet",
   "areaSaved": "{mb} MB, saved {date}",
@@ -514,5 +514,10 @@
   "offOther": "No internet. The Karida map is saved for this place.",
   "offShow": "Show it",
   "offBeyond": "No internet. The map is complete only inside your saved areas.",
-  "offNone": "No internet. The map shows only what was loaded before."
+  "offNone": "No internet. The map shows only what was loaded before.",
+  "chooseAreaFar": "Zoom in to the place you want to save.",
+  "areaMissing": "Not complete. The map server did not give all parts. Please try again later.",
+  "areaDeleting": "Deleting…",
+  "deleteAreaFailed": "This map could not be deleted. Please try again.",
+  "areasUnknown": "The app cannot read the saved maps right now."
 }
