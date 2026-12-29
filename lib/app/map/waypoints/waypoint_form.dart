@@ -63,7 +63,8 @@ class _WaypointFormState extends State<WaypointForm> {
       _name.text != (widget.old?.name ?? '') ||
       _note.text != (widget.old?.note ?? '') ||
       _kind != (widget.old?.kind ?? WaypointKind.place) ||
-      _at != widget.at;
+      // Choosing the same place again is not a change.
+      distance(_at, widget.at) > 0.5;
 
   Future<void> _askToLeave() async {
     final t = L10n.of(context);

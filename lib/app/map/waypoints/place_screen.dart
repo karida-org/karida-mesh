@@ -96,25 +96,22 @@ class _PlaceScreenState extends State<PlaceScreen> {
     widget.settings.own = true;
     setState(() => _allowed = true);
     _waiting = _camera;
-    if (_own case final own?) {
-      _goOwn(own);
-      if (isExact(own)) return;
-    }
     _searching?.cancel();
-    setState(
-      () => _searching = Timer(_patience, () {
-        if (!mounted) return;
-        setState(() => _searching = null);
-        // It does not get better than this, and the page says how good it is.
-        if (_own != null) {
-          _waiting = null;
-          return;
-        }
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(L10n.of(context).ownSearching)));
-      }),
-    );
+    setState(() => _searching = Timer(_patience, _timeIsUp));
+    if (_own case final own?) _onOwn(own);
+  }
+
+  /// A place that comes later still moves the map, but only once.
+  void _timeIsUp() {
+    if (!mounted) return;
+    setState(() => _searching = null);
+    if (_own == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(L10n.of(context).ownSearching)));
+    } else {
+      // It does not get better than this, and the page says how good it is.
+      _waiting = null;
+    }
   }
 
   void _onOwn(Spot? at) {
@@ -140,7 +137,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
   void _goOwn(Spot at) {
     final to = MapCamera(at, max(16, _camera.zoom));
     // The first place can be wrong by a kilometre. Better ones follow.
-    _waiting = isExact(at) ? null : to;
+    _waiting = _searching == null ? null : to;
     _mover.go(to);
   }
 

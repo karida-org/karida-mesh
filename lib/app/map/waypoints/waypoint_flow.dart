@@ -33,7 +33,13 @@ class WaypointFlow {
       ),
     );
     if (answer == null || !context.mounted) return null;
-    return answer.waypoint ?? await setHere(context, own: own, camera: camera);
+    if (answer.waypoint case final w?) return w;
+    // [own] is from before the list. The user may have walked on since then.
+    return choose(
+      context,
+      MapCamera(own ?? camera.at, camera.zoom),
+      toOwn: true,
+    );
   }
 
   /// At the own place. If that is not known well, the user chooses on the map.

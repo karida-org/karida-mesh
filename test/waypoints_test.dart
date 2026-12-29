@@ -364,6 +364,58 @@ void main() {
       await close(t);
     });
 
+    testWidgets('a late rough place moves the map only once', (t) async {
+      await open(t);
+      await hold(t, const Spot(35.45, 139.16));
+      MapCamera? to;
+      top(t).mover.onGo = (x) => to = x;
+      await t.tap(find.text('Use my place'));
+      await t.pump();
+      await t.pump();
+      await t.pump(const Duration(seconds: 21));
+      expect(find.byType(SnackBar), findsOneWidget);
+      top(t).onOwn(const Spot(35.42, 139.1, accuracy: 80));
+      expect(to!.at.lat, 35.42);
+      top(t).onOwn(const Spot(35.43, 139.1, accuracy: 80));
+      expect(to!.at.lat, 35.42);
+      await close(t);
+    });
+
+    testWidgets('from the list: never the place from before', (t) async {
+      await open(t);
+      await t.tap(find.byTooltip('Show where I am'));
+      await t.pump();
+      await t.pump();
+      SimpleMap.last.onOwn(const Spot(35.4, 139.1, accuracy: 10));
+      await t.pumpAndSettle();
+      await tap(t, find.text('Records'));
+      await tap(t, find.text('Waypoints'));
+      await t.tap(find.text('Set a waypoint'));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('Choose the place'), findsOneWidget);
+      MapCamera? to;
+      top(t).mover.onGo = (x) => to = x;
+      top(t).onOwn(const Spot(35.41, 139.1, accuracy: 10));
+      await t.pumpAndSettle();
+      expect(to!.at.lat, 35.41);
+      await close(t);
+    });
+
+    testWidgets('the same place again is not a change', (t) async {
+      await open(t);
+      await hold(t, const Spot(35.45, 139.16));
+      await tap(t, find.text('Use this place'));
+      await tap(t, find.text('Change place'));
+      top(t).onMoved(const MapCamera(Spot(35.450000001, 139.16), 15));
+      await tap(t, find.text('Use this place'));
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('Leave without saving?'), findsNothing);
+      expect(find.text('New waypoint'), findsNothing);
+      await close(t);
+    });
+
     testWidgets('after a long press the map does not jump later', (t) async {
       await open(t);
       final below = SimpleMap.last;
@@ -425,11 +477,11 @@ void main() {
       await tap(t, find.text('Save'));
       expect(c.store.waypoints.all(), hasLength(1));
       await close(t);
-      for (final f in folder.listSync().whereType<File>()) {
-        if (!f.path.contains('log')) continue;
-        final all = String.fromCharCodes(f.readAsBytesSync());
-        expect(all, isNot(matches(RegExp(r'35\.45|139\.16|Cedar'))));
-      }
+      final log = String.fromCharCodes(
+        File('${folder.path}/log.jsonl').readAsBytesSync(),
+      );
+      expect(log, isNotEmpty);
+      expect(log, isNot(matches(RegExp(r'35\.45|139\.16|Cedar'))));
     });
 
     for (final lang in ['ja', 'en']) {
