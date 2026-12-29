@@ -1567,7 +1567,7 @@ abstract class L10n {
   /// No description provided for @errorReportsNote.
   ///
   /// In en, this message translates to:
-  /// **'A report holds the kind of error, where in the app it happened, the app version, the phone model and the version of its system. Never places, names, messages or keys. Karida receives it through the service Sentry. Without internet it waits on your phone.'**
+  /// **'A report holds the kind of error, where in the app and when it happened, the app version, the phone model and the version of its system. Never places, names, messages or keys. Karida receives it through the service Sentry. As with every internet connection, Sentry sees the IP address, but it is not saved with the report. Without internet the report waits on your phone.'**
   String get errorReportsNote;
 }
 

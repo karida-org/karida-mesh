@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -33,26 +34,31 @@ void main() {
   late List<String> sent;
   late DateTime now;
   Object? trouble;
+  Future<void> Function()? meanwhile;
   var answer = 200;
   setUp(() {
     folder = Directory.systemTemp.createTempSync();
     sent = [];
     trouble = null;
+    meanwhile = null;
     answer = 200;
     now = DateTime(2026, 12, 29, 12);
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  ErrorReports start() => ErrorReports(
-    folder,
-    clock: () => now,
-    phone: () async => phone,
-    post: (r) async {
-      if (trouble case final e?) throw e;
-      sent.add(r);
-      return answer;
-    },
-  );
+  ErrorReports start({Future<Map<String, Object?>> Function()? info}) =>
+      ErrorReports(
+        folder,
+        clock: () => now,
+        phone: info ?? () async => phone,
+        post: (r, may) async {
+          await meanwhile?.call();
+          if (!may()) return 0;
+          if (trouble case final e?) throw e;
+          sent.add(r);
+          return answer;
+        },
+      );
   List<FileSystemEntity> kept() {
     final d = Directory('${folder.path}/reports');
     return d.existsSync() ? d.listSync() : [];
@@ -70,6 +76,11 @@ void main() {
     expect(jsonDecode(jsonEncode(r)), {
       'timestamp': '2026-12-29T03:00:00.000Z',
       'platform': 'dart',
+      'sdk': {
+        'name': 'karida-mesh',
+        'version': '1',
+        'settings': {'infer_ip': 'never'},
+      },
       'level': 'error',
       'environment': 'production',
       'release': 'jp.karida.mesh@0.2.0+5',
@@ -87,16 +98,16 @@ void main() {
                 {
                   'function': 'Timer._run',
                   'abs_path': 'dart:async/timer.dart',
-                  'filename': 'timer.dart',
+                  'filename': 'async/timer.dart',
                   'lineno': 20,
                   'colno': 5,
                   'in_app': false,
                 },
-                {'function': 'main.<fn>', 'in_app': false},
+                {'function': '?', 'in_app': false},
                 {
                   'function': 'Team.join',
                   'abs_path': 'package:karida_mesh/team/join_plan.dart',
-                  'filename': 'join_plan.dart',
+                  'filename': 'karida_mesh/team/join_plan.dart',
                   'lineno': 12,
                   'colno': 3,
                   'in_app': true,
@@ -116,8 +127,7 @@ void main() {
           as Map)['value'];
     }
 
-    expect(value(PlatformException(code: 'no_gps', message: 'Hana')), 'no_gps');
-    expect(value(PlatformException(code: 'Hana is away')), isNull);
+    expect(value(PlatformException(code: 'Hana')), isNull);
     expect(
       value(
         const SocketException('to 192.168.1.4', osError: OSError('Hana', 61)),
@@ -125,6 +135,21 @@ void main() {
       'errno 61',
     );
     expect(value(StateError('Hana')), isNull);
+  });
+
+  test('a stack that is no stack does not get in as text', () {
+    String report(String stack) => jsonEncode(
+      errorReport(
+        StateError('x'),
+        StackTrace.fromString(stack),
+        time: now,
+        released: true,
+      ),
+    );
+    final r = report('Hana at 35.4561, 139.1647 key=AQ==\n/Users/hana/x');
+    expect(r, isNot(contains('ana')));
+    expect(r, isNot(contains('35.4')));
+    expect(report(''), isNot(contains('stacktrace')));
   });
 
   test('the address, and what goes there', () {
@@ -140,10 +165,12 @@ void main() {
     ]) {
       expect(ReportAddress.from(wrong), isNull, reason: wrong);
     }
-    final lines = ReportAddress.envelope('{"event_id":"1f","x":"語"}')
-        .split('\n');
+    final lines = ReportAddress.envelope(
+      '{"event_id":"1f","x":"語"}',
+      DateTime.utc(2027),
+    ).split('\n');
     expect(lines, [
-      '{"event_id":"1f"}',
+      '{"event_id":"1f","sent_at":"2027-01-01T00:00:00.000Z"}',
       '{"type":"event","length":27}',
       '{"event_id":"1f","x":"語"}',
     ]);
@@ -194,17 +221,73 @@ void main() {
     expect(kept(), isEmpty);
   });
 
-  test('a busy server is left alone until the next start', () async {
+  test('a no counts at once, also while something is on its way', () async {
+    // While the phone tells its model.
+    late ErrorReports r;
+    r = start(
+      info: () async {
+        await r.answer(send: false);
+        return phone;
+      },
+    );
+    await r.answer(send: true);
+    await r.add(StateError('x'), stack);
+    expect((sent.length, kept().length), (0, 0));
+
+    // While connecting, with a second one behind it.
+    trouble = const SocketException('no internet');
+    r = start();
+    await r.answer(send: true);
+    await r.add(StateError('x'), stack);
+    await r.add(ArgumentError('y'), stack);
+    trouble = null;
+    meanwhile = () => r.answer(send: false);
+    await r.send();
+    expect((sent.length, kept().length), (0, 0));
+  });
+
+  test('a no that cannot be saved still deletes, and is asked again', () async {
+    trouble = const SocketException('no internet');
+    final r = start();
+    await r.answer(send: true);
+    await r.add(StateError('x'), stack);
+    Process.runSync('chmod', ['444', '${folder.path}/reports.json']);
+    await r.answer(send: false);
+    expect(kept(), isEmpty);
+    expect(start().allowed, isNull);
+  });
+
+  test('one that comes in while sending goes out too', () async {
+    final r = start();
+    await r.answer(send: true);
+    meanwhile = () async {
+      meanwhile = null;
+      await r.add(ArgumentError('y'), stack);
+    };
+    await r.add(StateError('x'), stack);
+    expect((sent.length, kept().length), (2, 0));
+  });
+
+  test('a phone that does not tell its model', () async {
+    final r = start(info: () async => throw StateError('no'));
+    await r.answer(send: true);
+    await r.add(StateError('x'), stack);
+    expect(sent, hasLength(1));
+  });
+
+  test('a busy server is left alone for an hour', () async {
     answer = 429;
     final r = start();
     await r.answer(send: true);
     await r.add(StateError('x'), stack);
     await r.add(ArgumentError('y'), stack);
+    now = now.add(const Duration(minutes: 59));
     await r.send();
     expect((sent.length, kept().length), (1, 2));
     // Refused for another reason: it would be refused again.
     answer = 400;
-    await start().send();
+    now = now.add(const Duration(minutes: 2));
+    await r.send();
     expect((sent.length, kept().length), (3, 0));
   });
 
@@ -240,12 +323,31 @@ void main() {
     final platform = t.binding.platformDispatcher.onError;
     var shown = 0;
     FlutterError.onError = (_) => shown++;
-    final r = start()..listen();
+    t.binding.platformDispatcher.onError = null;
+    final a = start()..listen();
+    final silent = FlutterErrorDetails(
+      exception: StateError('x'),
+      silent: true,
+    );
+    FlutterError.onError!(silent);
+    await t.pump();
+    final quiet = a.asking;
     FlutterError.onError!(FlutterErrorDetails(exception: StateError('x')));
+    await t.pump();
+    final loud = a.asking;
     FlutterError.onError = before;
+    t.binding.platformDispatcher.onError = null;
+    final b = start()..listen();
+    FlutterError.onError = before;
+    // False: the system prints it.
+    final handled = t.binding.platformDispatcher.onError!(
+      StateError('x'),
+      stack,
+    );
     t.binding.platformDispatcher.onError = platform;
     await t.pump();
-    expect((r.asking, shown), (true, 1));
+    expect((quiet, loud, shown), (false, true, 2));
+    expect((b.asking, handled), (true, false));
   });
 
   for (final (lang, yes) in [('en', true), ('ja', false)]) {
@@ -271,11 +373,36 @@ void main() {
         );
         await t.pump();
         expect(find.text(l.errorAskTitle), findsNothing);
+        Future<void> frames() async {
+          for (var i = 0; i < 4; i++) {
+            await t.pump(const Duration(milliseconds: 500));
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+        }
+
+        // Not over another question, and not while a device is changed.
+        final home = t.element(find.byType(NavigationBar));
+        unawaited(
+          showDialog<void>(
+            context: home,
+            builder: (_) => const AlertDialog(title: Text('other')),
+          ),
+        );
+        await t.pump();
         await r.add(StateError('x'), stack);
-        await t.pump();
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-        await t.pump();
-        await t.pump(const Duration(seconds: 1));
+        await frames();
+        expect(find.text(l.errorAskTitle), findsNothing);
+        c.changing = true;
+        Navigator.of(home).pop();
+        await frames();
+        expect(find.text(l.errorAskTitle), findsNothing);
+        c.changing = false;
+        c.notifyListeners();
+        await frames();
+        expect(find.text(l.errorAskTitle), findsOneWidget);
+        // A tapped notification closes everything. The question comes back.
+        Navigator.of(home).popUntil((x) => x.isFirst);
+        await frames();
         expect(find.text(l.errorAskTitle), findsOneWidget);
         await t.tap(find.text(yes ? l.errorAskYes : l.errorAskNo));
         await t.pump();
@@ -284,6 +411,16 @@ void main() {
         expect(find.text(l.errorAskTitle), findsNothing);
         expect((r.allowed, sent.length), (yes, yes ? 1 : 0));
         expect(t.takeException(), isNull);
+        // Never a second time, but waiting ones go out when the app is back.
+        trouble = const SocketException('no internet');
+        await r.add(ArgumentError('y'), stack);
+        await t.pump();
+        await t.pump(const Duration(seconds: 1));
+        expect(find.text(l.errorAskTitle), findsNothing);
+        trouble = null;
+        c.didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(sent, hasLength(yes ? 2 : 0));
         await t.pumpWidget(const SizedBox());
         c.dispose();
 

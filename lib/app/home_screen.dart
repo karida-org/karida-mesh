@@ -39,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     widget.c.openTalk.addListener(_openTalk);
     widget.c.reports.addListener(_askReports);
+    widget.c.addListener(_askReports);
     // The tap may have started the app.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openTalk();
@@ -47,9 +48,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Also when the user comes back to this screen.
+    unawaited(_askReports());
+  }
+
+  @override
   void dispose() {
     widget.c.openTalk.removeListener(_openTalk);
     widget.c.reports.removeListener(_askReports);
+    widget.c.removeListener(_askReports);
     super.dispose();
   }
 
@@ -72,47 +81,63 @@ class _HomeScreenState extends State<HomeScreen> {
     if (person) openPerson(context, c, peer);
   }
 
-  bool _asked = false;
+  bool _asking = false;
 
-  /// After the first error, and only once until the next start.
+  bool get _mayAsk =>
+      mounted &&
+      widget.c.reports.asking &&
+      !widget.c.changing &&
+      (ModalRoute.of(context)?.isCurrent ?? true);
+
+  /// After the first error. Not over another screen or question, and not while
+  /// a device is being changed: then as soon as that is over.
   Future<void> _askReports() async {
-    final reports = widget.c.reports;
-    if (!reports.asking || _asked || !mounted) return;
-    _asked = true;
+    if (_asking || !_mayAsk) return;
+    _asking = true;
     // The error may have come while a screen was being drawn.
     await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
+    if (!mounted || !_mayAsk) {
+      _asking = false;
+      return;
+    }
+    final reports = widget.c.reports;
     final t = L10n.of(context);
     final send = await showDialog<bool>(
       context: context,
-      builder: (x) => AlertDialog(
-        scrollable: true,
-        title: Text(t.errorAskTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            Text(t.errorAsk),
-            Text(
-              t.errorReportsNote,
-              style: TextStyle(color: MeshColors.of(x).muted, fontSize: 14),
+      barrierDismissible: false,
+      builder: (x) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          scrollable: true,
+          title: Text(t.errorAskTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Text(t.errorAsk),
+              Text(
+                t.errorReportsNote,
+                style: TextStyle(color: MeshColors.of(x).muted, fontSize: 14),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(x, false),
+              child: Text(t.errorAskNo),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(x, true),
+              child: Text(t.errorAskYes),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(x, false),
-            child: Text(t.errorAskNo),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(x, true),
-            child: Text(t.errorAskYes),
-          ),
-        ],
       ),
     );
-    send == null ? reports.later() : await reports.answer(send: send);
+    _asking = false;
+    // Without an answer a tapped notification has closed it.
+    send == null ? unawaited(_askReports()) : await reports.answer(send: send);
   }
 
   @override

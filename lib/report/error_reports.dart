@@ -30,7 +30,7 @@ class ErrorReports extends ChangeNotifier {
   ErrorReports.none() : this(Directory.systemTemp, post: null);
 
   /// Sends one report and returns the answer of the server.
-  final Future<int> Function(String report)? post;
+  final Future<int> Function(String report, bool Function() allowed)? post;
 
   /// The phone model and the versions.
   final Future<Map<String, Object?>> Function() phone;
@@ -56,7 +56,10 @@ class ErrorReports extends ChangeNotifier {
   /// Each error once until the next start, so that one that comes again and
   /// again does not use up battery and data.
   final Set<String> _known = {};
-  bool _sending = false, _refused = false;
+  bool _sending = false;
+
+  /// The server had too much to do. Not before this time.
+  DateTime? _notBefore;
 
   /// From now on every error that nobody has handled comes here. It is still
   /// printed as before.
@@ -77,7 +80,7 @@ class ErrorReports extends ChangeNotifier {
   Future<void> add(Object error, StackTrace? stack) async {
     try {
       if (allowed == false || _known.length >= _most) return;
-      final place = '$stack'.split('\n').take(4).join('\n');
+      final place = '$stack'.split('\n').take(12).join('\n');
       if (!_known.add('${error.runtimeType} $place')) return;
       final report = jsonEncode(
         errorReport(
@@ -85,7 +88,7 @@ class ErrorReports extends ChangeNotifier {
           stack,
           time: _clock(),
           released: kReleaseMode,
-          phone: await phone(),
+          phone: await _phone(),
         ),
       );
       switch (allowed) {
@@ -103,30 +106,42 @@ class ErrorReports extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, Object?>> _phone() async {
+    try {
+      return await phone();
+    } catch (_) {
+      return const {};
+    }
+  }
+
   /// "No" also deletes what waits on the phone.
   Future<void> answer({required bool send}) async {
     if (!available) return;
     _allowed = send;
     final waiting = [..._waiting];
     _waiting.clear();
-    try {
-      _choice.writeAsStringSync(jsonEncode({'send': send}), flush: true);
-      if (send) {
-        waiting.forEach(_keep);
-      } else if (_folder.existsSync()) {
-        _folder.deleteSync(recursive: true);
-      }
-    } on FileSystemException {
-      // The phone is full, for example. It counts until the next start.
+    // Each on its own: a full phone must not keep the others from working.
+    if (!send && _folder.existsSync()) {
+      _quietly(() => _folder.deleteSync(recursive: true));
     }
+    if (!_quietly(
+      () => _choice.writeAsStringSync(jsonEncode({'send': send}), flush: true),
+    )) {
+      // Better ask again than remember an old answer.
+      _quietly(_choice.deleteSync);
+    }
+    if (send) _quietly(() => waiting.forEach(_keep));
     notifyListeners();
     if (send) await this.send();
   }
 
-  /// Neither yes nor no. The next start can ask again.
-  void later() {
-    _waiting.clear();
-    notifyListeners();
+  static bool _quietly(void Function() work) {
+    try {
+      work();
+      return true;
+    } on FileSystemException {
+      return false;
+    }
   }
 
   void _keep(String report) {
@@ -149,10 +164,14 @@ class ErrorReports extends ChangeNotifier {
 
   /// Sends what waits. Without internet it stays for the next time.
   Future<void> send() async {
-    if (allowed != true || _sending || _refused) return;
+    if (allowed != true || _sending) return;
+    if (_notBefore case final t? when _clock().isBefore(t)) return;
     _sending = true;
     try {
-      for (final f in _files()) {
+      // Another error may come in while this one is on its way.
+      while (true) {
+        final f = _files().firstOrNull;
+        if (f == null) return;
         if (allowed != true) return;
         final made =
             int.tryParse(f.uri.pathSegments.last.split('-').first) ?? 0;
@@ -160,14 +179,18 @@ class ErrorReports extends ChangeNotifier {
           DateTime.fromMicrosecondsSinceEpoch(made),
         );
         if (age < _longest) {
-          final answer = await post!(f.readAsStringSync());
+          final answer = await post!(
+            f.readAsStringSync(),
+            () => allowed == true,
+          );
+          if (allowed != true) return;
           if (answer == 429 || answer >= 500) {
-            _refused = true; // Too much there. Not before the next start.
+            _notBefore = _clock().add(const Duration(hours: 1));
             return;
           }
           // Everything else is final, also a refusal.
         }
-        if (f.existsSync()) f.deleteSync();
+        f.deleteSync();
       }
     } catch (_) {
       // No internet.
