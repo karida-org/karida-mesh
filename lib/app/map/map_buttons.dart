@@ -126,7 +126,8 @@ class MapButtons extends StatelessWidget {
 /// Where the map comes from: a small button that opens the list.
 ///
 /// OpenStreetMap wants its name to be visible at first. It may go away after
-/// five seconds or when the map is touched, if it can still be found.
+/// five seconds or when the map is touched, if it can still be found. Here it
+/// stays a little longer, because the start screen covers the beginning.
 class MapCredit extends StatefulWidget {
   const MapCredit(
     this.kind,
@@ -172,7 +173,7 @@ class _MapCreditState extends State<MapCredit> {
   void _wait() {
     _timer?.cancel();
     _timer = widget.full
-        ? Timer(const Duration(seconds: 5), () => widget.onSeen?.call())
+        ? Timer(const Duration(seconds: 8), () => widget.onSeen?.call())
         : null;
   }
 

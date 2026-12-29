@@ -347,19 +347,39 @@ void main() {
         await t.pump();
       }
 
+      // Not while nobody looks at the map, and not without a map.
+      await toMap();
+      await t.tap(find.text('Messages').last);
+      await t.pump();
+      await t.pump(const Duration(seconds: 9));
       await toMap();
       expect(line, findsOneWidget);
-      await t.pump(const Duration(seconds: 4));
+      SimpleMap.last.onFailed();
+      await t.pump();
+      expect(line, findsNothing);
+      await t.pump(const Duration(seconds: 9));
+      SimpleMap.last.onAgain();
+      await t.pump();
+      expect(line, findsOneWidget);
+      await t.pump(const Duration(seconds: 7));
       expect(line, findsOneWidget);
       await t.pump(const Duration(seconds: 2));
       expect(line, findsNothing);
 
-      // The photo has others. Touching the map is enough.
-      final settings = MapSettings(folder);
-      expect(settings.sourcesSeen(MapKind.karida), isTrue);
-      expect(settings.sourcesSeen(MapKind.photo), isFalse);
+      // The photo has others.
+      final photo = find.textContaining('GSI Tiles,');
+      await t.tap(find.byTooltip('Map type'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Aerial photo'));
+      await t.pump();
+      await t.tap(find.byTooltip('Close'));
+      await t.pumpAndSettle();
+      expect(photo, findsOneWidget);
+      await t.pump(const Duration(seconds: 9));
+      expect(photo, findsNothing);
 
-      // The button opens the whole list.
+      // The button has a name and opens the whole list.
+      expect(find.bySemanticsLabel('Map sources'), findsOneWidget);
       await t.tap(find.byIcon(Icons.info_outline_rounded).last);
       await t.pumpAndSettle();
       expect(find.text('Map sources'), findsOneWidget);

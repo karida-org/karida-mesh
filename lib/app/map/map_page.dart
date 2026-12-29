@@ -280,7 +280,9 @@ class _MapPageState extends State<MapPage> {
             Positioned.fill(
               child: Listener(
                 behavior: HitTestBehavior.translucent,
-                onPointerDown: (_) => _settings.seeSources(_settings.kind),
+                onPointerDown: (_) {
+                  if (!_failed) _settings.seeSources(_settings.kind);
+                },
                 child: widget.map(
                   MapInput(
                     kind: _settings.kind,
@@ -351,6 +353,7 @@ class _MapPageState extends State<MapPage> {
                     threeD: threeD,
                     full:
                         widget.visible &&
+                        !_failed &&
                         !_settings.sourcesSeen(_settings.kind),
                     onSeen: () => _settings.seeSources(_settings.kind),
                   ),
