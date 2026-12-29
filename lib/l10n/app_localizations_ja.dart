@@ -678,6 +678,148 @@ class L10nJa extends L10n {
   String get sendMessage => 'メッセージを送る';
 
   @override
+  String get offlineMaps => 'オフライン地図';
+
+  @override
+  String offlineCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$nか所を保存済み',
+      zero: '圏外で使う地図を保存できます',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get saveMap => '地図を保存する';
+
+  @override
+  String get areasEmpty => '出かける前に地図を保存しておくと、圏外でも使えます。';
+
+  @override
+  String get chooseArea => '保存する範囲を選ぶ';
+
+  @override
+  String get chooseAreaHint => '地図を動かして、保存したい場所を枠に合わせてください。';
+
+  @override
+  String get frameSize => '枠の大きさ';
+
+  @override
+  String get areaName => '名前';
+
+  @override
+  String areaDefault(int n) {
+    return 'エリア$n';
+  }
+
+  @override
+  String aboutSize(int mb) {
+    return '約${mb}MB';
+  }
+
+  @override
+  String get wifiTip => 'Wi-Fiでの保存をおすすめします。';
+
+  @override
+  String get saveArea => 'この範囲を保存';
+
+  @override
+  String get saveNeedsNet => '地図の保存にはインターネット接続が必要です。';
+
+  @override
+  String areaSaving(int mb, int all) {
+    return '保存中 ${mb}MB / 約${all}MB';
+  }
+
+  @override
+  String get areaQueued => 'ほかの地図の保存が終わるのを待っています';
+
+  @override
+  String get areaSavingNote => '保存中もほかの画面を使えます。';
+
+  @override
+  String get areaNoNet => 'インターネットにつながっていません。つながると保存を再開します。';
+
+  @override
+  String get areaTrouble => '一部を読み込めません。自動でやり直しています。';
+
+  @override
+  String get areaFailed => '保存が止まりました。スマホの空き容量を確認してから続けてください。';
+
+  @override
+  String get areaReady => '圏外でも使えます';
+
+  @override
+  String get areaPartly => 'まだ保存が終わっていません';
+
+  @override
+  String areaSaved(int mb, String date) {
+    return '${mb}MB、$dateに保存';
+  }
+
+  @override
+  String areaSize(int mb) {
+    return '${mb}MB';
+  }
+
+  @override
+  String get pauseSaving => '一時停止';
+
+  @override
+  String get continueSaving => '保存を続ける';
+
+  @override
+  String get showOnMap => '地図で見る';
+
+  @override
+  String get deleteArea => '削除';
+
+  @override
+  String deleteAreaAsk(String name) {
+    return '「$name」を削除しますか？';
+  }
+
+  @override
+  String get deleteAreaNote => 'この地図は圏外で使えなくなります。';
+
+  @override
+  String areasTotal(int mb) {
+    return 'このスマホで約${mb}MBを使用中';
+  }
+
+  @override
+  String get offSaved => '圏外です。保存した地図を表示しています。';
+
+  @override
+  String get offOther => '圏外です。この場所は「Karidaの地図」を保存してあります。';
+
+  @override
+  String get offShow => '表示する';
+
+  @override
+  String get offBeyond => '圏外です。保存した範囲の外は表示できないことがあります。';
+
+  @override
+  String get offNone => '圏外です。前に読み込んだ地図だけを表示しています。';
+
+  @override
+  String get chooseAreaFar => '保存したい場所まで地図を拡大してください。';
+
+  @override
+  String get areaMissing => '一部を保存できませんでした。時間をおいて、もう一度お試しください。';
+
+  @override
+  String get areaDeleting => '削除しています…';
+
+  @override
+  String get deleteAreaFailed => '地図を削除できませんでした。もう一度お試しください。';
+
+  @override
+  String get areasUnknown => '保存した地図を読み込めません。';
+
+  @override
   String get account => 'アカウント';
 
   @override

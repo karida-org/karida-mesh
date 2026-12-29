@@ -20,6 +20,7 @@ import 'package:karida_mesh/team/team_link.dart';
 import 'package:karida_mesh/theme/mesh_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'simple_areas.dart';
 import 'simple_map.dart';
 
 void main() {
@@ -102,7 +103,12 @@ void main() {
       await c.connect(device);
       await until(() => c.isReady);
       await t.pumpWidget(
-        KaridaMesh(c, locale: const Locale('ja'), map: SimpleMap.new),
+        KaridaMesh(
+          c,
+          locale: const Locale('ja'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
       );
       await t.pump();
       await t.tap(find.text('メッセージ').last);
@@ -205,7 +211,12 @@ void main() {
       await c.connect(device);
       await until(() => c.isReady);
       await t.pumpWidget(
-        KaridaMesh(c, locale: const Locale('en'), map: SimpleMap.new),
+        KaridaMesh(
+          c,
+          locale: const Locale('en'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
       );
       await t.pump();
       t
@@ -373,7 +384,12 @@ void main() {
           final c = make();
           await c.begin();
           await t.pumpWidget(
-            KaridaMesh(c, locale: Locale(lang), map: SimpleMap.new),
+            KaridaMesh(
+              c,
+              locale: Locale(lang),
+              map: SimpleMap.new,
+              areas: SimpleAreas(),
+            ),
           );
           await t.pump();
           expect(t.takeException(), isNull);

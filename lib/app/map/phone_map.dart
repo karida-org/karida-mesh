@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/karida_colors.dart';
 import 'geo.dart';
+import 'frame_layer.dart';
 import 'map_input.dart';
 import 'map_kind.dart';
 import 'own_place.dart';
@@ -98,7 +99,8 @@ class _PhoneMapState extends State<PhoneMap> {
       ..dispose();
     _in.mover
       ..onGo = null
-      ..onNorth = null;
+      ..onNorth = null
+      ..now = null;
     super.dispose();
   }
 
@@ -122,7 +124,18 @@ class _PhoneMapState extends State<PhoneMap> {
         zoom: c.zoom,
       ),
     ))
-    ..onNorth = (() => _move(const CameraUpdate.position(bearing: 0)));
+    ..onNorth = (() => _move(const CameraUpdate.position(bearing: 0)))
+    ..now = (() => switch (_map?.camera) {
+      null => null,
+      final c => _read(c),
+    });
+
+  static MapCamera _read(CameraPosition c) => MapCamera(
+    Spot(c.center.lat, c.center.lon),
+    max(0, c.zoom),
+    bearing: c.bearing,
+    pitch: c.pitch,
+  );
 
   void _move(CameraUpdate to) =>
       unawaited(_map?.animateCamera(to, animation: _slow));
@@ -222,17 +235,24 @@ class _PhoneMapState extends State<PhoneMap> {
     onClick: (_) => _in.onGround(),
     onCameraMoveEnd: (e) {
       if (!mounted) return;
-      final c = e.camera;
-      _in.onMoved(
-        MapCamera(
-          Spot(c.center.lat, c.center.lon),
-          max(0, c.zoom),
-          bearing: c.bearing,
-          pitch: c.pitch,
-        ),
-      );
+      _in.onMoved(_read(e.camera));
     },
     layers: [
+      if (_in.saved.isNotEmpty)
+        PolylineLayer(
+          id: '$_area-saved',
+          polylines: [
+            for (final a in _in.saved)
+              Feature(
+                geometry: LineString.from([
+                  for (final s in [...a, a.first])
+                    Geographic(lon: s.lon, lat: s.lat),
+                ]),
+              ),
+          ],
+          color: const .literal(KaridaLightColors.action),
+          width: const .literal(3),
+        ),
       if (_in.area case final a?) ...[
         PolygonLayer(
           id: '$_area-fill',
@@ -273,6 +293,7 @@ class _PhoneMapState extends State<PhoneMap> {
                 style: const UserLocationStyle(color: KaridaLightColors.action),
               ),
       ),
+      if (_in.frame case final metres?) FrameLayer(metres),
       PeopleLayer(_in.marks, selected: _in.selected, onMark: _in.onMark),
     ],
   );

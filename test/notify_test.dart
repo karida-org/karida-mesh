@@ -12,6 +12,7 @@ import 'package:karida_mesh/radio/radio_snapshot.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'simple_areas.dart';
 import 'simple_map.dart';
 
 class FakeNotifier extends NoNotifier {
@@ -174,7 +175,12 @@ void main() {
 
   Future<void> show(WidgetTester t) async {
     await t.pumpWidget(
-      KaridaMesh(c, locale: const Locale('en'), map: SimpleMap.new),
+      KaridaMesh(
+        c,
+        locale: const Locale('en'),
+        map: SimpleMap.new,
+        areas: SimpleAreas(),
+      ),
     );
     await t.pump();
   }
@@ -355,7 +361,12 @@ void main() {
       link.receiveText(text: 'to me', id: 11, to: SimulatedLink.own);
       await until(() => n.shown.isNotEmpty);
       await t.pumpWidget(
-        KaridaMesh(c, locale: const Locale('en'), map: SimpleMap.new),
+        KaridaMesh(
+          c,
+          locale: const Locale('en'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
       );
       await t.pump();
       expect(c.unseenTotal, 1); // Nobody has looked yet.
@@ -380,7 +391,12 @@ void main() {
       await ready();
       screen(AppLifecycleState.resumed);
       await t.pumpWidget(
-        KaridaMesh(c, locale: const Locale('en'), map: SimpleMap.new),
+        KaridaMesh(
+          c,
+          locale: const Locale('en'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
       );
       await t.pump();
       await t.tap(find.text('Devices').last);
@@ -391,8 +407,8 @@ void main() {
       await t.pump();
       expect(c.unseenTotal, 1);
       await t.tap(find.text('Messages').last);
-      await t.pump(const Duration(seconds: 1));
-      await t.pump();
+      // The app first asks whether a notification was tapped.
+      await settle(t);
       expect(c.unseenTotal, 0);
       await t.pumpWidget(const SizedBox());
       c.dispose();

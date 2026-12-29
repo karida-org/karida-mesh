@@ -9,7 +9,9 @@ import 'app/account/cloud_settings.dart';
 import 'app/app_controller.dart';
 import 'app/home_screen.dart';
 import 'app/map/map_input.dart';
+import 'app/map/phone_areas.dart';
 import 'app/map/phone_map.dart';
+import 'app/map/saved_areas.dart';
 import 'app/start/opening.dart';
 import 'l10n/app_localizations.dart';
 import 'notify/local_notifier.dart';
@@ -29,19 +31,26 @@ Future<void> main() async {
   final account = cloud == null
       ? null
       : AccountController(cloud, folder: folder, log: c.log);
-  runApp(AccountScope(account, child: KaridaMesh(c, opening: true)));
+  runApp(
+    AccountScope(
+      account,
+      child: KaridaMesh(c, areas: PhoneAreas(), opening: true),
+    ),
+  );
   await account?.begin(); // The app never waits for it.
 }
 
 class KaridaMesh extends StatelessWidget {
   const KaridaMesh(
     this.controller, {
+    required this.areas,
     this.locale,
     this.opening = false,
     this.map = PhoneMap.new,
     super.key,
   });
   final AppController controller;
+  final AreaStore areas;
 
   /// Show the moving logo first. Not in the tests of the screens.
   final bool opening;
@@ -63,6 +72,6 @@ class KaridaMesh extends StatelessWidget {
     builder: opening
         ? (_, app) => Opening(skip: controller.openTalk, child: app!)
         : null,
-    home: HomeScreen(controller, map: map),
+    home: HomeScreen(controller, map: map, areas: areas),
   );
 }

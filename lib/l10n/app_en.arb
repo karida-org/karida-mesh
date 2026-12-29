@@ -485,6 +485,108 @@
   "neverShort": "Not yet",
   "deviceBattery": "Device battery",
   "sendMessage": "Send a message",
+  "offlineMaps": "Offline maps",
+  "offlineCount": "{n, plural, =0{For places without a signal} one{1 area saved} other{{n} areas saved}}",
+  "@offlineCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveMap": "Save a map",
+  "areasEmpty": "Save the map of an area at home. Then it works without a signal.",
+  "chooseArea": "Choose an area to save",
+  "chooseAreaHint": "Move the map to fit your area in the frame.",
+  "frameSize": "Frame size",
+  "areaName": "Name",
+  "areaDefault": "Area {n}",
+  "@areaDefault": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutSize": "About {mb} MB",
+  "@aboutSize": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "wifiTip": "We recommend saving over Wi-Fi.",
+  "saveArea": "Save this area",
+  "saveNeedsNet": "You need the internet to save a map.",
+  "areaSaving": "Saving, {mb} of about {all} MB",
+  "@areaSaving": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "areaQueued": "Waiting for the other map",
+  "areaSavingNote": "You can use other screens while saving.",
+  "areaNoNet": "No internet. Saving goes on when it is back.",
+  "areaTrouble": "Some parts cannot be loaded right now. The app keeps trying.",
+  "areaFailed": "Saving stopped. Check the free space on your phone, then continue.",
+  "areaReady": "Works without a connection",
+  "areaPartly": "Not completely saved yet",
+  "areaSaved": "{mb} MB, saved {date}",
+  "@areaSaved": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "areaSize": "{mb} MB",
+  "@areaSize": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "pauseSaving": "Pause",
+  "continueSaving": "Continue saving",
+  "showOnMap": "Show on map",
+  "deleteArea": "Delete",
+  "deleteAreaAsk": "Delete \"{name}\"?",
+  "@deleteAreaAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAreaNote": "This map will no longer work without a connection.",
+  "areasTotal": "Uses about {mb} MB on this phone",
+  "@areasTotal": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "offSaved": "No internet. Showing your saved map.",
+  "offOther": "No internet. The Karida map is saved for this place.",
+  "offShow": "Show it",
+  "offBeyond": "No internet. The map is complete only inside your saved areas.",
+  "offNone": "No internet. The map shows only what was loaded before.",
+  "chooseAreaFar": "Zoom in to the place you want to save.",
+  "areaMissing": "Not complete. The map server did not give all parts. Please try again later.",
+  "areaDeleting": "Deleting…",
+  "deleteAreaFailed": "This map could not be deleted. Please try again.",
+  "areasUnknown": "The app cannot read the saved maps right now.",
   "account": "Account",
   "accountNone": "Not signed in",
   "accountAgain": "Please sign in again",

@@ -1234,6 +1234,246 @@ abstract class L10n {
   /// **'Send a message'**
   String get sendMessage;
 
+  /// No description provided for @offlineMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline maps'**
+  String get offlineMaps;
+
+  /// No description provided for @offlineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{For places without a signal} one{1 area saved} other{{n} areas saved}}'**
+  String offlineCount(int n);
+
+  /// No description provided for @saveMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a map'**
+  String get saveMap;
+
+  /// No description provided for @areasEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the map of an area at home. Then it works without a signal.'**
+  String get areasEmpty;
+
+  /// No description provided for @chooseArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an area to save'**
+  String get chooseArea;
+
+  /// No description provided for @chooseAreaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map to fit your area in the frame.'**
+  String get chooseAreaHint;
+
+  /// No description provided for @frameSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame size'**
+  String get frameSize;
+
+  /// No description provided for @areaName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get areaName;
+
+  /// No description provided for @areaDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Area {n}'**
+  String areaDefault(int n);
+
+  /// No description provided for @aboutSize.
+  ///
+  /// In en, this message translates to:
+  /// **'About {mb} MB'**
+  String aboutSize(int mb);
+
+  /// No description provided for @wifiTip.
+  ///
+  /// In en, this message translates to:
+  /// **'We recommend saving over Wi-Fi.'**
+  String get wifiTip;
+
+  /// No description provided for @saveArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this area'**
+  String get saveArea;
+
+  /// No description provided for @saveNeedsNet.
+  ///
+  /// In en, this message translates to:
+  /// **'You need the internet to save a map.'**
+  String get saveNeedsNet;
+
+  /// No description provided for @areaSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving, {mb} of about {all} MB'**
+  String areaSaving(int mb, int all);
+
+  /// No description provided for @areaQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the other map'**
+  String get areaQueued;
+
+  /// No description provided for @areaSavingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can use other screens while saving.'**
+  String get areaSavingNote;
+
+  /// No description provided for @areaNoNet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Saving goes on when it is back.'**
+  String get areaNoNet;
+
+  /// No description provided for @areaTrouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Some parts cannot be loaded right now. The app keeps trying.'**
+  String get areaTrouble;
+
+  /// No description provided for @areaFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving stopped. Check the free space on your phone, then continue.'**
+  String get areaFailed;
+
+  /// No description provided for @areaReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Works without a connection'**
+  String get areaReady;
+
+  /// No description provided for @areaPartly.
+  ///
+  /// In en, this message translates to:
+  /// **'Not completely saved yet'**
+  String get areaPartly;
+
+  /// No description provided for @areaSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{mb} MB, saved {date}'**
+  String areaSaved(int mb, String date);
+
+  /// No description provided for @areaSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{mb} MB'**
+  String areaSize(int mb);
+
+  /// No description provided for @pauseSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pauseSaving;
+
+  /// No description provided for @continueSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue saving'**
+  String get continueSaving;
+
+  /// No description provided for @showOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get showOnMap;
+
+  /// No description provided for @deleteArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteArea;
+
+  /// No description provided for @deleteAreaAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String deleteAreaAsk(String name);
+
+  /// No description provided for @deleteAreaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This map will no longer work without a connection.'**
+  String get deleteAreaNote;
+
+  /// No description provided for @areasTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses about {mb} MB on this phone'**
+  String areasTotal(int mb);
+
+  /// No description provided for @offSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Showing your saved map.'**
+  String get offSaved;
+
+  /// No description provided for @offOther.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. The Karida map is saved for this place.'**
+  String get offOther;
+
+  /// No description provided for @offShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show it'**
+  String get offShow;
+
+  /// No description provided for @offBeyond.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. The map is complete only inside your saved areas.'**
+  String get offBeyond;
+
+  /// No description provided for @offNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. The map shows only what was loaded before.'**
+  String get offNone;
+
+  /// No description provided for @chooseAreaFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in to the place you want to save.'**
+  String get chooseAreaFar;
+
+  /// No description provided for @areaMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not complete. The map server did not give all parts. Please try again later.'**
+  String get areaMissing;
+
+  /// No description provided for @areaDeleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get areaDeleting;
+
+  /// No description provided for @deleteAreaFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This map could not be deleted. Please try again.'**
+  String get deleteAreaFailed;
+
+  /// No description provided for @areasUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The app cannot read the saved maps right now.'**
+  String get areasUnknown;
+
   /// No description provided for @account.
   ///
   /// In en, this message translates to:
