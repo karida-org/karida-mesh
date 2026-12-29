@@ -369,7 +369,8 @@
   },
   "switchBack": "You can switch back at any time, on the team page.",
   "createdNote": "The new team is saved on your device and in use now.",
-  "writePartly": "Something went wrong on the way. Your device has neither the old nor the complete new settings. Please try again.",
+  "undoFailed": "That did not work. Your device still has the new settings.",
+  "writePartly": "Something went wrong on the way, and the change did not arrive completely. Please try again.",
   "nowInUse": "Your device now uses \"{team}\".",
   "@nowInUse": {
     "placeholders": {

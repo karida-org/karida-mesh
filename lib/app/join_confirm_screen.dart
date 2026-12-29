@@ -20,6 +20,7 @@ class JoinConfirmScreen extends StatefulWidget {
     this.link, {
     this.alreadyThere = false,
     this.created = false,
+    this.before,
     super.key,
   });
   final AppController c;
@@ -31,6 +32,9 @@ class JoinConfirmScreen extends StatefulWidget {
   /// The team is new and nobody else has the key yet. Opens the invitation
   /// when it is on the device.
   final bool created;
+
+  /// What undo goes back to, if an earlier try has already changed something.
+  final DeviceSettings? before;
 
   @override
   State<JoinConfirmScreen> createState() => _JoinConfirmScreenState();
@@ -54,7 +58,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
 
   Future<void> _write(DeviceSettings target) async {
     if (!_canWrite || _busy) return;
-    _before ??= c.data!.settings;
+    _before ??= widget.before ?? c.data!.settings;
     setState(() {
       _busy = true;
       _target = target;
@@ -276,13 +280,13 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       Semantics(
         liveRegion: true,
         child: Text(switch (r) {
-          WriteResult.unchanged => t.writeUnchanged,
+          WriteResult.unchanged => _isUndo ? t.undoFailed : t.writeUnchanged,
           WriteResult.different => t.writePartly,
           _ => t.writeUnsure,
         }),
       ),
       const SizedBox(height: 12),
-      Text(_now(t)),
+      Semantics(liveRegion: true, child: Text(_now(t))),
       const SizedBox(height: 24),
       FilledButton(
         onPressed: _canWrite ? () => _write(_target!) : null,
@@ -297,7 +301,8 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
   String _now(L10n t) {
     final main = _canWrite ? c.data!.settings.main : null;
     if (main == null) return t.nowUnknown;
-    final name = teamName(t, main.settings);
+    final plan = JoinPlan(_before!, widget.link);
+    final name = teamNameIn(t, plan, main.settings);
     return c.unsaved ? t.nowUnsaved(name) : t.nowInUse(name);
   }
 

@@ -32,7 +32,7 @@ abstract final class NewTeam {
 
   /// "Default" is the same as no name. The others are channels with special
   /// rights or for modules.
-  static const _reserved = {'default', 'admin', 'gpio', 'serial'};
+  static const _reserved = {'default', 'admin', 'gpio', 'serial', 'mqtt'};
 
   static NameProblem? checkName(String name) =>
       bytesOf(name) > TeamLink.nameBytes
@@ -41,7 +41,8 @@ abstract final class NewTeam {
       ? NameProblem.reserved
       : null;
 
-  static NewTeamProblem? checkDevice(DeviceSettings d) {
+  /// With [again], a team from an earlier try that may be on the device.
+  static NewTeamProblem? checkDevice(DeviceSettings d, {TeamLink? again}) {
     final region = d.lora.region;
     if (region != Config_LoRaConfig_RegionCode.JP &&
         region != Config_LoRaConfig_RegionCode.UNSET) {
@@ -49,7 +50,12 @@ abstract final class NewTeam {
     }
     if (_radio(d, '') == null) return NewTeamProblem.unusualRadio;
     final teams = d.inUse.map(DeviceSettings.idOf).toSet();
-    return teams.length < DeviceSettings.places ? null : NewTeamProblem.noPlace;
+    final isThere =
+        again != null &&
+        teams.contains(DeviceSettings.idOf(again.channels.first));
+    return isThere || teams.length < DeviceSettings.places
+        ? null
+        : NewTeamProblem.noPlace;
   }
 
   /// Makes a new key every time. To try again, use the same link again.

@@ -572,8 +572,12 @@ class L10nEn extends L10n {
       'The new team is saved on your device and in use now.';
 
   @override
+  String get undoFailed =>
+      'That did not work. Your device still has the new settings.';
+
+  @override
   String get writePartly =>
-      'Something went wrong on the way. Your device has neither the old nor the complete new settings. Please try again.';
+      'Something went wrong on the way, and the change did not arrive completely. Please try again.';
 
   @override
   String nowInUse(String team) {

@@ -519,8 +519,10 @@ class L10nJa extends L10n {
   String get createdNote => '新しいチームをデバイスに保存しました。いま、このチームを使用中です。';
 
   @override
-  String get writePartly =>
-      '途中でうまくいかなくなりました。デバイスの設定は、元の状態とも新しい設定とも違っています。もう一度お試しください。';
+  String get undoFailed => '元に戻せませんでした。デバイスは新しい設定のままです。';
+
+  @override
+  String get writePartly => '設定の途中で失敗し、変更の一部がデバイスに届きませんでした。もう一度お試しください。';
 
   @override
   String nowInUse(String team) {

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../radio/device_settings.dart';
 import '../team/new_team.dart';
 import '../team/team_link.dart';
 import 'app_controller.dart';
@@ -23,13 +24,23 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
   TeamLink? _link;
   String? _device;
 
+  /// The settings before the first try, for undo. In memory only.
+  DeviceSettings? _before;
+
   AppController get c => widget.c;
   String get _name => _field.text.trim();
 
-  /// Not while a Japanese keyboard still turns kana into kanji: the name is
-  /// often shorter after that.
-  NameProblem? get _nameProblem =>
-      _field.value.isComposingRangeValid ? null : NewTeam.checkName(_name);
+  /// Not "too long" while a Japanese keyboard still turns kana into kanji:
+  /// the name is often shorter after that. Some keyboards treat every word
+  /// like this, so only for text that is not plain Latin.
+  NameProblem? get _nameProblem {
+    final problem = NewTeam.checkName(_name);
+    final v = _field.value;
+    final kana =
+        v.isComposingRangeValid &&
+        v.composing.textInside(v.text).codeUnits.any((u) => u > 127);
+    return kana && problem == NameProblem.tooLong ? null : problem;
+  }
 
   @override
   void dispose() {
@@ -39,13 +50,19 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
 
   String? _deviceProblem(L10n t) {
     if (!c.isReady) return t.deviceNeeded;
-    return switch (NewTeam.checkDevice(c.data!.settings)) {
+    return switch (NewTeam.checkDevice(c.data!.settings, again: _again)) {
       NewTeamProblem.noPlace => t.noPlace,
       NewTeamProblem.otherCountry => t.deviceOtherCountry,
       NewTeamProblem.unusualRadio => t.deviceUnusualRadio,
       null => null,
     };
   }
+
+  /// The link of an earlier try with this name on this device.
+  TeamLink? get _again =>
+      _device == c.current?.id && _link?.channels.first.name == _name
+      ? _link
+      : null;
 
   bool _canGoOn(L10n t) =>
       _name.isNotEmpty &&
@@ -54,15 +71,17 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
 
   void _next() {
     if (!_canGoOn(L10n.of(context))) return;
-    final device = c.current?.id;
-    if (_link?.channels.first.name != _name || _device != device) {
-      _link = NewTeam.create(_name, c.data!.settings);
-      _device = device;
-    }
+    final now = c.data!.settings;
+    final link = _again ?? NewTeam.create(_name, now);
+    // After a failure the device may be half changed. That is not "before".
+    if (!c.unsaved || _device != c.current?.id) _before = now;
+    _link = link;
+    _device = c.current?.id;
     FocusScope.of(context).unfocus();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => JoinConfirmScreen(c, _link!, created: true),
+        builder: (_) =>
+            JoinConfirmScreen(c, link, created: true, before: _before),
       ),
     );
   }

@@ -976,10 +976,16 @@ abstract class L10n {
   /// **'The new team is saved on your device and in use now.'**
   String get createdNote;
 
+  /// No description provided for @undoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Your device still has the new settings.'**
+  String get undoFailed;
+
   /// No description provided for @writePartly.
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong on the way. Your device has neither the old nor the complete new settings. Please try again.'**
+  /// **'Something went wrong on the way, and the change did not arrive completely. Please try again.'**
   String get writePartly;
 
   /// No description provided for @nowInUse.

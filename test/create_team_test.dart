@@ -4,14 +4,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/create_team_screen.dart';
 import 'package:karida_mesh/app/invite_screen.dart';
+import 'package:karida_mesh/app/join_confirm_screen.dart';
 import 'package:karida_mesh/app/my_device.dart';
 import 'package:karida_mesh/app/qr_view.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
+import 'package:karida_mesh/proto/meshtastic/admin.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/config.pb.dart';
 import 'package:karida_mesh/radio/device_settings.dart';
 import 'package:karida_mesh/radio/frequency_slot.dart';
+import 'package:karida_mesh/radio/settings_writer.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
 import 'package:karida_mesh/team/join_plan.dart';
 import 'package:karida_mesh/team/new_team.dart';
@@ -33,7 +36,7 @@ void main() {
     });
 
     test('refuses names the firmware uses itself', () {
-      for (final n in ['Default', 'admin', 'Admin', 'gpio', 'serial']) {
+      for (final n in ['Default', 'admin', 'Admin', 'gpio', 'serial', 'mqtt']) {
         expect(NewTeam.checkName(n), NameProblem.reserved, reason: n);
       }
     });
@@ -121,6 +124,13 @@ void main() {
         ),
         NewTeamProblem.noPlace,
       );
+      final again = NewTeam.create('New', d);
+      final full = device([
+        again.channels.single,
+        for (var i = 1; i < 8; i++) team('T$i', key: i),
+      ]);
+      expect(NewTeam.checkDevice(full), NewTeamProblem.noPlace);
+      expect(NewTeam.checkDevice(full, again: again), isNull);
       expect(
         NewTeam.checkDevice(
           device([team('A')], radio(region: Config_LoRaConfig_RegionCode.US)),
@@ -167,6 +177,8 @@ void main() {
           deviceId: id,
           delay: const Duration(milliseconds: 1),
         ),
+        makeWriter: (s) =>
+            SettingsWriter(s, quietTime: const Duration(milliseconds: 100)),
       );
       await c.begin();
       await c.connect(MyDevice(id, 'Simulated'));
@@ -192,7 +204,10 @@ void main() {
     }
 
     Future<void> press(WidgetTester t, String text) async {
-      final f = find.widgetWithText(FilledButton, text);
+      final f = find.ancestor(
+        of: find.text(text),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      );
       await t.scrollUntilVisible(
         f,
         100,
@@ -275,18 +290,34 @@ void main() {
       }
     }
 
-    testWidgets('connection lost on the way: says so, and keeps the key', (
-      t,
-    ) async {
+    List<int> key() => link.sent
+        .where((m) => m.hasPacket())
+        .map((m) => AdminMessage.fromBuffer(m.packet.decoded.payload))
+        .where((a) => a.hasSetChannel() && a.setChannel.settings.name == 'New')
+        .last
+        .setChannel
+        .settings
+        .psk;
+
+    Future<void> run(WidgetTester t, String button) async {
+      await press(t, button);
+      await until(() => !c.changing);
+      await settle(t);
+    }
+
+    Future<void> back(WidgetTester t) async {
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await settle(t);
+    }
+
+    testWidgets('partly written, then out of reach, then again', (t) async {
       final l = lookupL10n(const Locale('en'));
       await t.runAsync(() async {
         await open(t, l);
         await name(t, l, 'New');
         await press(t, l.next);
         link.loseAfterChanges = 2; // One of the two channels is written.
-        await press(t, l.create);
-        await until(() => !c.changing);
-        await settle(t);
+        await run(t, l.create);
         expect(find.text(l.writePartly), findsOneWidget);
         expect(find.text(l.nowUnsaved('Trial')), findsOneWidget);
         expect(link.saved.main!.settings.name, 'Trial');
@@ -299,30 +330,86 @@ void main() {
         await until(() => c.isReady);
         await settle(t);
 
-        List<int> key() => link.sent
-            .where((m) => m.hasPacket())
-            .map((m) => m.packet.decoded.payload)
-            .where((p) => String.fromCharCodes(p).contains('New'))
-            .last;
-        link.loseAfterChanges = 3; // The new one arrives, but no commit.
-        await press(t, l.tryAgain);
-        await until(() => !c.changing);
-        await settle(t);
-        final first = key();
-        // Back to the name and on again.
-        if (find.byType(InviteScreen).evaluate().isEmpty) {
-          t.state<NavigatorState>(find.byType(Navigator).first).pop();
-          await settle(t);
-          expect(find.text('New'), findsOneWidget);
-          await press(t, l.next);
-          await press(t, l.create);
-          await until(() => !c.changing);
-          await settle(t);
-        }
+        await run(t, l.tryAgain);
         expect(find.byType(InviteScreen), findsOneWidget);
-        expect(key(), first);
         expect(link.saved.inUse.map((s) => s.name), ['New', 'Trial']);
         expect(shown(t).channels.single.psk, link.saved.main!.settings.psk);
+        await close(t);
+      });
+    });
+
+    testWidgets('refused twice: the old team is in use, nothing else', (
+      t,
+    ) async {
+      final l = lookupL10n(const Locale('en'));
+      await t.runAsync(() async {
+        await open(t, l);
+        await name(t, l, 'New');
+        await press(t, l.next);
+        for (final button in [l.create, l.tryAgain]) {
+          link.loseAfterChanges = 0;
+          await run(t, button);
+          expect(find.text(l.writeUnchanged), findsOneWidget);
+          expect(find.text(l.nowInUse('Trial')), findsOneWidget);
+        }
+        await close(t);
+      });
+    });
+
+    testWidgets('not saved: going back keeps the key and what undo means', (
+      t,
+    ) async {
+      final l = lookupL10n(const Locale('en'));
+      await t.runAsync(() async {
+        await open(t, l);
+        await name(t, l, 'New');
+        await press(t, l.next);
+        link.ignoreCommits = 2;
+        await run(t, l.create);
+        expect(find.text(l.writeUnsure), findsOneWidget);
+        expect(find.text(l.nowUnsaved('New')), findsOneWidget);
+        final first = key();
+
+        await back(t);
+        await press(t, l.next);
+        link.ignoreCommits = 2;
+        await run(t, l.create);
+        expect(find.text(l.writeUnsure), findsOneWidget);
+        await run(t, l.undo);
+        expect(find.text(l.undone), findsOneWidget);
+        expect(link.saved.inUse.map((s) => s.name), ['Trial']);
+
+        await back(t);
+        await press(t, l.next);
+        await run(t, l.create);
+        expect(find.byType(InviteScreen), findsOneWidget);
+        expect(link.saved.main!.settings.psk, first);
+        await close(t);
+      });
+    });
+
+    testWidgets('an undo that fails does not claim the old settings', (
+      t,
+    ) async {
+      final l = lookupL10n(const Locale('en'));
+      await t.runAsync(() async {
+        await open(t, l);
+        t
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    JoinConfirmScreen(c, TeamLink([team('Trial', key: 7)])),
+              ),
+            );
+        await settle(t);
+        await run(t, l.join);
+        link.loseAfterChanges = 0;
+        await run(t, l.undo);
+        expect(find.text(l.undoFailed), findsOneWidget);
+        expect(find.text(l.writeUnchanged), findsNothing);
+        // Two teams with this name: says which one.
+        expect(find.text(l.nowInUse(l.newOne('Trial'))), findsOneWidget);
         await close(t);
       });
     });
@@ -377,6 +464,15 @@ void main() {
           );
           expect(t.widget<FilledButton>(next).onPressed, isNull);
         }
+        // Some keyboards compose every Latin word.
+        t.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: 'admin',
+            composing: TextRange(start: 0, end: 5),
+          ),
+        );
+        await t.pump();
+        expect(find.text(l.teamNameReserved), findsOneWidget);
         await close(t);
       });
     });
