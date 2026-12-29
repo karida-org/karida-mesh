@@ -16,13 +16,14 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only with the simulated device so far**
+- Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device. **Only with the simulated device so far**
 
-It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: messages of other channels, opening links from other apps, creating a team, ping, sending the own place, waypoints, recording, everything with Karida Cloud.
+It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, waypoints, recording, everything with Karida Cloud.
 
 ## Code
 
 - `lib/radio/`: Bluetooth, reading and sending, simulated device (only in test builds)
-- `lib/team/`: invitations, and what joining would change
+- `lib/team/`: invitations, new teams, and what joining would change. A new team is an invitation with a new key, so it takes the same way as joining
 - `lib/data/`: messages, delivery status, database on the phone
 - `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
@@ -54,7 +55,7 @@ Start without a device: `flutter run` in a simulator, then "Find a device" and "
 
 ## Start screen and icons
 
-Copied from `icons/app/` in the `brand` repository. The start screen is `splash-1152.png` and `splash-dark-1152.png` on the colour `ground`: `android/app/src/main/res/` (`drawable*/`, `values*/`) and `ios/Runner/Assets.xcassets/` (`LaunchImage`, `Ground`).
+Copied from `icons/app/` in the `brand` repository. The still start screen shows only the three seeds of the logo on the colour `ground`, because the app then draws the rest (`lib/app/start/`). So its pictures are made for this app and are not the `splash-*.png` files from `brand`: `android/app/src/main/res/` (`drawable*/`, `values*/`) and `ios/Runner/Assets.xcassets/` (`LaunchImage`, `Ground`).
 
 ## Releases
 
@@ -67,6 +68,7 @@ The app as a whole is under [GPL-3.0](LICENSE). Our own code may also be used un
 - `third_party/protobufs` (v2.8.4) and the code made from it in `lib/proto/` come from the [Meshtastic project](https://github.com/meshtastic/protobufs), GPL-3.0.
 - The app has no closed libraries. The QR scanner uses ZXing on Android and the reader of the system on iPhone.
 - The app shows all licences under "About this app". Those of the Android libraries, which Flutter does not know, are in `third_party/LICENCES.txt`.
+- The name on the start screen is set in M PLUS Rounded 1c, [SIL Open Font License 1.1](assets/fonts/OFL.txt).
 - The licence gives no right to use the name Karida or the logo as a trademark. If you publish your own version, please give it another name and logo.
 
 Meshtastic® is a registered trademark of Meshtastic LLC. Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.

@@ -874,6 +874,138 @@ abstract class L10n {
   /// **'Team without a name'**
   String get unnamedTeam;
 
+  /// No description provided for @createTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a team'**
+  String get createTeam;
+
+  /// No description provided for @createHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Give your new team a name. After that you can invite others with a QR code or a link.'**
+  String get createHint;
+
+  /// No description provided for @teamNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the team'**
+  String get teamNameLabel;
+
+  /// No description provided for @teamNameRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 11 letters or numbers. A Japanese character takes the room of 3, so 3 of them fit.'**
+  String get teamNameRoom;
+
+  /// No description provided for @teamNameUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {max} used'**
+  String teamNameUsed(int used, int max);
+
+  /// No description provided for @teamNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is too long. Up to 11 letters or numbers fit, or 3 Japanese characters.'**
+  String get teamNameTooLong;
+
+  /// No description provided for @teamNameReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'The devices use this name for something else. Please choose another one.'**
+  String get teamNameReserved;
+
+  /// No description provided for @deviceOtherCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device is set to another country. This app only sets up devices for Japan, so nothing was changed.'**
+  String get deviceOtherCountry;
+
+  /// No description provided for @deviceUnusualRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device has radio settings this app does not support, so it cannot create a team with them. Nothing was changed.'**
+  String get deviceUnusualRadio;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @createQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Create \"{team}\"?'**
+  String createQuestion(String team);
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @newKeyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The team gets its own new key. Only people you invite can read its messages and positions.'**
+  String get newKeyNote;
+
+  /// No description provided for @radioStays.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio setting stays as it is: {radio}'**
+  String radioStays(String radio);
+
+  /// No description provided for @radioFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device has no radio setting yet. It gets this one: {radio}'**
+  String radioFirst(String radio);
+
+  /// No description provided for @switchBack.
+  ///
+  /// In en, this message translates to:
+  /// **'You can switch back at any time, on the team page.'**
+  String get switchBack;
+
+  /// No description provided for @createdNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The new team is saved on your device and in use now.'**
+  String get createdNote;
+
+  /// No description provided for @undoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Your device still has the new settings.'**
+  String get undoFailed;
+
+  /// No description provided for @writePartly.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on the way, and the change did not arrive completely. Please try again.'**
+  String get writePartly;
+
+  /// No description provided for @nowInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device now uses \"{team}\".'**
+  String nowInUse(String team);
+
+  /// No description provided for @nowUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device now uses \"{team}\", but may not have saved this. After a restart it can be different.'**
+  String nowUnsaved(String team);
+
+  /// No description provided for @nowUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The app is not connected to your device now, so it cannot see what is set on it.'**
+  String get nowUnknown;
+
   /// No description provided for @tabMap.
   ///
   /// In en, this message translates to:

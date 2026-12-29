@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -7,18 +9,24 @@ import 'app/map/map_input.dart';
 import 'app/map/phone_areas.dart';
 import 'app/map/phone_map.dart';
 import 'app/map/saved_areas.dart';
+import 'app/start/opening.dart';
 import 'l10n/app_localizations.dart';
 import 'notify/local_notifier.dart';
 import 'theme/mesh_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'M PLUS Rounded 1c',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
   final c = AppController(
     await getApplicationSupportDirectory(),
     notifier: LocalNotifier(),
   );
   await c.begin();
-  runApp(KaridaMesh(c, areas: PhoneAreas()));
+  runApp(KaridaMesh(c, areas: PhoneAreas(), opening: true));
 }
 
 class KaridaMesh extends StatelessWidget {
@@ -26,11 +34,15 @@ class KaridaMesh extends StatelessWidget {
     this.controller, {
     required this.areas,
     this.locale,
+    this.opening = false,
     this.map = PhoneMap.new,
     super.key,
   });
   final AppController controller;
   final AreaStore areas;
+
+  /// Show the moving logo first. Not in the tests of the screens.
+  final bool opening;
 
   /// Only for tests. Otherwise the language of the phone.
   final Locale? locale;
@@ -46,6 +58,9 @@ class KaridaMesh extends StatelessWidget {
     locale: locale,
     localizationsDelegates: L10n.localizationsDelegates,
     supportedLocales: L10n.supportedLocales,
+    builder: opening
+        ? (_, app) => Opening(skip: controller.openTalk, child: app!)
+        : null,
     home: HomeScreen(controller, map: map, areas: areas),
   );
 }

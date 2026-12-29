@@ -12,6 +12,8 @@ First version, in development.
 - Notifications for new messages
 - A map, flat or in 3D, with three map types, the last position of each person and, if you want, your own place
 - Save map areas at home and use them without a signal
+- The logo is drawn when the app starts, with the name below it. A tap skips it
 - Join a team by QR code or link, and invite others (with the simulated device only)
+- Create a team, with a new key, and invite others right away (with the simulated device only)
 - Start screen, light and dark
 - "About this app": version, source code and licences

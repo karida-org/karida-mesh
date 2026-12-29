@@ -27,6 +27,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     this.folder, {
     MeshLink Function(String id)? makeLink,
     this.notifier = const NoNotifier(),
+    this.makeWriter = SettingsWriter.new,
   }) : store = MeshStore('${folder.path}/mesh.db'),
        log = AppLog(File('${folder.path}/log.jsonl')),
        _makeLink =
@@ -40,6 +41,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   final Directory folder;
   final Notifier notifier;
+  final SettingsWriter Function(RadioSession s) makeWriter;
   final MeshStore store;
   final AppLog log;
   final MeshLink Function(String id) _makeLink;
@@ -304,7 +306,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     try {
       _unsaved.add(s.link.deviceId);
       _save();
-      return await SettingsWriter(s).write(target);
+      return await makeWriter(s).write(target);
     } finally {
       changing = false;
       if (!s.unsaved) _unsaved.remove(s.link.deviceId);

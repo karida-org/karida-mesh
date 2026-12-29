@@ -42,6 +42,9 @@ class TeamLink {
   /// Made for a new device: all other channels go away.
   final bool replace;
 
+  /// The space the firmware has for a name, in UTF-8.
+  static const nameBytes = 11;
+
   static final _pattern = RegExp(
     r'https?://(?:www\.)?meshtastic\.org/e/?(\?[^#\s]*)?#([A-Za-z0-9_+/=%-]*)(\?\S*)?',
     caseSensitive: false,
@@ -84,7 +87,7 @@ class TeamLink {
 
   static bool _isChannel(ChannelSettings s) =>
       const [0, 1, 16, 32].contains(s.psk.length) &&
-      utf8.encode(s.name).length < 12;
+      utf8.encode(s.name).length <= nameBytes;
 
   static void _check(Config_LoRaConfig c) {
     if (hasUnknownRadio(c)) throw const LinkRefused(LinkProblem.unusualRadio);
@@ -101,9 +104,9 @@ class TeamLink {
   static TeamLink? invite(DeviceSettings d, {bool replace = false}) {
     final main = d.main?.settings;
     if (main == null || DeviceSettings.isPublic(main)) return null;
-    final slot = d.slot;
+    final radio = radioOf(d);
     // Without them a new device would hear nobody.
-    if (replace && slot == null) return null;
+    if (replace && radio == null) return null;
     return TeamLink(
       [
         ChannelSettings(
@@ -117,19 +120,25 @@ class TeamLink {
           ),
         ),
       ],
-      lora: slot == null
-          ? null
-          : Config_LoRaConfig(
-              region: d.lora.region,
-              usePreset: true,
-              modemPreset: d.lora.modemPreset,
-              hopLimit: d.lora.hopLimit,
-              // Missing means that the other device may not send.
-              txEnabled: true,
-              // Never "automatic": that depends on the name of a channel.
-              channelNum: slot,
-            ),
+      lora: radio,
       replace: replace,
+    );
+  }
+
+  /// The radio settings of a device as they go into an invitation. Null if
+  /// this app does not know or does not allow them.
+  static Config_LoRaConfig? radioOf(DeviceSettings d) {
+    final slot = d.slot;
+    if (slot == null) return null;
+    return Config_LoRaConfig(
+      region: d.lora.region,
+      usePreset: true,
+      modemPreset: d.lora.modemPreset,
+      hopLimit: d.lora.hopLimit,
+      // Missing means that the other device may not send.
+      txEnabled: true,
+      // Never "automatic": that depends on the name of a channel.
+      channelNum: slot,
     );
   }
 
