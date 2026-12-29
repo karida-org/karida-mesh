@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, next]
+    branches: [main]
 
 permissions:
   contents: read
@@ -60,8 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     needs: changes
-    # Always for a release (next to main).
-    if: github.base_ref == 'main' || needs.changes.outputs.android == 'true'
+    if: needs.changes.outputs.android == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
