@@ -503,4 +503,165 @@ class L10nEn extends L10n {
 
   @override
   String get unnamedTeam => 'Team without a name';
+
+  @override
+  String get tabMap => 'Map';
+
+  @override
+  String get mapPeople => 'No positions from others yet';
+
+  @override
+  String get mapFailed => 'The map cannot be loaded';
+
+  @override
+  String get mapType => 'Map type';
+
+  @override
+  String get mapKarida => 'Karida map';
+
+  @override
+  String get mapPhoto => 'Aerial photo';
+
+  @override
+  String get mapGsi => 'GSI map';
+
+  @override
+  String get photoNames => 'Names and trails on top';
+
+  @override
+  String get photoNamesNote => 'Also shows contour lines';
+
+  @override
+  String get view3d => 'Show in 3D';
+
+  @override
+  String get view2d => 'Show flat';
+
+  @override
+  String get northUp => 'Turn north up';
+
+  @override
+  String get mapSources => 'Map sources';
+
+  @override
+  String get creditKarida => 'Karida Maps, © OpenStreetMap and others';
+
+  @override
+  String get creditPhoto => 'GSI Tiles, © OpenStreetMap and others';
+
+  @override
+  String get creditGsi => 'GSI Tiles';
+
+  @override
+  String get showOwn => 'Show where I am';
+
+  @override
+  String get ownSearching =>
+      'Looking for your position. This works best with a clear view of the sky.';
+
+  @override
+  String get ownDenied =>
+      'The app is not allowed to use your location. You can allow it in the settings of your phone.';
+
+  @override
+  String get ownOff =>
+      'Location is switched off on your phone. Switch it on to see where you are.';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get ageNow => 'just now';
+
+  @override
+  String ageMinutes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n minutes ago',
+      one: '1 minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ageHours(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ageDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shortMinutes(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String shortHours(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String placeAge(String age) {
+    return 'Position from $age';
+  }
+
+  @override
+  String get placeNow => 'Position from just now';
+
+  @override
+  String get placeNoTime => 'Position, time unknown';
+
+  @override
+  String away(String distance, String dir) {
+    String _temp0 = intl.Intl.selectLogic(dir, {
+      'n': 'north',
+      'ne': 'northeast',
+      'e': 'east',
+      'se': 'southeast',
+      's': 'south',
+      'sw': 'southwest',
+      'w': 'west',
+      'other': 'northwest',
+    });
+    return 'About $distance $_temp0 of you';
+  }
+
+  @override
+  String get nearYou => 'This position is close to you';
+
+  @override
+  String get insideToo => 'You are inside the circle too';
+
+  @override
+  String roughPlace(String name) {
+    return 'This is a rough position. $name is somewhere inside the circle.';
+  }
+
+  @override
+  String get lastHeard => 'Last heard';
+
+  @override
+  String get neverShort => 'Not yet';
+
+  @override
+  String get deviceBattery => 'Device battery';
+
+  @override
+  String get sendMessage => 'Send a message';
 }

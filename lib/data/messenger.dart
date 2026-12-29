@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../proto/meshtastic/mesh.pb.dart';
 import '../proto/meshtastic/portnums.pbenum.dart';
+import '../radio/place.dart';
 import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
 import 'mesh_store.dart';
@@ -95,7 +96,11 @@ class Messenger {
     final data = _data!;
     // Name, battery or last contact of the sender may be new.
     if (data.nodes[p.from] case final peer?) {
-      store.savePeer(data.nodeNum!, peer);
+      final known = store.peers(data.nodeNum!)[p.from]?.place;
+      store.savePeer(
+        data.nodeNum!,
+        peer.with_(place: Place.newer(known, peer.place)),
+      );
     }
     switch (p.decoded.portnum) {
       case PortNum.TEXT_MESSAGE_APP:

@@ -22,6 +22,25 @@ abstract final class Phone {
     }
   }
 
+  /// Whether the map may show where the phone is: "granted", "denied" or "off"
+  /// for the whole phone. With [ask] the user is asked if that is still open.
+  static Future<String> location({required bool ask}) async {
+    try {
+      return await _channel.invokeMethod<String>('location', ask) ?? 'denied';
+    } on MissingPluginException {
+      return 'denied';
+    }
+  }
+
+  /// The page of this app in the settings of the phone.
+  static Future<void> openSettings() async {
+    try {
+      await _channel.invokeMethod<void>('openSettings');
+    } on MissingPluginException {
+      return;
+    }
+  }
+
   /// Android only: the permanent notification. Returns the reason if refused.
   static Future<String?> keepAlive({required bool on}) async {
     try {

@@ -873,6 +873,234 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Team without a name'**
   String get unnamedTeam;
+
+  /// No description provided for @tabMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get tabMap;
+
+  /// No description provided for @mapPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'No positions from others yet'**
+  String get mapPeople;
+
+  /// No description provided for @mapFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The map cannot be loaded'**
+  String get mapFailed;
+
+  /// No description provided for @mapType.
+  ///
+  /// In en, this message translates to:
+  /// **'Map type'**
+  String get mapType;
+
+  /// No description provided for @mapKarida.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida map'**
+  String get mapKarida;
+
+  /// No description provided for @mapPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Aerial photo'**
+  String get mapPhoto;
+
+  /// No description provided for @mapGsi.
+  ///
+  /// In en, this message translates to:
+  /// **'GSI map'**
+  String get mapGsi;
+
+  /// No description provided for @photoNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Names and trails on top'**
+  String get photoNames;
+
+  /// No description provided for @photoNamesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Also shows contour lines'**
+  String get photoNamesNote;
+
+  /// No description provided for @view3d.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in 3D'**
+  String get view3d;
+
+  /// No description provided for @view2d.
+  ///
+  /// In en, this message translates to:
+  /// **'Show flat'**
+  String get view2d;
+
+  /// No description provided for @northUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn north up'**
+  String get northUp;
+
+  /// No description provided for @mapSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Map sources'**
+  String get mapSources;
+
+  /// No description provided for @creditKarida.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida Maps, © OpenStreetMap and others'**
+  String get creditKarida;
+
+  /// No description provided for @creditPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'GSI Tiles, © OpenStreetMap and others'**
+  String get creditPhoto;
+
+  /// No description provided for @creditGsi.
+  ///
+  /// In en, this message translates to:
+  /// **'GSI Tiles'**
+  String get creditGsi;
+
+  /// No description provided for @showOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Show where I am'**
+  String get showOwn;
+
+  /// No description provided for @ownSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for your position. This works best with a clear view of the sky.'**
+  String get ownSearching;
+
+  /// No description provided for @ownDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'The app is not allowed to use your location. You can allow it in the settings of your phone.'**
+  String get ownDenied;
+
+  /// No description provided for @ownOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off on your phone. Switch it on to see where you are.'**
+  String get ownOff;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// No description provided for @ageNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get ageNow;
+
+  /// No description provided for @ageMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 minute ago} other{{n} minutes ago}}'**
+  String ageMinutes(int n);
+
+  /// No description provided for @ageHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 hour ago} other{{n} hours ago}}'**
+  String ageHours(int n);
+
+  /// No description provided for @ageDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 day ago} other{{n} days ago}}'**
+  String ageDays(int n);
+
+  /// No description provided for @shortMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min ago'**
+  String shortMinutes(int n);
+
+  /// No description provided for @shortHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h ago'**
+  String shortHours(int n);
+
+  /// No description provided for @placeAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Position from {age}'**
+  String placeAge(String age);
+
+  /// No description provided for @placeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Position from just now'**
+  String get placeNow;
+
+  /// No description provided for @placeNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Position, time unknown'**
+  String get placeNoTime;
+
+  /// No description provided for @away.
+  ///
+  /// In en, this message translates to:
+  /// **'About {distance} {dir, select, n{north} ne{northeast} e{east} se{southeast} s{south} sw{southwest} w{west} other{northwest}} of you'**
+  String away(String distance, String dir);
+
+  /// No description provided for @nearYou.
+  ///
+  /// In en, this message translates to:
+  /// **'This position is close to you'**
+  String get nearYou;
+
+  /// No description provided for @insideToo.
+  ///
+  /// In en, this message translates to:
+  /// **'You are inside the circle too'**
+  String get insideToo;
+
+  /// No description provided for @roughPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a rough position. {name} is somewhere inside the circle.'**
+  String roughPlace(String name);
+
+  /// No description provided for @lastHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Last heard'**
+  String get lastHeard;
+
+  /// No description provided for @neverShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get neverShort;
+
+  /// No description provided for @deviceBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Device battery'**
+  String get deviceBattery;
+
+  /// No description provided for @sendMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a message'**
+  String get sendMessage;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
