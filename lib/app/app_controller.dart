@@ -9,6 +9,7 @@ import '../data/message.dart';
 import '../data/messenger.dart';
 import '../log/app_log.dart';
 import '../notify/notifier.dart';
+import '../report/error_reports.dart';
 import '../radio/ble_mesh_link.dart';
 import '../radio/device_settings.dart';
 import '../radio/mesh_link.dart';
@@ -28,7 +29,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     MeshLink Function(String id)? makeLink,
     this.notifier = const NoNotifier(),
     this.makeWriter = SettingsWriter.new,
-  }) : store = MeshStore('${folder.path}/mesh.db'),
+    ErrorReports? reports,
+  }) : reports = reports ?? ErrorReports.none(),
+       store = MeshStore('${folder.path}/mesh.db'),
        log = AppLog(File('${folder.path}/log.jsonl')),
        _makeLink =
            makeLink ??
@@ -39,6 +42,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
                  )
                : BleMeshLink(id));
 
+  final ErrorReports reports;
   final Directory folder;
   final Notifier notifier;
   final SettingsWriter Function(RadioSession s) makeWriter;
@@ -335,6 +339,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(session?.check());
       // After this, what is on the screen counts as seen.
       unawaited(_checkTap());
+      unawaited(reports.send());
       if (isReady) unawaited(_quietly(notifier.askPermission));
       notifyListeners();
     }

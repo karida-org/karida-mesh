@@ -73,9 +73,10 @@ flutter run --dart-define-from-file=cloud.json   # git ignores this file
 - Settings are changed only by `SettingsWriter`. Before a restart the device reports values it has not saved, so equal values alone are no proof. Transmit power is never changed.
 - Keys from the device never reach the log or the disk. They are only in memory (`DeviceSettings`) and leave the app only as an invitation, when the user opens it. The log holds no message texts, no places, no waypoints, and nothing of the account: no address, code or login key.
 - "Received" only when the person's own device confirmed it. Never "read".
+- Error reports (`lib/report/`) only from Karida's own builds, and only after the user agreed. The report is written field by field and never holds the text of an error, because that can hold a name or a place. There is no Sentry package in the app: those collect more by themselves. Crashes of the Android or iPhone part itself are not in these reports.
 - Without a person's key the app does not send them a private message, because the firmware would then use the channel key.
 
-Check: `dart format` (see [CONTRIBUTING.md](CONTRIBUTING.md)), `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`
+Check: `dart format` (see [CONTRIBUTING.md](CONTRIBUTING.md)), `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/report lib/team lib/theme lib/main.dart test` and `flutter test`
 
 Start without a device: `flutter run` in a simulator, then "Find a device" and "Simulated device".
 

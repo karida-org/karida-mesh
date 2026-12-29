@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,9 +14,12 @@ import 'app/map/map_input.dart';
 import 'app/map/phone_areas.dart';
 import 'app/map/phone_map.dart';
 import 'app/map/saved_areas.dart';
+import 'app/phone.dart';
 import 'app/start/opening.dart';
 import 'l10n/app_localizations.dart';
 import 'notify/local_notifier.dart';
+import 'report/error_report.dart';
+import 'report/error_reports.dart';
 import 'theme/mesh_theme.dart';
 
 Future<void> main() async {
@@ -25,7 +30,14 @@ Future<void> main() async {
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
   final folder = await getApplicationSupportDirectory();
-  final c = AppController(folder, notifier: LocalNotifier());
+  // Only Karida's own builds have an address, see docs/releasing.md.
+  final address = ReportAddress.from(
+    const String.fromEnvironment('KARIDA_MESH_REPORTS'),
+  );
+  final reports = ErrorReports(folder, post: address?.post, phone: Phone.info)
+    ..listen();
+  unawaited(reports.send());
+  final c = AppController(folder, reports: reports, notifier: LocalNotifier());
   await c.begin();
   final cloud = CloudSettings.fromBuild();
   final account = cloud == null

@@ -2043,6 +2043,42 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Keep editing'**
   String get goOn;
+
+  /// No description provided for @errorAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorAskTitle;
+
+  /// No description provided for @errorAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'There was an error in the app. May the app send error reports to Karida, this time and in the future? They help us to fix problems.'**
+  String get errorAsk;
+
+  /// No description provided for @errorAskYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reports'**
+  String get errorAskYes;
+
+  /// No description provided for @errorAskNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not send'**
+  String get errorAskNo;
+
+  /// No description provided for @errorReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Send error reports'**
+  String get errorReports;
+
+  /// No description provided for @errorReportsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A report holds the kind of error, where in the app and when it happened, the app version, the phone model and the version of its system. Never places, names, messages or keys. Karida receives it through the service Sentry. As with every internet connection, Sentry sees the IP address, but it is not saved with the report. Without internet the report waits on your phone.'**
+  String get errorReportsNote;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

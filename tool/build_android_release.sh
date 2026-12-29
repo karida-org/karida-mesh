@@ -43,11 +43,17 @@ export KARIDA_MESH_UPLOAD_PASSWORD="$KARIDA_MESH_UPLOAD_PASSWORD_REF"
 unset KARIDA_MESH_UPLOAD_PASSWORD_REF
 # A Gradle daemon would keep the password in memory for hours.
 export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.daemon=false"
-if [ -f "$cloud" ]; then
-  op run -- flutter build appbundle --release --dart-define-from-file="$cloud"
+settings=()
+if [ -n "${KARIDA_MESH_REPORTS:-}" ]; then
+  settings+=("--dart-define=KARIDA_MESH_REPORTS=$KARIDA_MESH_REPORTS")
 else
-  op run -- flutter build appbundle --release
+  echo "KARIDA_MESH_REPORTS is not set: this build cannot send error reports." >&2
 fi
+if [ -f "$cloud" ]; then
+  settings+=("--dart-define-from-file=$cloud")
+fi
+# macOS has an old bash that takes an empty list for a mistake.
+op run -- flutter build appbundle --release ${settings[@]+"${settings[@]}"}
 
 signer="$(keytool -printcert -jarfile "$built")" || fail "Cannot read who signed the bundle."
 case "$signer" in

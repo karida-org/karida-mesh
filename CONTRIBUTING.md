@@ -14,8 +14,8 @@ You need [Flutter](https://docs.flutter.dev/get-started/install), the version in
 - These have to be clean. GitHub runs them for every pull request:
 
   ```sh
-  dart format lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test
-  flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test
+  dart format lib/app lib/data lib/log lib/notify lib/radio lib/report lib/team lib/theme lib/main.dart test
+  flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/report lib/team lib/theme lib/main.dart test
   flutter test
   ```
 
