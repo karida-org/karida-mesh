@@ -2023,7 +2023,7 @@ abstract class L10n {
   /// No description provided for @ownRough.
   ///
   /// In en, this message translates to:
-  /// **'Your position can still be wrong by about {distance}.'**
+  /// **'Your position can be wrong by about {distance}.'**
   String ownRough(String distance);
 
   /// No description provided for @leaveUnsaved.

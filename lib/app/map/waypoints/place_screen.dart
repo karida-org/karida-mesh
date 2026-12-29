@@ -54,7 +54,8 @@ class _PlaceScreenState extends State<PlaceScreen> {
   bool _allowed = false;
   Spot? _own;
 
-  /// Following the own place until it is exact, unless the user moves the map.
+  /// Following the own place until it is exact, the time is up, or the user
+  /// touches the map.
   /// This is what the map should show.
   MapCamera? _waiting;
   Timer? _searching;
@@ -104,6 +105,11 @@ class _PlaceScreenState extends State<PlaceScreen> {
       () => _searching = Timer(_patience, () {
         if (!mounted) return;
         setState(() => _searching = null);
+        // It does not get better than this, and the page says how good it is.
+        if (_own != null) {
+          _waiting = null;
+          return;
+        }
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(L10n.of(context).ownSearching)));
@@ -117,6 +123,13 @@ class _PlaceScreenState extends State<PlaceScreen> {
       if (at != null && isExact(at)) _stopSearching();
     });
     if (at != null && _waiting != null) _goOwn(at);
+  }
+
+  /// The user chooses the place now, so the map must not move by itself.
+  void _takeOver() {
+    if (_waiting == null) return;
+    _waiting = null;
+    setState(_stopSearching);
   }
 
   void _stopSearching() {
@@ -133,10 +146,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
 
   void _onMoved(MapCamera now) {
     // Do not take the user away from a place they have chosen.
-    if (_waiting case final from? when movedAway(from, now)) {
-      _waiting = null;
-      _stopSearching();
-    }
+    if (_waiting case final from? when movedAway(from, now)) _takeOver();
     setState(() => _camera = now);
   }
 
@@ -176,28 +186,32 @@ class _PlaceScreenState extends State<PlaceScreen> {
     return Stack(
       children: [
         Positioned.fill(
-          child: widget.map(
-            MapInput(
-              kind: kind,
-              names: widget.settings.names,
-              // Flat, so that the pin shows exactly one place.
-              threeD: false,
-              language: language,
-              empty: _failed,
-              start: widget.from,
-              marks: const [],
-              pins: widget.pins,
-              selected: null,
-              area: null,
-              shown: true,
-              showOwn: _allowed,
-              mover: _mover,
-              onMark: (_) {},
-              onGround: () {},
-              onOwn: _onOwn,
-              onMoved: _onMoved,
-              onFailed: () => setState(() => _failed = true),
-              onAgain: () => setState(() => _failed = false),
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => _takeOver(),
+            child: widget.map(
+              MapInput(
+                kind: kind,
+                names: widget.settings.names,
+                // Flat, so that the pin shows exactly one place.
+                threeD: false,
+                language: language,
+                empty: _failed,
+                start: widget.from,
+                marks: const [],
+                pins: widget.pins,
+                selected: null,
+                area: null,
+                shown: true,
+                showOwn: _allowed,
+                mover: _mover,
+                onMark: (_) {},
+                onGround: () {},
+                onOwn: _onOwn,
+                onMoved: _onMoved,
+                onFailed: () => setState(() => _failed = true),
+                onAgain: () => setState(() => _failed = false),
+              ),
             ),
           ),
         ),

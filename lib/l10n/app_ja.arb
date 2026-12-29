@@ -321,7 +321,7 @@
   "kindHut": "小屋",
   "kindTrap": "わな",
   "kindAnimal": "動物",
-  "ownRough": "現在地は、まだ約{distance}ずれている可能性があります。",
+  "ownRough": "現在地は約{distance}ずれている可能性があります。",
   "leaveUnsaved": "保存せずに戻りますか？",
   "leaveIt": "保存しない",
   "goOn": "編集を続ける"

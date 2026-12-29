@@ -1124,7 +1124,7 @@ class L10nJa extends L10n {
 
   @override
   String ownRough(String distance) {
-    return '現在地は、まだ約$distanceずれている可能性があります。';
+    return '現在地は約$distanceずれている可能性があります。';
   }
 
   @override

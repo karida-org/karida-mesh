@@ -695,7 +695,7 @@
   "kindHut": "Hut",
   "kindTrap": "Trap",
   "kindAnimal": "Animal",
-  "ownRough": "Your position can still be wrong by about {distance}.",
+  "ownRough": "Your position can be wrong by about {distance}.",
   "@ownRough": {
     "placeholders": {
       "distance": {

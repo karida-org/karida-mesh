@@ -1218,7 +1218,7 @@ class L10nEn extends L10n {
 
   @override
   String ownRough(String distance) {
-    return 'Your position can still be wrong by about $distance.';
+    return 'Your position can be wrong by about $distance.';
   }
 
   @override

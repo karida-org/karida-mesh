@@ -330,6 +330,40 @@ void main() {
       await close(t);
     });
 
+    testWidgets('a rough place never pulls the map from under a finger', (
+      t,
+    ) async {
+      await open(t);
+      await hold(t, const Spot(35.45, 139.16));
+      MapCamera? to;
+      top(t).mover.onGo = (x) => to = x;
+      Future<void> seek() async {
+        await t.tap(find.text('Use my place'));
+        await t.pump();
+        await t.pump();
+      }
+
+      await seek();
+      top(t).onOwn(const Spot(35.42, 139.1, accuracy: 80));
+      await t.pump();
+      final finger = await t.startGesture(
+        t.getCenter(find.byType(SimpleMap).last),
+      );
+      top(t).onOwn(const Spot(35.43, 139.1, accuracy: 80));
+      expect(to!.at.lat, 35.42);
+      await finger.up();
+      await t.pump();
+
+      // It does not get better: no hint about the sky, and no more moves.
+      await seek();
+      expect(to!.at.lat, 35.43);
+      await t.pump(const Duration(seconds: 21));
+      expect(find.byType(SnackBar), findsNothing);
+      top(t).onOwn(const Spot(35.44, 139.1, accuracy: 80));
+      expect(to!.at.lat, 35.43);
+      await close(t);
+    });
+
     testWidgets('after a long press the map does not jump later', (t) async {
       await open(t);
       final below = SimpleMap.last;
