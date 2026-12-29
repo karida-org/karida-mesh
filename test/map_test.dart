@@ -179,6 +179,10 @@ void main() {
     expect(s.sourcesSeen(MapKind.karida), isFalse);
     File('${folder.path}/map.json').writeAsStringSync('{"kind":');
     expect(MapSettings(folder).kind, MapKind.karida);
+    // One damaged value does not cost the others.
+    File('${folder.path}/map.json')
+        .writeAsStringSync('{"sources":1,"camera":[35,139,12]}');
+    expect(MapSettings(folder).camera!.zoom, 12);
   });
 
   testWidgets('a mark is in the middle of its letter', (t) async {
@@ -359,6 +363,24 @@ void main() {
       expect(line, findsNothing);
       await t.pump(const Duration(seconds: 9));
       SimpleMap.last.onAgain();
+      await t.pump();
+      expect(line, findsOneWidget);
+      await t.pump(const Duration(seconds: 7));
+      expect(line, findsOneWidget);
+      // The time in the background does not count.
+      void life(List<AppLifecycleState> states) =>
+          states.forEach(t.binding.handleAppLifecycleStateChanged);
+      life([
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      await t.pump(const Duration(seconds: 9));
+      life([
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
       await t.pump();
       expect(line, findsOneWidget);
       await t.pump(const Duration(seconds: 7));
