@@ -43,7 +43,7 @@ class TeamLink {
   final bool replace;
 
   static final _pattern = RegExp(
-    r'https?://(?:www\.)?meshtastic\.org/e/?(\?[^#\s]*)?#([A-Za-z0-9_+/=-]*)(\?\S*)?',
+    r'https?://(?:www\.)?meshtastic\.org/e/?(\?[^#\s]*)?#([A-Za-z0-9_+/=%-]*)(\?\S*)?',
     caseSensitive: false,
   );
 
@@ -55,7 +55,11 @@ class TeamLink {
     final add = '${m[1] ?? ''}${m[3] ?? ''}'.toLowerCase().contains('add=true');
     final ChannelSet set;
     try {
-      final data = m[2]!.replaceAll('-', '+').replaceAll('_', '/');
+      final data = m[2]!
+          // Some apps write "=" like this. Any other "%" is damaged.
+          .replaceAll(RegExp('%3d', caseSensitive: false), '=')
+          .replaceAll('-', '+')
+          .replaceAll('_', '/');
       set = ChannelSet.fromBuffer(
         base64.decode(base64.normalize(data.replaceAll('=', ''))),
       );

@@ -51,7 +51,11 @@ class TeamPage extends StatelessWidget {
     final d = c.current;
     final title = d?.channelId == null
         ? t.tabTeam
-        : (d!.channelName.isEmpty ? t.standardChannel : d.channelName);
+        : d!.channelName.isNotEmpty
+        ? d.channelName
+        : d.isPublic
+        ? t.standardChannel
+        : t.unnamedTeam;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

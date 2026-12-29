@@ -278,12 +278,12 @@ class L10nJa extends L10n {
 
   @override
   String joinQuestion(String team) {
-    return '「$team」に参加しますか?';
+    return '「$team」に参加しますか？';
   }
 
   @override
   String useQuestion(String team) {
-    return '「$team」に切り替えますか?';
+    return '「$team」に切り替えますか？';
   }
 
   @override
@@ -293,12 +293,12 @@ class L10nJa extends L10n {
 
   @override
   String staysOn(String names) {
-    return 'デバイスに残るチーム:$names。このアプリに表示・通知されるのは、使用中のチームのメッセージだけです。';
+    return 'デバイスに残るチーム：$names。このアプリに表示・通知されるのは、使用中のチームのメッセージだけです。';
   }
 
   @override
   String goesAway(String names) {
-    return 'デバイスから削除されるチーム:$names。もう一度参加するには、新しい招待が必要です。';
+    return 'デバイスから削除されるチーム：$names。もう一度参加するには、新しい招待が必要です。';
   }
 
   @override
@@ -308,12 +308,12 @@ class L10nJa extends L10n {
 
   @override
   String positionExact(String team) {
-    return '正確な位置を送る相手:$team';
+    return '正確な位置を送る相手：$team';
   }
 
   @override
   String positionRough(String team, String distance) {
-    return '位置を送る相手:$team(精度は約$distance)';
+    return '位置を送る相手：$team（精度は約$distance）';
   }
 
   @override
@@ -321,7 +321,7 @@ class L10nJa extends L10n {
 
   @override
   String toInternet(String names) {
-    return 'メンバーがメッセージや位置をインターネットに中継できるチーム:$names';
+    return 'メンバーがメッセージや位置をインターネットに中継できるチーム：$names';
   }
 
   @override
@@ -395,7 +395,7 @@ class L10nJa extends L10n {
 
   @override
   String inviteRadio(String radio) {
-    return 'チーム全員が同じ無線設定にする必要があります:$radio';
+    return 'チーム全員が同じ無線設定にする必要があります：$radio';
   }
 
   @override
@@ -428,12 +428,12 @@ class L10nJa extends L10n {
 
   @override
   String addedToo(String names) {
-    return '一緒に追加されるチーム:$names';
+    return '一緒に追加されるチーム：$names';
   }
 
   @override
   String publicToo(String names) {
-    return '近くの人なら誰でもメッセージを読めるチーム:$names';
+    return '近くの人なら誰でもメッセージを読めるチーム：$names';
   }
 
   @override
@@ -446,12 +446,12 @@ class L10nJa extends L10n {
 
   @override
   String newOne(String name) {
-    return '$name(新しいチーム)';
+    return '$name（新しいチーム）';
   }
 
   @override
   String oldOne(String name) {
-    return '$name(デバイスにあるチーム)';
+    return '$name（デバイスにあるチーム）';
   }
 
   @override

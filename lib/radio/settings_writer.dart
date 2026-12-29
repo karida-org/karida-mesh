@@ -66,8 +66,8 @@ class SettingsWriter {
     ];
     DeviceSettings? fresh;
     var saved = false;
-    session.changing = true;
     try {
+      session.changing = changes.isNotEmpty;
       (fresh, saved) = await _send(changes);
       if (fresh != null && fresh.sameAs(target) && !saved) {
         // Everything is there, but maybe not saved. Saving twice is harmless.
@@ -128,8 +128,13 @@ class SettingsWriter {
         restartTime,
         onTimeout: () => null,
       );
+      // Or it would cut off the question that comes now.
+      quiet.cancel();
+      // From here on, the app knows the channels in use again.
+      if (fresh != null) session.changing = false;
+      final elapsed = sinceCommit.elapsed;
       final running = fresh == null ? null : await _uptime();
-      final saved = running != null && running < sinceCommit.elapsed;
+      final saved = running != null && running < elapsed;
       if (saved) session.unsaved = false;
       return (fresh, saved);
     } finally {

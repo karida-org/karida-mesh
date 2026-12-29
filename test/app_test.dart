@@ -163,6 +163,21 @@ void main() {
     a.dispose();
   });
 
+  test('a full phone does not block later changes', () async {
+    final a = make();
+    await a.begin();
+    await a.connect(device);
+    await until(() => a.isReady);
+    // A folder with the name of the new file: writing it fails.
+    final block = Directory('${folder.path}/devices.json.new')..createSync();
+    await expectLater(a.change(plan(a)), throwsA(isA<FileSystemException>()));
+    expect(a.changing, isFalse);
+    expect(link.saved.main!.settings.name, 'Trial');
+    block.deleteSync();
+    expect(await a.change(plan(a)), WriteResult.done);
+    a.dispose();
+  });
+
   test('joining leaves no key on the disk', () async {
     final a = make();
     await a.begin();

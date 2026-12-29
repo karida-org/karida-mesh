@@ -152,6 +152,7 @@ class JoinPlan {
     final s = raw.deepCopy();
     // Without a key it uses the one of the first channel.
     if (s.psk.isEmpty) s.psk = link.channels.first.psk;
+    if (s.psk.isEmpty) s.psk = DeviceSettings.off;
     if (DeviceSettings.isPublic(s) &&
         DeviceSettings.precisionOf(s) > DeviceSettings.publicPrecision) {
       s.moduleSettings.positionPrecision = DeviceSettings.publicPrecision;

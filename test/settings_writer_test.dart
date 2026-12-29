@@ -130,6 +130,12 @@ void main() {
     expect(s.unsaved, isTrue);
   });
 
+  test('the quiet timer does not cut off the last question', () async {
+    link.uptimeDelay = const Duration(milliseconds: 250);
+    expect(await w.write(plan()), WriteResult.done);
+    expect(admin().where((m) => m.hasCommitEditSettings()), hasLength(1));
+  });
+
   test('the connection ends before the answer to the commit', () async {
     link.commitCutsAnswer = true;
     expect(await w.write(plan()), WriteResult.done);

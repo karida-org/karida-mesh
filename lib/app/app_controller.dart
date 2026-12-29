@@ -163,6 +163,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       num: data.nodeNum,
       channelId: data.main?.id,
       channelName: data.main?.name ?? '',
+      isPublic: data.main?.isPublic ?? false,
     );
     final at = devices.indexWhere((d) => d.id == id);
     at < 0 ? devices.add(fresh) : devices[at] = fresh;
@@ -297,14 +298,19 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (changing) throw StateError('Already changing');
     final s = session!;
     changing = true;
-    _unsaved.add(s.link.deviceId);
-    _save();
     try {
+      _unsaved.add(s.link.deviceId);
+      _save();
       return await SettingsWriter(s).write(target);
     } finally {
       changing = false;
       if (!s.unsaved) _unsaved.remove(s.link.deviceId);
-      if (!_disposed) _save();
+      try {
+        if (!_disposed) _save();
+      } catch (e) {
+        // The phone is full, for example. The result counts more.
+        log.add('save_failed', {'reason': '${e.runtimeType}'});
+      }
     }
   }
 

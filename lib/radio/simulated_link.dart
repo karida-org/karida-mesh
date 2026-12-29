@@ -212,6 +212,9 @@ class SimulatedLink implements MeshLink {
   /// The connection ends before the phone knows that the commit arrived.
   bool commitCutsAnswer = false;
 
+  /// The answer to the question how long it has been running.
+  Duration uptimeDelay = Duration.zero;
+
   DateTime _started = DateTime.now().subtract(const Duration(hours: 1));
 
   void _tellUptime(MeshPacket p) => receive(
@@ -283,7 +286,12 @@ class SimulatedLink implements MeshLink {
       _change(AdminMessage.fromBuffer(p.decoded.payload));
       return;
     }
-    if (p.decoded.portnum == PortNum.TELEMETRY_APP) return _tellUptime(p);
+    if (p.decoded.portnum == PortNum.TELEMETRY_APP) {
+      Timer(uptimeDelay, () {
+        if (!_events.isClosed) _tellUptime(p);
+      });
+      return;
+    }
     receive(FromRadio(queueStatus: QueueStatus(meshPacketId: p.id)));
     _answerLater(p);
     if (silent) return;

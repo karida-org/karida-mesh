@@ -139,6 +139,17 @@ void main() {
       expect(DeviceSettings.isPublic(team('A')), isFalse);
     });
 
+    test('a link with %3D stays an "Add" link', () {
+      final data = base64Url.encode(
+        ChannelSet(settings: [team('AB')]).writeToBuffer(),
+      );
+      expect(data, endsWith('='));
+      final l = TeamLink.parse(
+        'https://meshtastic.org/e/#${data.replaceAll('=', '%3D')}?add=true',
+      );
+      expect((l.replace, l.channels.single.name), (false, 'AB'));
+    });
+
     test('"Default" means no name, as in the firmware', () {
       expect(TeamLink.parse(url([team('Default')])).channels.single.name, '');
     });
@@ -311,6 +322,20 @@ void main() {
       expect(JoinPlan(d, TeamLink([team('A')])).changesNothing, isTrue);
       final l = TeamLink([team('N', key: 3), ChannelSettings(name: 'M')]);
       expect(JoinPlan(d, l).after.inUse[1].psk, team('N', key: 3).psk);
+    });
+
+    test('a main channel without encryption stays that way', () {
+      final d = device([
+        ChannelSettings(name: 'Open'),
+        ChannelSettings(name: 'B'),
+      ]);
+      final p = JoinPlan(d, TeamLink([team('N', key: 3)]));
+      expect(p.after.inUse[1].psk, DeviceSettings.off);
+      expect(p.after.inUse[2].psk, DeviceSettings.off);
+      expect(p.kept.map(DeviceSettings.idOf), d.inUse.map(DeviceSettings.idOf));
+      expect(TeamLink.invite(d), isNull);
+      final again = TeamLink([ChannelSettings(name: 'Open')]);
+      expect(JoinPlan(d, again).changesNothing, isTrue);
     });
 
     test('no exact position to a new public channel', () {

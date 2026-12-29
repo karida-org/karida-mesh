@@ -37,7 +37,13 @@ class Peer {
 }
 
 class ChannelInfo {
-  const ChannelInfo(this.index, this.id, this.name, {required this.isMain});
+  const ChannelInfo(
+    this.index,
+    this.id,
+    this.name, {
+    required this.isMain,
+    required this.isPublic,
+  });
   final int index;
 
   /// Stays the same on every device with this channel, whatever its place.
@@ -46,6 +52,9 @@ class ChannelInfo {
   /// Empty for the standard channel of Meshtastic.
   final String name;
   final bool isMain;
+
+  /// Everybody nearby can read it.
+  final bool isPublic;
 }
 
 /// What the app keeps from a device.
@@ -98,11 +107,13 @@ class RadioSnapshot {
         final c = m.channel;
         _channels.add(c);
         if (c.role != Channel_Role.DISABLED) {
+          final real = settings.channels[c.index].settings;
           channels[c.index] = ChannelInfo(
             c.index,
-            DeviceSettings.idOf(c.settings),
+            DeviceSettings.idOf(real),
             c.settings.name,
             isMain: c.role == Channel_Role.PRIMARY,
+            isPublic: DeviceSettings.isPublic(real),
           );
         }
       case FromRadio_PayloadVariant.config:

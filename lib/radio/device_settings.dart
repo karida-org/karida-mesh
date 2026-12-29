@@ -20,17 +20,22 @@ class DeviceSettings {
             ? empty(i)
             : c.deepCopy();
       }) {
-    final key = main?.settings.psk;
+    // Without a key, a channel uses the one of the main channel, and the main
+    // channel is not encrypted. Both would change with the main channel, so
+    // the real key is written down here.
+    var key = main?.settings.psk ?? const <int>[];
+    if (key.isEmpty) key = off;
     for (final c in this.channels) {
-      if (c.role != Channel_Role.SECONDARY || c.settings.psk.isNotEmpty) {
+      if (c.role == Channel_Role.DISABLED || c.settings.psk.isNotEmpty) {
         continue;
       }
-      // The firmware uses the key of the main channel. Written down here, so
-      // that the channel keeps its key when the main channel changes.
       borrowed.add(c.index);
-      c.settings.psk = key ?? const [];
+      c.settings.psk = key;
     }
   }
+
+  /// "Not encrypted", for a channel in any place.
+  static const off = [0];
 
   static const places = 8;
   static Channel empty(int index) =>
@@ -84,7 +89,11 @@ class DeviceSettings {
 
   /// A short fingerprint of name and key. The key cannot be read from it.
   static String idOf(ChannelSettings s) => sha256
-      .convert([...utf8.encode(s.name), 0, ...s.psk])
+      .convert([
+        ...utf8.encode(s.name),
+        0,
+        if (s.psk.length != 1 || s.psk[0] != 0) ...s.psk,
+      ])
       .toString()
       .substring(0, 16);
 

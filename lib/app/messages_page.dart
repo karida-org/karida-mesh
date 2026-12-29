@@ -28,7 +28,7 @@ class MessagesPage extends StatelessWidget {
   Widget _page(BuildContext context, bool low, bool tight) {
     final t = L10n.of(context);
     final d = c.current;
-    final public = d?.channelId != null && d!.channelName.isEmpty;
+    final public = d?.channelId != null && d!.isPublic;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
