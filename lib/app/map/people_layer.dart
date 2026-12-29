@@ -29,8 +29,22 @@ class PeopleLayer extends StatelessWidget {
         _pin(t, p, named: zoom >= _names, selected: p.id == input.selectedPin),
       for (final m in input.marks.reversed) _person(m),
     ];
-    return [...all.where((i) => !i.selected), ...all.where((i) => i.selected)];
+    return [
+      ...all.where((i) => !i.selected),
+      ...all.where((i) => i.selected),
+      if (input.found case (final at, final name)) _found(at, name),
+    ];
   }
+
+  _Item _found(Spot at, String name) => _Item(
+    const ValueKey('found'),
+    at,
+    middle: PinView.height(large: true),
+    selected: true,
+    onTap: null,
+    label: name,
+    child: PinView.found(name: name),
+  );
 
   _Item _person(Mark m) => _Item(
     ValueKey(m.num),

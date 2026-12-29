@@ -73,19 +73,25 @@ class WaypointFlow {
     return write(context, at);
   }
 
-  /// The page for a new waypoint, or for [old].
-  Future<Waypoint?> write(BuildContext context, Spot at, {Waypoint? old}) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<Waypoint>(
-          builder: (_) => WaypointForm(
-            waypoints,
-            map: map,
-            settings: settings,
-            at: at,
-            old: old,
-          ),
-        ),
-      );
+  /// The page for a new waypoint, or for [old]. A new one can begin with a
+  /// [name].
+  Future<Waypoint?> write(
+    BuildContext context,
+    Spot at, {
+    Waypoint? old,
+    String name = '',
+  }) => Navigator.of(context).push(
+    MaterialPageRoute<Waypoint>(
+      builder: (_) => WaypointForm(
+        waypoints,
+        map: map,
+        settings: settings,
+        at: at,
+        old: old,
+        name: name,
+      ),
+    ),
+  );
 
   Future<void> delete(BuildContext context, Waypoint w) async {
     final t = L10n.of(context);

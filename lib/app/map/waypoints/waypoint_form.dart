@@ -18,6 +18,7 @@ class WaypointForm extends StatefulWidget {
     required this.settings,
     required this.at,
     this.old,
+    this.name = '',
     super.key,
   });
   final Waypoints waypoints;
@@ -28,15 +29,21 @@ class WaypointForm extends StatefulWidget {
   /// The one to change. Null: a new one.
   final Waypoint? old;
 
+  /// What a new one is called at first.
+  final String name;
+
   @override
   State<WaypointForm> createState() => _WaypointFormState();
 }
 
 class _WaypointFormState extends State<WaypointForm> {
   static const _zoom = 15.0;
+  static const _longest = 40;
 
   final _mover = MapMover();
-  late final _name = TextEditingController(text: widget.old?.name);
+  late final _firstName =
+      widget.old?.name ?? widget.name.characters.take(_longest).string;
+  late final _name = TextEditingController(text: _firstName);
   late final _note = TextEditingController(text: widget.old?.note);
   late WaypointKind _kind = widget.old?.kind ?? WaypointKind.place;
   late Spot _at = widget.at;
@@ -60,7 +67,7 @@ class _WaypointFormState extends State<WaypointForm> {
 
   /// There is something the user would lose.
   bool get _changed =>
-      _name.text != (widget.old?.name ?? '') ||
+      _name.text != _firstName ||
       _note.text != (widget.old?.note ?? '') ||
       _kind != (widget.old?.kind ?? WaypointKind.place) ||
       // Choosing the same place again is not a change.
@@ -161,7 +168,7 @@ class _WaypointFormState extends State<WaypointForm> {
                           ),
                           TextField(
                             controller: _name,
-                            maxLength: 40,
+                            maxLength: _longest,
                             textInputAction: TextInputAction.next,
                             decoration: InputDecoration(
                               labelText: t.waypointName,

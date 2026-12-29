@@ -2079,6 +2079,54 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'A report holds the kind of error, where in the app and when it happened, the app version, the phone model and the version of its system. Never places, names, messages or keys. Karida receives it through the service Sentry. As with every internet connection, Sentry sees the IP address, but it is not saved with the report. Without internet the report waits on your phone.'**
   String get errorReportsNote;
+
+  /// No description provided for @searchPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a place'**
+  String get searchPlace;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mountain, hut, station ...'**
+  String get searchHint;
+
+  /// No description provided for @searchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get searchClear;
+
+  /// No description provided for @searchAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Mountains, huts, stations, towns and more in Japan, but no addresses. The search needs the internet.'**
+  String get searchAbout;
+
+  /// No description provided for @searchNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No place found. Addresses cannot be searched.'**
+  String get searchNothing;
+
+  /// No description provided for @searchSimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has exactly this name. Similar names:'**
+  String get searchSimilar;
+
+  /// No description provided for @searchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The search did not work. Do you have internet?'**
+  String get searchFailed;
+
+  /// No description provided for @placeKind.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, peak{Mountain} pass{Pass} ridge{Ridge} valley{Valley} cape{Cape} bay{Bay or strait} beach{Beach} spring{Spring} onsen{Hot spring} cave{Cave} rock{Rock} wetland{Wetland} lake{Lake or pond} waterfall{Waterfall} dam{Dam} river{River or stream} hut{Hut or shelter} camp{Campsite} viewpoint{Viewpoint} sight{Sight} island{Island} town{Town} hamlet{Small place} castle{Castle} lighthouse{Lighthouse} station{Station} ski{Ski area} park{Nature park} trail{Hiking route} cycling{Cycle route} other{Place}}'**
+  String placeKind(String kind);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

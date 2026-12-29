@@ -10,16 +10,24 @@ import 'devices_page.dart';
 import 'map/map_input.dart';
 import 'map/map_page.dart';
 import 'map/saved_areas.dart';
+import 'map/search/found_place.dart';
 import 'messages_page.dart';
 import 'person_list.dart';
 import 'team_page.dart';
 import 'widgets.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen(this.c, {required this.map, required this.areas, super.key});
+  const HomeScreen(
+    this.c, {
+    required this.map,
+    required this.areas,
+    required this.search,
+    super.key,
+  });
   final AppController c;
   final MapBuilder map;
   final AreaStore areas;
+  final PlaceSearch search;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -162,6 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       visible: _page == _map && front,
                       map: widget.map,
                       areas: widget.areas,
+                      search: widget.search,
                     ),
                     MessagesPage(
                       c,

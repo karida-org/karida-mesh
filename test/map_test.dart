@@ -558,6 +558,7 @@ void main() {
           SimpleMap.last.onMoved(MapCamera(at, 13, bearing: 40, pitch: 60));
           await t.pump();
           for (final b in [
+            'Search for a place',
             'Turn north up',
             'Show flat',
             'Map type',

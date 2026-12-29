@@ -72,8 +72,7 @@ class MapButtons extends StatelessWidget {
             spacing: 12,
             children: [
               if (threeD == true && (bearing % 360 - 180).abs() < 179)
-                _button(
-                  context,
+                MapButton(
                   t.northUp,
                   onNorth,
                   Transform.rotate(
@@ -82,8 +81,7 @@ class MapButtons extends StatelessWidget {
                   ),
                 ),
               if (threeD case final on?)
-                _button(
-                  context,
+                MapButton(
                   on ? t.view2d : t.view3d,
                   on3d,
                   ExcludeSemantics(
@@ -97,14 +95,12 @@ class MapButtons extends StatelessWidget {
                     ),
                   ),
                 ),
-              _button(
-                context,
+              MapButton(
                 t.mapType,
                 onKinds,
                 const Icon(Icons.layers_outlined, size: 26),
               ),
-              _button(
-                context,
+              MapButton(
                 t.showOwn,
                 onOwn,
                 searching
@@ -120,13 +116,17 @@ class MapButtons extends StatelessWidget {
       ),
     );
   }
+}
 
-  static Widget _button(
-    BuildContext context,
-    String name,
-    VoidCallback onTap,
-    Widget icon,
-  ) {
+/// A round button on the map.
+class MapButton extends StatelessWidget {
+  const MapButton(this.name, this.onTap, this.icon, {super.key});
+  final String name;
+  final VoidCallback onTap;
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context) {
     final m = MeshColors.of(context);
     return IconButton(
       onPressed: onTap,
