@@ -61,7 +61,8 @@ void main() {
         .split('\n${'-' * 80}\n');
     final names = [for (final p in parts) p.split('\n\n').first.split('\n')];
     expect(names, [
-      containsAll(['ZXing', 'ZXing Android Embedded', 'AndroidX']),
+      containsAll(['ZXing', 'ZXing Android Embedded', 'AndroidX', 'Tink']),
+      ['Protocol Buffers'],
       ['desugar_jdk_libs'],
       ['Meshtastic message definitions'],
     ]);
