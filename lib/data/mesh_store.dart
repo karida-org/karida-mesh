@@ -1,0 +1,147 @@
+import 'package:sqlite3/sqlite3.dart';
+
+import '../radio/radio_snapshot.dart';
+import 'message.dart';
+
+/// Messages and people on this phone, also there without a connection.
+class MeshStore {
+  MeshStore(String path) : _db = sqlite3.open(path) {
+    _setUp();
+  }
+  MeshStore.inMemory() : _db = sqlite3.openInMemory() {
+    _setUp();
+  }
+
+  final Database _db;
+
+  void _setUp() {
+    if (_db.userVersion < 1) {
+      _db.execute('''
+        BEGIN;
+        CREATE TABLE messages (
+          id INTEGER PRIMARY KEY,
+          packet_id INTEGER NOT NULL,
+          talk TEXT NOT NULL,
+          sender INTEGER NOT NULL,
+          body TEXT NOT NULL,
+          time INTEGER NOT NULL,
+          delivery TEXT
+        );
+        CREATE INDEX messages_talk ON messages (talk, id);
+        CREATE UNIQUE INDEX messages_once
+          ON messages (sender, packet_id) WHERE packet_id <> 0;
+        CREATE TABLE peers (
+          device INTEGER NOT NULL,
+          num INTEGER NOT NULL,
+          name TEXT NOT NULL,
+          last_heard INTEGER,
+          battery INTEGER,
+          has_key INTEGER NOT NULL,
+          PRIMARY KEY (device, num)
+        );
+        PRAGMA user_version = 1;
+        COMMIT;
+      ''');
+    }
+    // The app was closed while a message was on its way to the device.
+    _db.execute(
+      "UPDATE messages SET delivery = 'failed' WHERE delivery = 'sending'",
+    );
+  }
+
+  /// Returns false if we already have it: a device may repeat a message.
+  bool addMessage(Message m) {
+    _db.execute(
+      'INSERT OR IGNORE INTO messages '
+      '(packet_id, talk, sender, body, time, delivery) VALUES (?,?,?,?,?,?)',
+      [
+        m.packetId,
+        m.talk,
+        m.from,
+        m.text,
+        m.time.millisecondsSinceEpoch,
+        m.delivery?.name,
+      ],
+    );
+    return _db.updatedRows > 0;
+  }
+
+  /// The newest messages of a conversation, oldest first.
+  List<Message> messages(String talk, {int limit = 200}) => [
+    for (final r in _db.select(
+      'SELECT * FROM messages WHERE talk = ? ORDER BY id DESC LIMIT ?',
+      [talk, limit],
+    ))
+      _message(r),
+  ].reversed.toList();
+
+  Message? sentMessage(int from, int packetId) {
+    final r = _db.select(
+      'SELECT * FROM messages '
+      'WHERE sender = ? AND packet_id = ? AND delivery IS NOT NULL',
+      [from, packetId],
+    );
+    return r.isEmpty ? null : _message(r.first);
+  }
+
+  void setDelivery(int id, Delivery d) => _db.execute(
+    'UPDATE messages SET delivery = ? WHERE id = ?',
+    [d.name, id],
+  );
+
+  void delete(int id) => _db.execute('DELETE FROM messages WHERE id = ?', [id]);
+
+  static Message _message(Row r) => Message(
+    id: r['id'] as int,
+    packetId: r['packet_id'] as int,
+    talk: r['talk'] as String,
+    from: r['sender'] as int,
+    text: r['body'] as String,
+    time: DateTime.fromMillisecondsSinceEpoch(r['time'] as int),
+    delivery: r['delivery'] == null
+        ? null
+        : Delivery.values.byName(r['delivery'] as String),
+  );
+
+  /// Replaces what [device] knows about the others.
+  void savePeers(int device, Iterable<Peer> peers) {
+    _db.execute('BEGIN');
+    try {
+      _db.execute('DELETE FROM peers WHERE device = ?', [device]);
+      for (final p in peers) {
+        savePeer(device, p);
+      }
+      _db.execute('COMMIT');
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  void savePeer(int device, Peer p) =>
+      _db.execute('INSERT OR REPLACE INTO peers VALUES (?,?,?,?,?,?)', [
+        device,
+        p.num,
+        p.name,
+        p.lastHeard?.millisecondsSinceEpoch,
+        p.battery,
+        p.hasKey ? 1 : 0,
+      ]);
+
+  Map<int, Peer> peers(int device) => {
+    for (final r in _db.select('SELECT * FROM peers WHERE device = ?', [
+      device,
+    ]))
+      r['num'] as int: Peer(
+        r['num'] as int,
+        name: r['name'] as String,
+        lastHeard: r['last_heard'] == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(r['last_heard'] as int),
+        battery: r['battery'] as int?,
+        hasKey: r['has_key'] == 1,
+      ),
+  };
+
+  void close() => _db.close();
+}

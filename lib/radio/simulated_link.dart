@@ -1,0 +1,269 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../proto/meshtastic/channel.pb.dart';
+import '../proto/meshtastic/config.pb.dart';
+import '../proto/meshtastic/mesh.pb.dart';
+import '../proto/meshtastic/portnums.pbenum.dart';
+import '../proto/meshtastic/telemetry.pb.dart';
+import 'mesh_link.dart';
+
+/// A made-up radio without Bluetooth. It answers like the firmware does, so
+/// the app can be tried and tested without a device.
+class SimulatedLink implements MeshLink {
+  SimulatedLink({this.delay = const Duration(milliseconds: 5)});
+
+  static const id = 'simulated';
+  final Duration delay;
+
+  // What can go wrong.
+  bool inRange = true;
+  bool refusePairing = false;
+  bool answerIncomplete = false;
+
+  /// Lose the connection after this many reads.
+  int? loseAfterReads;
+
+  /// Every message is followed by an empty answer, although more will come.
+  bool pauses = false;
+
+  final sent = <ToRadio>[];
+  int opens = 0;
+  bool _up = false;
+  bool _asked = false;
+  bool _emptyNext = false;
+  final _queue = Queue<FromRadio>();
+  final _events = StreamController<LinkEvent>.broadcast();
+  final _data = StreamController<void>.broadcast();
+
+  @override
+  String get deviceId => id;
+  @override
+  Stream<LinkEvent> get events => _events.stream;
+  @override
+  Stream<void> get dataReady => _data.stream;
+
+  @override
+  void open({required bool standing}) {
+    opens++;
+    _asked = true;
+    _tryConnect();
+  }
+
+  void _tryConnect() => Timer(delay, () {
+    if (!_asked || !inRange || _up || _events.isClosed) return;
+    _up = true;
+    _events.add(const LinkUp());
+  });
+
+  void leave() {
+    inRange = false;
+    if (_up) _drop('connectionTimeout');
+  }
+
+  void comeBack() {
+    inRange = true;
+    if (_asked) _tryConnect();
+  }
+
+  void power({required bool on}) {
+    if (!on) {
+      _up = false;
+      _asked = false;
+      _queue.clear();
+    }
+    _events.add(LinkPower(on: on));
+  }
+
+  /// The phone refused to connect, for example because Bluetooth is not ready.
+  void failAttempt() => _events.add(const LinkDown('bluetoothNotReady'));
+
+  /// The phone connected again without reporting the loss.
+  void silentReconnect() {
+    _queue.clear();
+    _events.add(const LinkUp());
+  }
+
+  void _drop(String why) {
+    _up = false;
+    _queue.clear();
+    _events.add(LinkDown(why));
+  }
+
+  void receive(FromRadio m) {
+    _queue.add(m);
+    if (_up) _data.add(null);
+  }
+
+  void receiveText({
+    String text = 'OK',
+    int id = 0,
+    int to = 0xffffffff,
+    int channel = 0,
+  }) => receive(
+    FromRadio(
+      packet: MeshPacket(
+        id: id,
+        from: hana,
+        to: to,
+        channel: channel,
+        rxTime: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        decoded: Data(
+          portnum: PortNum.TEXT_MESSAGE_APP,
+          payload: utf8.encode(text),
+        ),
+      ),
+    ),
+  );
+
+  void receiveBattery(int level) => receive(
+    FromRadio(
+      packet: MeshPacket(
+        from: own,
+        decoded: Data(
+          portnum: PortNum.TELEMETRY_APP,
+          payload: Telemetry(deviceMetrics: DeviceMetrics(batteryLevel: level))
+              .writeToBuffer(),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Future<void> prepare() async {
+    await Future<void>.delayed(delay);
+    if (refusePairing) throw const PairingFailed('simulated');
+  }
+
+  @override
+  Future<Uint8List> read() async {
+    await Future<void>.delayed(delay);
+    if (!_up) throw const LinkError('read: deviceDisconnected');
+    final left = loseAfterReads;
+    if (left != null) loseAfterReads = left - 1;
+    if (left == 0) {
+      loseAfterReads = null;
+      inRange = false;
+      _drop('connectionTimeout');
+      throw const LinkError('read: deviceDisconnected');
+    }
+    if (pauses) {
+      _emptyNext = !_emptyNext;
+      if (_emptyNext) return Uint8List(0);
+    }
+    return _queue.isEmpty ? Uint8List(0) : _queue.removeFirst().writeToBuffer();
+  }
+
+  @override
+  Future<void> send(Uint8List bytes) async {
+    if (!_up) throw const LinkError('write: deviceDisconnected');
+    final m = ToRadio.fromBuffer(bytes);
+    sent.add(m);
+    if (m.hasWantConfigId()) _answer(m.wantConfigId);
+    if (m.hasPacket()) _deliver(m.packet);
+  }
+
+  /// What happens to a message of ours: passed on or confirmed.
+  Routing_Error result = Routing_Error.NONE;
+  bool silent = false;
+
+  void _deliver(MeshPacket p) {
+    receive(FromRadio(queueStatus: QueueStatus(meshPacketId: p.id)));
+    if (silent) return;
+    Timer(delay * 20, () {
+      if (!_events.isClosed) report(p.id, from: _isTeam(p) ? own : p.to);
+    });
+  }
+
+  static bool _isTeam(MeshPacket p) => p.to == 0xffffffff;
+  static const own = 0x3f2a;
+  static const hana = 0x91c4;
+
+  void report(int packetId, {required int from}) => receive(
+    FromRadio(
+      packet: MeshPacket(
+        from: from,
+        to: own,
+        decoded: Data(
+          portnum: PortNum.ROUTING_APP,
+          requestId: packetId,
+          payload: Routing(errorReason: result).writeToBuffer(),
+        ),
+      ),
+    ),
+  );
+
+  /// Secrets a real device sends too. Tests check that they appear nowhere.
+  static const secretBytes = [83, 69, 67, 82, 69, 84, 75, 69, 89, 33];
+
+  void _answer(int number) {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    NodeInfo node(int num, String name, int battery) => NodeInfo(
+      num: num,
+      user: User(longName: name, publicKey: List.filled(32, num & 0xff)),
+      lastHeard: now - 60,
+      deviceMetrics: DeviceMetrics(batteryLevel: battery),
+    );
+    _queue.addAll([
+      FromRadio(myInfo: MyNodeInfo(myNodeNum: own)),
+      FromRadio(nodeInfo: node(own, 'Simulated T1000-E', 82)),
+      FromRadio(
+        metadata: DeviceMetadata(
+          firmwareVersion: '2.7.26',
+          hwModel: HardwareModel.TRACKER_T1000_E,
+        ),
+      ),
+      FromRadio(
+        channel: Channel(
+          index: 0,
+          role: Channel_Role.PRIMARY,
+          settings: ChannelSettings(name: 'Trial', psk: secretBytes),
+        ),
+      ),
+      FromRadio(channel: Channel(index: 1, role: Channel_Role.DISABLED)),
+      if (!answerIncomplete)
+        FromRadio(
+          config: Config(
+            lora: Config_LoRaConfig(
+              region: Config_LoRaConfig_RegionCode.JP,
+              usePreset: true,
+              modemPreset: Config_LoRaConfig_ModemPreset.LONG_FAST,
+              channelNum: 12,
+              txEnabled: true,
+            ),
+          ),
+        ),
+      FromRadio(
+        config: Config(
+          security: Config_SecurityConfig(
+            privateKey: secretBytes,
+            adminKey: [secretBytes],
+          ),
+        ),
+      ),
+      FromRadio(nodeInfo: node(hana, 'Hana', 64)),
+      FromRadio(
+        nodeInfo: NodeInfo(num: 0x77aa, user: User(longName: 'Tanaka')),
+      ),
+      FromRadio(configCompleteId: number),
+    ]);
+  }
+
+  @override
+  Future<bool> isConnected() async => _up;
+
+  @override
+  Future<void> close() async {
+    _asked = false;
+    if (_up) _drop('closed');
+    await Future<void>.delayed(delay);
+  }
+
+  @override
+  void dispose() {
+    _events.close();
+    _data.close();
+  }
+}

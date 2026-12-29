@@ -1,0 +1,80 @@
+package jp.karida.mesh
+
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.os.BatteryManager
+import android.os.Build
+import android.os.PowerManager
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
+import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugin.common.MethodChannel
+import java.lang.ref.WeakReference
+
+/**
+ * The app's Dart code belongs to the process and not to the screen. So it goes
+ * on when Android closes the screen, and starts again together with the service.
+ */
+class MeshApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        val engine = FlutterEngine(this)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "mesh/phone").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "info" -> result.success(info())
+                "keepAlive" -> result.success(keepAlive(call.arguments as Boolean))
+                else -> result.notImplemented()
+            }
+        }
+        engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
+        FlutterEngineCache.getInstance().put(ENGINE, engine)
+    }
+
+    private fun info(): Map<String, Any?> {
+        val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+        return mapOf(
+            "battery" to if (level < 0) null else level * 100 / scale,
+            "charging" to ((battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0),
+            "lowPower" to power.isPowerSaveMode,
+            "model" to "${Build.MANUFACTURER} ${Build.MODEL}",
+            "system" to "Android ${Build.VERSION.RELEASE}",
+            "unrestricted" to power.isIgnoringBatteryOptimizations(packageName),
+        )
+    }
+
+    /** Returns null if it worked, otherwise the reason. */
+    private fun keepAlive(on: Boolean): String? {
+        return try {
+            val service = Intent(this, KeepAliveService::class.java)
+            if (on && Build.VERSION.SDK_INT >= 31 &&
+                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+            ) {
+                // Android would refuse the notification and then close the app.
+                return "Bluetooth is not allowed"
+            }
+            if (on) {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    screen?.get()?.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+                }
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
+            } else {
+                stopService(service)
+            }
+            null
+        } catch (e: RuntimeException) {
+            e.javaClass.simpleName
+        }
+    }
+
+    companion object {
+        const val ENGINE = "main"
+        var screen: WeakReference<Activity>? = null
+    }
+}

@@ -1,0 +1,173 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import '../proto/meshtastic/mesh.pb.dart';
+import '../proto/meshtastic/portnums.pbenum.dart';
+import '../radio/radio_session.dart';
+import '../radio/radio_snapshot.dart';
+import 'mesh_store.dart';
+import 'message.dart';
+
+/// Turns packets of one device into messages, and messages into packets.
+class Messenger {
+  Messenger(this.session, this.store, this.onChange) {
+    _subs = [
+      session.packetStream.listen(_onPacket),
+      session.queueStream.listen(_onQueue),
+    ];
+  }
+
+  static const _everybody = 0xffffffff;
+
+  /// A little less than what fits into one packet (233 bytes).
+  static const maxBytes = 200;
+
+  final RadioSession session;
+  final MeshStore store;
+  final VoidCallback onChange;
+  late final List<StreamSubscription<Object?>> _subs;
+  final _random = Random.secure();
+
+  RadioSnapshot? get _data => session.snapshot;
+
+  Future<void> sendToTeam(String text) =>
+      _send(text, _everybody, Talk.channel(_data!.main!.id));
+
+  /// Only if [Peer.hasKey]. Without a key the firmware would send it so that
+  /// everybody in the channel can read it.
+  Future<void> sendToPerson(Peer peer, String text) {
+    if (!peer.hasKey) throw StateError('No key for this person');
+    return _send(text, peer.num, Talk.person(_data!.nodeNum!, peer.num));
+  }
+
+  Future<void> _send(String text, int to, String talk) async {
+    final payload = utf8.encode(text);
+    if (payload.isEmpty || payload.length > maxBytes) {
+      throw ArgumentError('The text is empty or too long');
+    }
+    final own = _data!.nodeNum!;
+    final number = 1 + _random.nextInt(0x7ffffffe);
+    store.addMessage(
+      Message(
+        id: 0,
+        packetId: number,
+        talk: talk,
+        from: own,
+        text: text,
+        time: DateTime.now(),
+        delivery: Delivery.sending,
+      ),
+    );
+    onChange();
+    try {
+      await session.send(
+        MeshPacket(
+          to: to,
+          channel: _data!.main!.index,
+          id: number,
+          wantAck: true,
+          hopLimit: _data!.hopLimit,
+          decoded: Data(portnum: PortNum.TEXT_MESSAGE_APP, payload: payload),
+        ),
+      );
+      _raise(own, number, Delivery.sent);
+    } catch (_) {
+      _raise(own, number, Delivery.failed);
+    }
+  }
+
+  void _onQueue(QueueStatus q) {
+    final own = _data?.nodeNum;
+    if (own == null || q.meshPacketId == 0) return;
+    _raise(own, q.meshPacketId, q.res == 0 ? Delivery.sent : Delivery.failed);
+  }
+
+  void _onPacket(MeshPacket p) {
+    final data = _data!;
+    // Name, battery or last contact of the sender may be new.
+    if (data.nodes[p.from] case final peer?) {
+      store.savePeer(data.nodeNum!, peer);
+    }
+    switch (p.decoded.portnum) {
+      case PortNum.TEXT_MESSAGE_APP:
+        _onText(p, data);
+      case PortNum.ROUTING_APP:
+        _onRouting(p, data.nodeNum!);
+      default:
+        break;
+    }
+    onChange();
+  }
+
+  void _onText(MeshPacket p, RadioSnapshot data) {
+    if (p.decoded.emoji != 0) return; // A reaction, not a message.
+    final own = data.nodeNum!;
+    final String talk;
+    if (p.to == _everybody) {
+      final channel = data.channels[p.channel];
+      if (channel == null) return;
+      talk = Talk.channel(channel.id);
+    } else if (p.to == own) {
+      talk = Talk.person(own, p.from);
+    } else {
+      return;
+    }
+    store.addMessage(
+      Message(
+        id: 0,
+        packetId: p.id,
+        talk: talk,
+        from: p.from,
+        text: utf8.decode(p.decoded.payload, allowMalformed: true),
+        time: RadioSnapshot.timeOf(p.rxTime) ?? DateTime.now(),
+      ),
+    );
+  }
+
+  void _onRouting(MeshPacket p, int own) {
+    final Routing routing;
+    try {
+      routing = Routing.fromBuffer(p.decoded.payload);
+    } catch (_) {
+      return;
+    }
+    if (!routing.hasErrorReason()) return;
+    final m = store.sentMessage(own, p.decoded.requestId);
+    if (m == null) return;
+    if (routing.errorReason != Routing_Error.NONE) {
+      _raise(own, m.packetId, Delivery.failed);
+    } else if (m.talk.startsWith('c:')) {
+      _raise(own, m.packetId, Delivery.passedOn);
+    } else if (m.talk == Talk.person(own, p.from)) {
+      // Only the person's own device can say this, not one on the way.
+      _raise(own, m.packetId, Delivery.received);
+    }
+  }
+
+  /// Reports can come in any order, so a message never goes back a step. A
+  /// late confirmation does correct "failed".
+  void _raise(int own, int number, Delivery next) {
+    final m = store.sentMessage(own, number);
+    if (m == null) return;
+    final now = m.delivery!;
+    final confirmed = now == Delivery.passedOn || now == Delivery.received;
+    final ok = switch (next) {
+      Delivery.sending => false,
+      Delivery.sent => now == Delivery.sending,
+      Delivery.failed => !confirmed,
+      Delivery.passedOn || Delivery.received => true,
+    };
+    if (!ok) return;
+    store.setDelivery(m.id, next);
+    onChange();
+  }
+
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "@@locale": "en",
+  "tabMessages": "Messages",
+  "tabTeam": "Team",
+  "tabDevices": "Devices",
+  "linkNone": "No device yet",
+  "linkOff": "Not connected",
+  "linkConnecting": "Connecting",
+  "linkReading": "Reading the device",
+  "linkReady": "Connected to your device",
+  "linkWaiting": "Out of reach, connects again by itself",
+  "linkFailed": "Could not connect",
+  "battery": "Battery {level}%",
+  "@battery": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryPlugged": "Charging",
+  "teamEverybody": "Whole team",
+  "toOnePerson": "One person",
+  "standardChannel": "Public channel",
+  "standardChannelNote": "Everybody nearby with a Meshtastic device can read this.",
+  "quickOk": "OK",
+  "quickArrived": "I have arrived",
+  "quickBreak": "Taking a break",
+  "writeMessage": "Write a message",
+  "send": "Send",
+  "noEmergency": "This app cannot call the police, fire or ambulance.",
+  "tooLong": "Too long for one message",
+  "connectToSend": "Connect your device to send.",
+  "notSetUp": "This device is not set up for sending yet.",
+  "noMessages": "No messages yet",
+  "dSending": "Sending",
+  "dSent": "Sent",
+  "dPassedOn": "Another device passed it on",
+  "dReceived": "Their device received it",
+  "dFailedTeam": "No other device was heard",
+  "dFailedPerson": "No confirmation",
+  "sendAgain": "Send again",
+  "people": "Heard by your device",
+  "noPeople": "Nobody heard yet",
+  "justNow": "Heard just now",
+  "minutesAgo": "{n, plural, one{Heard 1 minute ago} other{Heard {n} minutes ago}}",
+  "@minutesAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{n, plural, one{Heard 1 hour ago} other{Heard {n} hours ago}}",
+  "@hoursAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{n, plural, one{Heard 1 day ago} other{Heard {n} days ago}}",
+  "@daysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "neverHeard": "Time unknown",
+  "noKeyTitle": "Not possible yet",
+  "noKey": "Your device does not have the key of {name} yet. Without it, others could read the message. It usually arrives by itself after a while.",
+  "@noKey": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "close": "Close",
+  "myDevices": "My devices",
+  "addDevice": "Add a device",
+  "connect": "Connect",
+  "disconnect": "Disconnect",
+  "connectedNow": "Connected",
+  "model": "Model",
+  "firmware": "Firmware",
+  "region": "Region",
+  "radio": "Radio setting",
+  "regionJp": "Japan",
+  "slot": "{preset}, slot {slot}",
+  "@slot": {
+    "placeholders": {
+      "preset": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "noDevicesTitle": "Connect your device",
+  "noDevices": "Turn on your T1000-E and keep it near the phone.",
+  "findDevice": "Find a device",
+  "found": "Devices found",
+  "searching": "Searching",
+  "veryNear": "Very near",
+  "near": "Near",
+  "far": "A little away",
+  "pinHelp": "If you are asked for a number, enter these 6 digits (unless you changed them):",
+  "otherApp": "Not in the list? Disconnect it in other apps first. A device talks to only one app at a time.",
+  "btProblem": "Bluetooth is off, or this app may not use it. Please check the settings of the phone.",
+  "pairingFailed": "The number was not accepted. Please try again.",
+  "connectFailed": "The device did not answer. Is it on and near?"
+}
