@@ -388,6 +388,46 @@ void main() {
       });
     });
 
+    testWidgets('saved, but not as wanted: never says "old settings"', (
+      t,
+    ) async {
+      final l = lookupL10n(const Locale('en'));
+      await t.runAsync(() async {
+        await open(t, l);
+        await name(t, l, 'New');
+        await press(t, l.next);
+        DeviceSettings other(DeviceSettings d) =>
+            DeviceSettings(d.channels, d.lora.deepCopy()..hopLimit = 2);
+        link.adjust = other;
+        await run(t, l.create);
+        expect(find.text(l.writePartly), findsOneWidget);
+        expect(find.text(l.nowInUse('New')), findsOneWidget);
+        link.adjust = null;
+        for (final button in [l.tryAgain, l.undo]) {
+          link.loseAfterChanges = 0;
+          await run(t, button);
+          expect(find.text(l.writePartly), findsOneWidget, reason: button);
+        }
+
+        await run(t, l.tryAgain); // Still the undo.
+        expect(find.text(l.undone), findsOneWidget);
+        expect(link.saved.inUse.map((s) => s.name), ['Trial']);
+        expect(link.saved.lora.hopLimit, 3);
+
+        // The team is there although a value differs: on to the invitation.
+        await back(t);
+        await press(t, l.next);
+        link.adjust = other;
+        await run(t, l.create);
+        await back(t);
+        await press(t, l.next);
+        expect(find.text(l.alreadyIn('New')), findsOneWidget);
+        await press(t, l.invite);
+        expect(find.byType(InviteScreen), findsOneWidget);
+        await close(t);
+      });
+    });
+
     testWidgets('an undo that fails does not claim the old settings', (
       t,
     ) async {

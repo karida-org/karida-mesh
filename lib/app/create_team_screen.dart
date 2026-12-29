@@ -74,7 +74,7 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
     final now = c.data!.settings;
     final link = _again ?? NewTeam.create(_name, now);
     // After a failure the device may be half changed. That is not "before".
-    if (!c.unsaved || _device != c.current?.id) _before = now;
+    if (_before == null || _device != c.current?.id) _before = now;
     _link = link;
     _device = c.current?.id;
     FocusScope.of(context).unfocus();

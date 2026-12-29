@@ -49,6 +49,12 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
 
   /// What we are writing or have written.
   DeviceSettings? _target;
+
+  /// The last target that was not the undo.
+  DeviceSettings? _wanted;
+
+  /// What was on the device when we started writing.
+  DeviceSettings? _from;
   WriteResult? _result;
   bool _busy = false;
 
@@ -61,7 +67,9 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
     _before ??= widget.before ?? c.data!.settings;
     setState(() {
       _busy = true;
+      _from = c.data!.settings;
       _target = target;
+      if (!_isUndo) _wanted = target;
     });
     WriteResult result;
     try {
@@ -172,7 +180,16 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       JoinProblem.unknownRadio => t.unknownRadio,
       null => p.changesNothing && !c.unsaved ? t.alreadyIn(team) : null,
     };
-    if (why != null) return [Text(why), ..._close(context)];
+    if (why != null) {
+      return [
+        Text(why),
+        if (widget.created && p.problem == null) ...[
+          const SizedBox(height: 24),
+          FilledButton(onPressed: _invite, child: Text(t.invite)),
+        ],
+        ..._close(context),
+      ];
+    }
     String names(Iterable<ChannelSettings> list) =>
         list.map((s) => teamNameIn(t, p, s)).join(', ');
     final joining = [p.team, ...p.added];
@@ -276,11 +293,17 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         if (!_isUndo) ..._undo(t),
       ];
     }
+    final hasOld = r == WriteResult.unchanged && _from!.sameAs(_before!);
     return [
       Semantics(
         liveRegion: true,
         child: Text(switch (r) {
-          WriteResult.unchanged => _isUndo ? t.undoFailed : t.writeUnchanged,
+          WriteResult.unchanged when hasOld => t.writeUnchanged,
+          WriteResult.unchanged
+              when _wanted != null && _from!.sameAs(_wanted!) =>
+            t.undoFailed,
+          // Half changed by an earlier try, and still like that.
+          WriteResult.unchanged => t.writePartly,
           WriteResult.different => t.writePartly,
           _ => t.writeUnsure,
         }),
@@ -292,7 +315,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         onPressed: _canWrite ? () => _write(_target!) : null,
         child: Text(t.tryAgain),
       ),
-      if (r != WriteResult.unchanged && !_isUndo) ..._undo(t),
+      if (!hasOld && !_isUndo) ..._undo(t),
       ..._close(context),
     ];
   }
