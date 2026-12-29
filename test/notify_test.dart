@@ -407,8 +407,8 @@ void main() {
       await t.pump();
       expect(c.unseenTotal, 1);
       await t.tap(find.text('Messages').last);
-      await t.pump(const Duration(seconds: 1));
-      await t.pump();
+      // The app first asks whether a notification was tapped.
+      await settle(t);
       expect(c.unseenTotal, 0);
       await t.pumpWidget(const SizedBox());
       c.dispose();
