@@ -596,4 +596,40 @@ class L10nJa extends L10n {
 
   @override
   String get sendMessage => 'メッセージを送る';
+
+  @override
+  String get aboutApp => 'このアプリについて';
+
+  @override
+  String version(String version) {
+    return 'バージョン $version';
+  }
+
+  @override
+  String get aboutLicence =>
+      'Karida Meshは、GNU General Public License バージョン3（GPL-3.0）で公開している自由ソフトウェアです。誰でも自由に使い、中身を調べ、改変し、配布できます。';
+
+  @override
+  String get sourceCode => 'ソースコード';
+
+  @override
+  String get allLicences => 'ライセンス一覧';
+
+  @override
+  String get allLicencesNote => 'このアプリと、使用しているソフトウェアのライセンス';
+
+  @override
+  String get aboutMeshtastic =>
+      'デバイスとの通信には、Meshtasticプロジェクトが公開しているメッセージ定義を使っています。こちらのライセンスもGPL-3.0です。';
+
+  @override
+  String get messageDefinitions => 'Meshtasticのメッセージ定義';
+
+  @override
+  String get trademark =>
+      'Meshtastic®は、Meshtastic LLCの登録商標です。Meshtasticの各ソフトウェアは、それぞれ異なるライセンスで公開されています。詳しくはGitHubをご覧ください。動作の保証はありません。ご自身の責任でお使いください。';
+
+  @override
+  String get independent =>
+      'Karida Meshは独自に開発したアプリです。Meshtastic LLCとの提携関係はなく、同社の承認を受けたものでもありません。';
 }

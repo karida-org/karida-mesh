@@ -22,6 +22,16 @@ abstract final class Phone {
     }
   }
 
+  /// Whether the app may use the camera. With [ask] the user is asked if that
+  /// is still open.
+  static Future<bool> camera({required bool ask}) async {
+    try {
+      return await _channel.invokeMethod<bool>('camera', ask) ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// Whether the map may show where the phone is: "granted", "denied" or "off"
   /// for the whole phone. With [ask] the user is asked if that is still open.
   static Future<String> location({required bool ask}) async {
