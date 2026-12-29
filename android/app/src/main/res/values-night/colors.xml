@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "ground" in lib/theme/karida_colors.dart, the background of the app. -->
+    <color name="ground">#141B38</color>
+</resources>

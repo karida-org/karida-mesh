@@ -47,3 +47,29 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 Check: `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`
 
 Start without a device: `flutter run` in a simulator, then "Find a device" and "Simulated device".
+
+## Start screen and icons
+
+Copied from `icons/app/` in the `brand` repository. The start screen is `splash-1152.png` and `splash-dark-1152.png` on the colour `ground`: `android/app/src/main/res/` (`drawable*/`, `values*/`) and `ios/Runner/Assets.xcassets/` (`LaunchImage`, `Ground`).
+
+## Build for Google Play
+
+`flutter build appbundle --release` works for everybody. Without the upload key the bundle is signed with the debug key, and Google Play does not accept it.
+
+With the upload key, set up once per computer:
+
+1. Keep the key outside of this repository and name it in `android/key.properties` (never committed, no password in it):
+
+   ```properties
+   storeFile=/absolute/path/to/karida-mesh-upload.jks
+   keyAlias=upload
+   ```
+
+2. Set `KARIDA_MESH_UPLOAD_PASSWORD_REF` to the address of the password in 1Password, `op://<vault>/<item>/<field>`. The key and its password are the same item there.
+
+Then for every upload:
+
+1. Raise the number after the `+` in `version` of `pubspec.yaml`. Google Play takes each number only once.
+2. Commit, and run `tool/build_android_release.sh`. It stops if the bundle is not signed or has the debug key, shows the fingerprint of the key, and uploads nothing.
+
+Google keeps the key the phones check (Play App Signing). The upload key only proves that a bundle comes from us, and Google can replace it if it gets lost.
