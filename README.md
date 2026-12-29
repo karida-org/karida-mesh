@@ -63,7 +63,8 @@ Versions, tags and the build for Google Play: [docs/releasing.md](docs/releasing
 The app as a whole is under [GPL-3.0](LICENSE). Our own code may also be used under any later version. Copyright 2026 Karida.
 
 - `third_party/protobufs` (v2.8.4) and the code made from it in `lib/proto/` come from the [Meshtastic project](https://github.com/meshtastic/protobufs), GPL-3.0.
-- **Known open point:** on Android the QR scanner (`mobile_scanner`) contains ML Kit, a closed library of Google. It will be replaced with an open one before the first version is given out.
+- The app has no closed libraries. The QR scanner uses ZXing on Android and the reader of the system on iPhone.
+- The app shows all licences under "About this app". Those of the Android libraries, which Flutter does not know, are in `third_party/LICENCES.txt`.
 - The licence gives no right to use the name Karida or the logo as a trademark. If you publish your own version, please give it another name and logo.
 
 Meshtastic® is a registered trademark of Meshtastic LLC. Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.
