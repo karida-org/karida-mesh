@@ -60,6 +60,7 @@ flutter run --dart-define-from-file=cloud.json   # git ignores this file
 - The login is in the Keychain or behind the Android Keystore, and never moves to another phone, also not with a backup.
 - Without a screen, when the system starts the app for the radio, nothing asks the internet.
 - It uses the package `gotrue`, the sign-in part of `supabase_flutter`. The rest is for links, passkeys and live updates, which the app does not need.
+- "Delete account" opens the page of Karida Cloud that deletes it. Google Play and the App Store ask for a way to start this in the app.
 - Tests use `test/fake_cloud.dart` instead of a server.
 
 ## Rules

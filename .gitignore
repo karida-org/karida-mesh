@@ -49,3 +49,4 @@ app.*.map.json
 
 # Settings for a build with accounts, see README
 /cloud.json
+/cloud.release.json

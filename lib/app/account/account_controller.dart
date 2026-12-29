@@ -49,6 +49,7 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   final CloudSettings _settings;
+  Uri get deletePage => _settings.deletePage;
   final SessionStore store;
   final AppLog log;
   final DateTime Function() clock;

@@ -808,6 +808,23 @@ class L10nJa extends L10n {
   String get signOut => 'ログアウト';
 
   @override
+  String get deleteAccount => 'アカウントを削除';
+
+  @override
+  String get deleteAccountQuestion => 'Karidaアカウントを削除しますか？';
+
+  @override
+  String get deleteAccountWhat =>
+      '削除はKarida Cloudのウェブサイトで行います。アカウントと、Karida Cloudに登録したデバイスやその位置情報が完全に削除され、元に戻せません。注文の記録は残ります。このアプリのメッセージやデバイスの情報は、スマートフォンに残ります。';
+
+  @override
+  String get deleteAccountHow =>
+      'ウェブサイトでログインを求められた場合は、ログイン後に「アカウント設定」の「セキュリティ」を開いてください。削除ボタンはページの一番下にあります。';
+
+  @override
+  String get deleteAccountOpen => 'ウェブサイトを開く';
+
+  @override
   String get signOutQuestion => 'このスマートフォンからログアウトしますか？';
 
   @override

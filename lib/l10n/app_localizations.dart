@@ -1468,6 +1468,36 @@ abstract class L10n {
   /// **'Sign out'**
   String get signOut;
 
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your Karida account?'**
+  String get deleteAccountQuestion;
+
+  /// No description provided for @deleteAccountWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'You delete it on the website of Karida Cloud. This removes the account there for good, with your devices and their positions. Records of orders are kept. Messages and devices in this app stay on this phone.'**
+  String get deleteAccountWhat;
+
+  /// No description provided for @deleteAccountHow.
+  ///
+  /// In en, this message translates to:
+  /// **'If the website asks you to sign in first, open \"My Account\" and then \"Security\" afterwards. The button is at the bottom of the page.'**
+  String get deleteAccountHow;
+
+  /// No description provided for @deleteAccountOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open website'**
+  String get deleteAccountOpen;
+
   /// No description provided for @signOutQuestion.
   ///
   /// In en, this message translates to:

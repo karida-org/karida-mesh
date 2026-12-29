@@ -890,6 +890,23 @@ class L10nEn extends L10n {
   String get signOut => 'Sign out';
 
   @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountQuestion => 'Delete your Karida account?';
+
+  @override
+  String get deleteAccountWhat =>
+      'You delete it on the website of Karida Cloud. This removes the account there for good, with your devices and their positions. Records of orders are kept. Messages and devices in this app stay on this phone.';
+
+  @override
+  String get deleteAccountHow =>
+      'If the website asks you to sign in first, open \"My Account\" and then \"Security\" afterwards. The button is at the bottom of the page.';
+
+  @override
+  String get deleteAccountOpen => 'Open website';
+
+  @override
   String get signOutQuestion => 'Sign out on this phone?';
 
   @override

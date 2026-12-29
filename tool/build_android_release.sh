@@ -18,13 +18,22 @@ esac
 if grep -q 'Password' android/key.properties; then
   fail "Take the password out of android/key.properties. It comes from 1Password."
 fi
-for tool in op flutter; do
+for tool in op flutter dart; do
   command -v "$tool" >/dev/null || fail "$tool is missing."
 done
 # macOS has a keytool that does nothing without Java, so it has to run.
 keytool -help >/dev/null 2>&1 || fail "keytool is missing. It comes with Java."
 changes="$(git status --porcelain)" || fail "Cannot ask git for changes."
 [ -z "$changes" ] || fail "There are changes that are not committed. Google Play should only get what is in git."
+
+# The server for accounts, see docs/releasing.md. Git ignores the file, and the key in it is public.
+# Not cloud.json: that one is often for a test server.
+cloud=cloud.release.json
+if [ -f "$cloud" ]; then
+  dart tool/check_cloud.dart "$cloud" || fail "Correct $cloud, or take it away for a build without accounts."
+else
+  echo "No $cloud: this build has no accounts." >&2
+fi
 
 version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
 built=build/app/outputs/bundle/release/app-release.aab
@@ -34,11 +43,9 @@ export KARIDA_MESH_UPLOAD_PASSWORD="$KARIDA_MESH_UPLOAD_PASSWORD_REF"
 unset KARIDA_MESH_UPLOAD_PASSWORD_REF
 # A Gradle daemon would keep the password in memory for hours.
 export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.daemon=false"
-# The server for accounts, see README. The key in it is public.
-if [ -f cloud.json ]; then
-  op run -- flutter build appbundle --release --dart-define-from-file=cloud.json
+if [ -f "$cloud" ]; then
+  op run -- flutter build appbundle --release --dart-define-from-file="$cloud"
 else
-  echo "No cloud.json: this build has no accounts." >&2
   op run -- flutter build appbundle --release
 fi
 

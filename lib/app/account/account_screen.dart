@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import 'account_controller.dart';
 import 'account_parts.dart';
+import 'delete_account.dart';
 import 'sign_in_view.dart';
 import 'terms_box.dart';
 
@@ -98,6 +99,7 @@ class _SignedIn extends StatelessWidget {
         onPressed: () => _signOut(context),
         child: Text(t.signOut),
       ),
+      DeleteAccount(account.deletePage),
     ]);
   }
 }

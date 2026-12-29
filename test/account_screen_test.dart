@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:karida_mesh/app/account/account_controller.dart';
@@ -154,6 +155,27 @@ void main() {
       expect(find.text(me), findsOneWidget);
       expect(find.text(l.staysSignedIn), findsOneWidget);
       expect(find.text(l.accountNoSync), findsOneWidget);
+      // Deleting happens on the website. Without a browser the address stays.
+      final opened = <Object?>[];
+      var browser = false;
+      const pages = MethodChannel('plugins.flutter.io/url_launcher');
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(pages, (
+        call,
+      ) async {
+        opened.add((call.arguments as Map)['url']);
+        return browser;
+      });
+      await tap(l.deleteAccount);
+      expect(find.text('site.test/app/account/security'), findsOneWidget);
+      expect(opened, isEmpty);
+      await tap(l.deleteAccountOpen);
+      expect(opened, ['https://site.test/app/account/security']);
+      expect(find.text(l.deleteAccountHow), findsOneWidget);
+      browser = true;
+      await tap(l.deleteAccountOpen);
+      expect(find.text(l.deleteAccountHow), findsNothing);
+      expect(account.state, AccountState.signedIn);
+
       await tap(l.signOut);
       expect(find.text(l.signOutNote), findsOneWidget);
       await tap(l.cancel);

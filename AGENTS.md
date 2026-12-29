@@ -8,7 +8,7 @@ Org-wide rules: [Karida agent policy](https://github.com/karida-org/.github/blob
 - New packages need a licence that fits GPL-3.0. Closed libraries do not, for example ML Kit, Play services and Firebase. Check with `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` in `android/`. New libraries of the Android part also go into `third_party/LICENCES.txt`.
 - Checks: `dart format` (see [CONTRIBUTING.md](CONTRIBUTING.md)), `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`. All must be clean.
 - Never let a key from the device reach the log or the disk. The only way out is the invitation the user opens. The log holds no message texts, no places, and no email address, code or login key of the account. Tests check this.
-- Never commit the settings of a server for accounts (`cloud.json`), and never a secret key.
+- Never commit the settings of a server for accounts (`cloud.json`, `cloud.release.json`), and never a secret key.
 - The app says only what the radio really knows. "Received" only after the person's own device confirmed it, never "read".
 - The app changes settings only on the simulated device. Do not remove that lock (`mayChange`) without Daniel's OK.
 - Tests with real radios: only with the devices Daniel names. Messages really go out to other people.
