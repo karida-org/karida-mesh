@@ -152,9 +152,16 @@ class MapCredit extends StatefulWidget {
 class _MapCreditState extends State<MapCredit> {
   Timer? _timer;
 
+  /// Nobody reads the names while the app is in the background.
+  late final _life = AppLifecycleListener(
+    onHide: () => _timer?.cancel(),
+    onShow: _wait,
+  );
+
   @override
   void initState() {
     super.initState();
+    _life;
     _wait();
   }
 
@@ -166,6 +173,7 @@ class _MapCreditState extends State<MapCredit> {
 
   @override
   void dispose() {
+    _life.dispose();
     _timer?.cancel();
     super.dispose();
   }

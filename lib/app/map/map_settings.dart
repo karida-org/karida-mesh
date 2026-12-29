@@ -15,8 +15,12 @@ class MapSettings extends ChangeNotifier {
       _names = m['names'] as bool? ?? _names;
       _threeD = m['threeD'] as bool? ?? _threeD;
       _own = m['own'] as bool? ?? _own;
-      for (final k in m['sources'] as List? ?? const []) {
-        if (MapKind.values.asNameMap()[k] case final kind?) _sources.add(kind);
+      if (m['sources'] case final List<Object?> sources) {
+        for (final k in sources) {
+          if (MapKind.values.asNameMap()[k] case final kind?) {
+            _sources.add(kind);
+          }
+        }
       }
       if (m['camera'] case [final num lat, final num lon, final num zoom]) {
         _camera = MapCamera(
