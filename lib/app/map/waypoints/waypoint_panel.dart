@@ -32,7 +32,7 @@ class WaypointPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     return MapPanel(
-      title: w.name,
+      title: w.title(t),
       lines: [
         if (w.kindWord(t) case final word?)
           Text(

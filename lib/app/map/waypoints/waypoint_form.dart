@@ -107,13 +107,12 @@ class _WaypointFormState extends State<WaypointForm> {
 
   void _save() {
     final t = L10n.of(context);
-    final name = _name.text.trim();
     final saved = widget.waypoints.save(
       Waypoint(
         id: widget.old?.id ?? 0,
         lat: _at.lat,
         lon: _at.lon,
-        name: name.isEmpty ? _kind.word(t) : name,
+        name: _name.text.trim(),
         kind: _kind,
         note: _note.text.trim(),
         made: widget.old?.made ?? DateTime.now(),
@@ -167,7 +166,7 @@ class _WaypointFormState extends State<WaypointForm> {
                             decoration: InputDecoration(
                               labelText: t.waypointName,
                               hintText: _kind.word(t),
-                              // It says what is stored without a name.
+                              // What it is called without a name.
                               floatingLabelBehavior:
                                   FloatingLabelBehavior.always,
                               counterText: '',
@@ -229,7 +228,7 @@ class _WaypointFormState extends State<WaypointForm> {
               empty: _failed,
               start: MapCamera(widget.at, _zoom),
               marks: const [],
-              pins: [Pin(0, _at, name: '', kind: _kind)],
+              pins: [Pin(0, _at, name: null, kind: _kind)],
               selected: null,
               area: null,
               shown: true,

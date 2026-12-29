@@ -209,8 +209,7 @@ void main() {
       await tap(t, find.text('Water'));
       await tap(t, find.text('Save'));
       final changed = c.store.waypoints.all().single;
-      // Without a name it is called like its icon.
-      expect((changed.id, changed.lat, changed.name), (w.id, 35.5, 'Water'));
+      expect((changed.id, changed.lat, changed.name), (w.id, 35.5, ''));
       expect(changed.made, w.made);
 
       await tap(t, find.text('Delete'));
@@ -413,6 +412,31 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Leave without saving?'), findsNothing);
       expect(find.text('New waypoint'), findsNothing);
+      await close(t);
+    });
+
+    testWidgets('without a name it is always called like its icon', (t) async {
+      await open(t);
+      await hold(t, const Spot(35.45, 139.16));
+      await tap(t, find.text('Use this place'));
+      await tap(t, find.text('Water'));
+      await tap(t, find.text('Save'));
+      expect(find.text('Water'), findsOneWidget);
+
+      await tap(t, find.text('Edit'));
+      await tap(t, find.text('Danger'));
+      await tap(t, find.text('Save'));
+      expect(find.text('Water'), findsNothing);
+      expect(find.text('Danger'), findsOneWidget);
+      expect(c.store.waypoints.all().single.name, '');
+
+      await tap(t, find.text('Delete'));
+      expect(find.textContaining('Danger'), findsWidgets);
+      await tap(t, find.text('Cancel'));
+      await tap(t, find.byTooltip('Close'));
+      await tap(t, find.text('Records'));
+      await tap(t, find.text('Waypoints'));
+      expect(find.text('Danger'), findsOneWidget);
       await close(t);
     });
 

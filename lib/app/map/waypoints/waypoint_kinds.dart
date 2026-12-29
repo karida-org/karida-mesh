@@ -16,6 +16,9 @@ extension WaypointKindView on WaypointKind {
     WaypointKind.animal => Icons.pets_rounded,
   };
 
+  /// The name of a waypoint of this kind, or the word of the icon.
+  String title(L10n t, String name) => name.isEmpty ? word(t) : name;
+
   String word(L10n t) => switch (this) {
     WaypointKind.place => t.kindPlace,
     WaypointKind.meeting => t.kindMeeting,
@@ -29,9 +32,11 @@ extension WaypointKindView on WaypointKind {
 }
 
 extension WaypointWords on Waypoint {
-  /// What the icon means, unless the name says the same.
+  String title(L10n t) => kind.title(t, name);
+
+  /// What the icon means, unless the title says the same.
   String? kindWord(L10n t) => switch (kind.word(t)) {
-    final word when word != name => word,
+    final word when word != title(t) => word,
     _ => null,
   };
 }

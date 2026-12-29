@@ -35,7 +35,9 @@ class Pin {
     : this(w.id, Spot(w.lat, w.lon), name: w.name, kind: w.kind);
   final int id;
   final Spot at;
-  final String name;
+
+  /// Empty: the word of the icon is shown. Null: nothing.
+  final String? name;
   final WaypointKind kind;
 }
 
