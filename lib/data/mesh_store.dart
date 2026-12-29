@@ -140,11 +140,26 @@ class MeshStore {
         : Delivery.values.byName(r['delivery'] as String),
   );
 
-  /// Replaces what [device] knows about the others.
+  /// Everybody with a conversation with [device].
+  Set<int> partners(int device) => {
+    for (final r in _db.select(
+      'SELECT DISTINCT talk FROM messages WHERE talk GLOB ?',
+      ['p:$device:*'],
+    ))
+      ?Talk.peerOf(r['talk'] as String),
+  };
+
+  /// Replaces what [device] knows about the others. Of people it forgot, only
+  /// the names stay, for their messages.
   void savePeers(int device, Iterable<Peer> peers) {
     _db.execute('BEGIN');
     try {
-      _db.execute('DELETE FROM peers WHERE device = ?', [device]);
+      _db.execute(
+        'DELETE FROM peers WHERE device = ?1 AND NOT EXISTS (SELECT 1 '
+        "FROM messages WHERE talk = 'p:' || ?1 || ':' || peers.num)",
+        [device],
+      );
+      _db.execute('UPDATE peers SET has_key = 0 WHERE device = ?', [device]);
       for (final p in peers) {
         savePeer(device, p);
       }

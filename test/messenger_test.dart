@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
 import 'package:karida_mesh/data/message.dart';
@@ -5,7 +7,9 @@ import 'package:karida_mesh/data/messenger.dart';
 import 'package:karida_mesh/log/app_log.dart';
 import 'package:karida_mesh/proto/meshtastic/mesh.pb.dart';
 import 'package:karida_mesh/radio/radio_session.dart';
+import 'package:karida_mesh/radio/radio_snapshot.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 void main() {
   late SimulatedLink link;
@@ -129,5 +133,41 @@ void main() {
     await m.sendToTeam('my own words');
     await until(() => s.packets >= 1);
     expect(log.entries.map((e) => e.toLine()).join(), isNot(contains('words')));
+  });
+
+  test('upgrade: old messages are seen, forgotten people keep a name', () {
+    final folder = Directory.systemTemp.createTempSync();
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final path = '${folder.path}/mesh.db';
+    Message text(int id) => Message(
+      id: 0,
+      packetId: id,
+      talk: 'p:1:2',
+      from: 2,
+      text: 'x',
+      time: DateTime(2026),
+    );
+    MeshStore(path)
+      ..addMessage(text(1))
+      ..savePeers(1, const [Peer(2, name: 'Hana', hasKey: true), Peer(3)])
+      ..close();
+    // As the first version left it.
+    sqlite3.open(path)
+      ..execute('DROP TABLE seen')
+      ..userVersion = 1
+      ..close();
+
+    var db = MeshStore(path);
+    expect(db.unseenCounts(), isEmpty);
+    db
+      ..addMessage(text(2))
+      ..savePeers(1, const [])
+      ..close();
+    db = MeshStore(path);
+    expect(db.unseenCounts(), {'p:1:2': 1});
+    expect(db.peers(1).keys, [2]);
+    expect((db.peers(1)[2]!.name, db.peers(1)[2]!.hasKey), ('Hana', false));
+    expect(db.partners(1), {2});
+    db.close();
   });
 }

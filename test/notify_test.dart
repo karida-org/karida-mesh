@@ -17,6 +17,10 @@ class FakeNotifier extends NoNotifier {
   late void Function(String talk) tap;
   bool broken = false;
   String? launchedBy;
+  int asked = 0;
+
+  @override
+  Future<void> askPermission() async => asked++;
 
   @override
   Future<void> start(void Function(String talk) onTap) async => tap = onTap;
@@ -165,6 +169,133 @@ void main() {
     c.dispose();
   });
 
+  Future<void> show(WidgetTester t) async {
+    await t.pumpWidget(KaridaMesh(c, locale: const Locale('en')));
+    await t.pump();
+  }
+
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 10; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(t.takeException(), isNull);
+  }
+
+  Future<void> close(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox());
+    c.dispose();
+  }
+
+  testWidgets('a tap on the team leaves the list of people', (t) async {
+    await t.runAsync(() async {
+      await ready();
+      screen(AppLifecycleState.resumed);
+      await show(t);
+      await t.tap(find.text('One person'));
+      await settle(t);
+      screen(AppLifecycleState.paused);
+      link.receiveText(text: 'to all', id: 11);
+      await until(() => n.shown.isNotEmpty);
+      n.tap(c.teamTalk!);
+      screen(AppLifecycleState.resumed);
+      await settle(t);
+      expect(find.text('to all'), findsOneWidget);
+      expect(c.unseenTotal, 0);
+      await close(t);
+    });
+  });
+
+  for (final running in [true, false]) {
+    testWidgets('a tap on a person keeps the team unread, '
+        'app was running: $running', (t) async {
+      await t.runAsync(() async {
+        await ready();
+        screen(AppLifecycleState.paused);
+        if (running) await show(t);
+        link.receiveText(text: 'to all', id: 11);
+        link.receiveText(text: 'to me', id: 12, to: SimulatedLink.own);
+        await until(() => n.shown.length == 2);
+        if (running) {
+          // The system tells about the tap a little later than "resumed".
+          binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            const MethodChannel('mesh/phone'),
+            (m) async {
+              if (m.method != 'isNewScreen') return null;
+              await Future<void>.delayed(const Duration(milliseconds: 20));
+              return true;
+            },
+          );
+          addTearDown(
+            () => binding.defaultBinaryMessenger.setMockMethodCallHandler(
+              const MethodChannel('mesh/phone'),
+              null,
+            ),
+          );
+          n.launchedBy = hana;
+          screen(AppLifecycleState.resumed);
+          await t.pump();
+          await t.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 40));
+        } else {
+          screen(AppLifecycleState.resumed);
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          n.tap(hana);
+          await show(t);
+        }
+        await settle(t);
+        expect(find.text('to me'), findsOneWidget);
+        expect((c.unseen(hana), c.unseen(c.teamTalk)), (0, 1));
+        expect(n.removed, isNot(contains(c.teamTalk)));
+        await close(t);
+      });
+    });
+  }
+
+  testWidgets('a tap for another own device leads to the devices', (t) async {
+    await t.runAsync(() async {
+      await ready();
+      screen(AppLifecycleState.resumed);
+      await show(t);
+      n.tap(Talk.person(0x1111, SimulatedLink.hana));
+      await settle(t);
+      expect(find.text('My devices'), findsOneWidget);
+      await close(t);
+    });
+  });
+
+  test('messages of a forgotten person stay reachable', () async {
+    await ready();
+    screen(AppLifecycleState.paused);
+    c.store.addMessage(
+      Message(
+        id: 0,
+        packetId: 77,
+        talk: Talk.person(SimulatedLink.own, 0x5555),
+        from: 0x5555,
+        text: 'old',
+        time: DateTime(2026),
+      ),
+    );
+    c.notifyListeners();
+    expect(c.unseenTotal, 1);
+    expect(c.others.map((p) => p.num), contains(0x5555));
+    expect(c.peers[0x5555]!.hasKey, isFalse);
+    expect(c.peers[SimulatedLink.hana]!.hasKey, isTrue);
+    c.dispose();
+  });
+
+  test('the permission question also comes when the app is opened', () async {
+    await c.begin();
+    screen(AppLifecycleState.paused);
+    await c.connect(device);
+    await until(() => c.isReady);
+    expect(n.asked, 0);
+    screen(AppLifecycleState.resumed);
+    expect(n.asked, 1);
+    c.dispose();
+  });
+
   testWidgets('a tap opens the person, and the number disappears', (t) async {
     await t.runAsync(() async {
       await ready();
@@ -178,9 +309,7 @@ void main() {
 
       screen(AppLifecycleState.resumed);
       n.tap(hana);
-      for (var i = 0; i < 10; i++) {
-        await t.pump(const Duration(milliseconds: 100));
-      }
+      await settle(t);
       expect(find.text('to me'), findsOneWidget);
       expect(c.unseenTotal, 0);
       expect(n.removed, contains(hana));

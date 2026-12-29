@@ -7,24 +7,27 @@ import 'chat_view.dart';
 import 'person_list.dart';
 import 'widgets.dart';
 
-class MessagesPage extends StatefulWidget {
-  const MessagesPage(this.c, {required this.visible, super.key});
+class MessagesPage extends StatelessWidget {
+  const MessagesPage(
+    this.c, {
+    required this.visible,
+    required this.team,
+    required this.onTeam,
+    super.key,
+  });
   final AppController c;
   final bool visible;
 
-  @override
-  State<MessagesPage> createState() => _MessagesPageState();
-}
-
-class _MessagesPageState extends State<MessagesPage> {
-  bool _team = true;
+  /// The whole team, or one person.
+  final bool team;
+  final ValueChanged<bool> onTeam;
 
   @override
   Widget build(BuildContext context) => LowRoom(builder: _page);
 
   Widget _page(BuildContext context, bool low, bool tight) {
     final t = L10n.of(context);
-    final d = widget.c.current;
+    final d = c.current;
     final public = d?.channelId != null && d!.channelName.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -38,24 +41,21 @@ class _MessagesPageState extends State<MessagesPage> {
               segments: [
                 ButtonSegment(
                   value: true,
-                  label: _label(
-                    t.teamEverybody,
-                    widget.c.unseen(widget.c.teamTalk),
-                  ),
+                  label: _label(t.teamEverybody, c.unseen(c.teamTalk)),
                 ),
                 ButtonSegment(
                   value: false,
                   label: _label(
                     t.toOnePerson,
-                    widget.c.unseenTotal - widget.c.unseen(widget.c.teamTalk),
+                    c.unseenTotal - c.unseen(c.teamTalk),
                   ),
                 ),
               ],
-              selected: {_team},
-              onSelectionChanged: (s) => setState(() => _team = s.first),
+              selected: {team},
+              onSelectionChanged: (s) => onTeam(s.first),
             ),
           ),
-        if (_team && public && !low)
+        if (team && public && !low)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
             child: Text(
@@ -65,9 +65,9 @@ class _MessagesPageState extends State<MessagesPage> {
           ),
         Expanded(
           key: const ValueKey('talk'),
-          child: _team
-              ? ChatView(widget.c, low: tight, visible: widget.visible)
-              : PersonList(widget.c),
+          child: team
+              ? ChatView(c, low: tight, visible: visible)
+              : PersonList(c),
         ),
       ],
     );

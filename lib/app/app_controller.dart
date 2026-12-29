@@ -49,10 +49,17 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   RadioState? _lastState;
   bool _disposed = false;
 
-  /// The app is on the screen, so nobody needs a notification.
+  /// The app is on the screen, so nobody needs a notification. Not while the
+  /// system or another app covers it: a notification too many is better than
+  /// a message nobody sees.
   bool _inFront =
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
   bool get inFront => _inFront;
+
+  /// Until it is known whether a tap opened the app, what is on the screen
+  /// may be the wrong conversation.
+  bool _checkingTap = true;
+  bool get isRead => _inFront && !_checkingTap && openTalk.value == null;
 
   /// A conversation to open, after a tap on its notification.
   final openTalk = ValueNotifier<String?>(null);
@@ -67,6 +74,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
+    _load();
     try {
       await notifier.start((talk) => openTalk.value = talk);
       _notifierReady = true;
@@ -75,8 +83,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       // Messages are more important than notifications.
       log.add('notifications_failed', {'reason': '${e.runtimeType}'});
     }
+    _checkingTap = false;
     log.add('app_start', {...await Phone.info()}..remove('battery'));
-    _load();
     if (_wanted && current != null) await connect(current!);
     notifyListeners();
   }
@@ -168,6 +176,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void notifyListeners() {
     _unseen = null;
+    _peers = null;
     super.notifyListeners();
   }
 
@@ -210,10 +219,15 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   bool _notifierReady = false;
 
   /// The app may have run without a screen until the tap.
-  Future<void> _checkTap() => _quietly(() async {
+  Future<void> _checkTap() async {
     if (!_notifierReady) return; // [begin] looks again.
-    if (await Phone.isNewScreen()) await notifier.checkLaunch();
-  });
+    _checkingTap = true;
+    await _quietly(() async {
+      if (await Phone.isNewScreen()) await notifier.checkLaunch();
+    });
+    _checkingTap = false;
+    if (!_disposed) notifyListeners();
+  }
 
   Future<void> _quietly(Future<void> Function() work) async {
     try {
@@ -227,9 +241,20 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   // What the screens show, also without a connection.
 
-  Map<int, Peer> get peers => current?.num == null
-      ? const {}
-      : (isReady ? data!.nodes : store.peers(current!.num!));
+  Map<int, Peer>? _peers;
+  Map<int, Peer> get peers => _peers ??= _findPeers();
+
+  Map<int, Peer> _findPeers() {
+    final own = current?.num;
+    if (own == null) return const {};
+    return {
+      // The device forgets people. Their messages must stay reachable, but
+      // without a key nobody can write to them.
+      for (final num in store.partners(own)) num: Peer(num),
+      ...store.peers(own),
+      if (isReady) ...data!.nodes,
+    };
+  }
 
   /// Everybody except the own device, last heard first.
   List<Peer> get others =>
@@ -263,8 +288,10 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _inFront = state == AppLifecycleState.resumed;
     if (_inFront) {
       unawaited(session?.check());
+      // After this, what is on the screen counts as seen.
       unawaited(_checkTap());
-      notifyListeners(); // What is on the screen counts as seen now.
+      if (isReady) unawaited(_quietly(notifier.askPermission));
+      notifyListeners();
     }
   }
 

@@ -56,15 +56,19 @@ class _ChatViewState extends State<ChatView> {
     await c.send(text, to: widget.person == null ? null : _peer);
   }
 
+  bool get _isRead =>
+      widget.visible && c.isRead && (ModalRoute.of(context)?.isCurrent ?? true);
+
   @override
   Widget build(BuildContext context) {
     final person = widget.person;
     final list = person == null ? c.teamMessages : c.personMessages(person);
     final t = L10n.of(context);
     final talk = person == null ? c.teamTalk : c.personTalk(person);
-    if (widget.visible && c.inFront && talk != null && c.unseen(talk) > 0) {
+    if (talk != null && _isRead && c.unseen(talk) > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) c.markSeen(talk);
+        // A tap on a notification may have opened something else by now.
+        if (mounted && _isRead) c.markSeen(talk);
       });
     }
     return Column(

@@ -21,6 +21,9 @@ class _HomeScreenState extends State<HomeScreen> {
   // Without a device there is nothing else to do than to add one.
   late int _page = widget.c.current == null ? 2 : 0;
 
+  /// Messages: the whole team, or one person.
+  bool _team = true;
+
   @override
   void initState() {
     super.initState();
@@ -41,12 +44,15 @@ class _HomeScreenState extends State<HomeScreen> {
     if (talk == null || !mounted) return;
     c.openTalk.value = null;
     Navigator.of(context).popUntil((r) => r.isFirst);
-    setState(() => _page = 0);
     final peer = Talk.peerOf(talk);
-    // Private messages of another own device are not on the screen.
-    if (peer != null && talk == c.personTalk(peer)) {
-      openPerson(context, c, peer);
-    }
+    final person = peer != null && talk == c.personTalk(peer);
+    // A message to another own device: the user has to choose that one first.
+    final here = person || talk == c.teamTalk;
+    setState(() {
+      _page = here ? 0 : 2;
+      if (here) _team = !person;
+    });
+    if (person) openPerson(context, c, peer);
   }
 
   @override
@@ -66,7 +72,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: IndexedStack(
                   index: _page,
                   children: [
-                    MessagesPage(c, visible: _page == 0 && front),
+                    MessagesPage(
+                      c,
+                      visible: _page == 0 && front,
+                      team: _team,
+                      onTeam: (v) => setState(() => _team = v),
+                    ),
                     TeamPage(c),
                     DevicesPage(c),
                   ],
