@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/qr_scanner.dart';
@@ -12,6 +14,7 @@ void main() {
   late bool allowed;
   late List<Object?> asked;
   late List<int> views;
+  late int cameras;
   late List<String> found;
 
   MethodChannel view(int id) =>
@@ -20,6 +23,7 @@ void main() {
   setUp(() {
     asked = [];
     views = [];
+    cameras = 0;
     found = [];
     messenger.setMockMethodCallHandler(const MethodChannel('mesh/phone'), (
       call,
@@ -30,9 +34,11 @@ void main() {
     messenger.setMockMethodCallHandler(SystemChannels.platform_views, (
       call,
     ) async {
+      if (call.method == 'dispose') cameras--;
       if (call.method != 'create') return null;
       final id = (call.arguments as Map)['id'] as int;
       views.add(id);
+      expect(++cameras, 1, reason: 'two camera views at once');
       messenger.setMockMethodCallHandler(view(id), (_) async => null);
       return id;
     });
@@ -60,13 +66,18 @@ void main() {
         (_) {},
       );
 
-  void leaveAndReturn(WidgetTester t) {
+  /// Android goes from "detached" to "resumed" when it made a new screen.
+  void leaveAndReturn(WidgetTester t, {bool newScreen = false}) {
     for (final s in [
       AppLifecycleState.inactive,
       AppLifecycleState.hidden,
       AppLifecycleState.paused,
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
+      if (newScreen)
+        AppLifecycleState.detached
+      else ...[
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+      ],
       AppLifecycleState.resumed,
     ]) {
       t.binding.handleAppLifecycleStateChanged(s);
@@ -100,18 +111,46 @@ void main() {
     expect(find.byType(QRView), findsOneWidget);
   });
 
-  testWidgets('a new camera view after coming back', (t) async {
+  for (final newScreen in [false, true]) {
+    testWidgets('a new camera view after coming back, new screen: $newScreen', (
+      t,
+    ) async {
+      allowed = true;
+      await open(t);
+      leaveAndReturn(t, newScreen: newScreen);
+      await t.pumpAndSettle();
+      expect(views, hasLength(2));
+      await report(views.last, 'onRecognizeQR', {
+        'code': 'again',
+        'type': 'QR_CODE',
+      });
+      await t.pump();
+      expect(found, ['again']);
+    });
+  }
+
+  testWidgets('a question of the phone does not restart the camera', (t) async {
     allowed = true;
     await open(t);
-    leaveAndReturn(t);
+    t.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pumpAndSettle();
-    expect(views, hasLength(2));
-    await report(views.last, 'onRecognizeQR', {
-      'code': 'again',
-      'type': 'QR_CODE',
-    });
-    await t.pump();
-    expect(found, ['again']);
+    expect(views, hasLength(1));
+  });
+
+  testWidgets('leaving before the answer', (t) async {
+    final answer = Completer<bool>();
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('mesh/phone'),
+      (_) => answer.future,
+    );
+    await open(t);
+    expect(find.byType(QRView), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    answer.complete(true);
+    await t.pumpAndSettle();
+    expect(views, isEmpty);
   });
 
   testWidgets('no camera', (t) async {

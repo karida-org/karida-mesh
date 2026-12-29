@@ -9,7 +9,11 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         MeshApp.screen = WeakReference(this)
         // A screen the system restored still has the old tap.
-        if (savedInstanceState == null) MeshApp.isNewScreen = true
+        if (savedInstanceState == null) {
+            MeshApp.isNewScreen = true
+            // The answer to a question of the closed screen never comes.
+            CameraQuestion.answered(this)
+        }
         super.onCreate(savedInstanceState)
     }
 

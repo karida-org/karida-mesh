@@ -607,7 +607,7 @@ class L10nJa extends L10n {
 
   @override
   String get aboutLicence =>
-      'Karida Meshは、GNU General Public License バージョン3（GPL-3.0）で公開している自由ソフトウェアです。誰でも自由に使い、中身を調べ、改良し、配布できます。';
+      'Karida Meshは、GNU General Public License バージョン3（GPL-3.0）で公開している自由ソフトウェアです。誰でも自由に使い、中身を調べ、改変し、配布できます。';
 
   @override
   String get sourceCode => 'ソースコード';

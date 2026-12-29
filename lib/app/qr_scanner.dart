@@ -20,22 +20,16 @@ class QrScanner extends StatefulWidget {
 class _QrScannerState extends State<QrScanner> {
   late final AppLifecycleListener _life;
 
-  /// Null until the user has answered.
+  /// Null until the phone or the user has answered.
   bool? _allowed;
 
-  /// Android may have closed the screen in the meantime, and the old camera
-  /// view belongs to that one. So every return gets a new view.
-  int _round = 0;
+  /// Nobody could see the app since the last look at the camera.
+  bool _away = false;
 
   @override
   void initState() {
     super.initState();
-    _life = AppLifecycleListener(
-      onShow: () {
-        _round++;
-        unawaited(_check(ask: false));
-      },
-    );
+    _life = AppLifecycleListener(onStateChange: _onLife);
     unawaited(_check(ask: true));
   }
 
@@ -43,6 +37,29 @@ class _QrScannerState extends State<QrScanner> {
   void dispose() {
     _life.dispose();
     super.dispose();
+  }
+
+  void _onLife(AppLifecycleState s) {
+    switch (s) {
+      case AppLifecycleState.inactive: // For example a question of the phone.
+        break;
+      // With a new screen, "resumed" can come right after "detached".
+      case AppLifecycleState.resumed:
+        if (!_away) return;
+        _away = false;
+        unawaited(_comeBack());
+      default:
+        _away = true;
+    }
+  }
+
+  /// Android may have closed the screen in the meantime, and the old camera
+  /// view belongs to that one. So every return gets a new view, but only after
+  /// the old one is gone: two at once take the camera away from each other.
+  Future<void> _comeBack() async {
+    setState(() => _allowed = null);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) await _check(ask: false);
   }
 
   Future<void> _check({required bool ask}) async {
@@ -57,7 +74,7 @@ class _QrScannerState extends State<QrScanner> {
       null => ColoredBox(color: MeshColors.of(context).skyTint),
       false => _refused(t),
       true => QRView(
-        key: ValueKey(_round),
+        key: const ValueKey('camera'),
         formatsAllowed: const [BarcodeFormat.qrcode],
         cameraErrorMessage: t.noCamera,
         cameraRetryLabel: t.tryAgain,

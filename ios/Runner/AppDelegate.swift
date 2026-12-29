@@ -32,7 +32,7 @@ import UserNotifications
             "charging": device.batteryState == .charging || device.batteryState == .full,
             "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,
             "model": Self.model(),
-            "version": Self.version(),
+            "version": Self.appVersion(),
             "system": "\(device.systemName) \(device.systemVersion)",
             "startedByBluetooth": byBluetooth,
           ] as [String: Any?])
@@ -69,7 +69,7 @@ import UserNotifications
     }
   }
 
-  private static func version() -> String {
+  private static func appVersion() -> String {
     let info = Bundle.main.infoDictionary
     return "\(info?["CFBundleShortVersionString"] ?? "?") (\(info?["CFBundleVersion"] ?? "?"))"
   }

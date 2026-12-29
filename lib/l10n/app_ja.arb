@@ -170,7 +170,7 @@
   "sendMessage": "メッセージを送る",
   "aboutApp": "このアプリについて",
   "version": "バージョン {version}",
-  "aboutLicence": "Karida Meshは、GNU General Public License バージョン3（GPL-3.0）で公開している自由ソフトウェアです。誰でも自由に使い、中身を調べ、改良し、配布できます。",
+  "aboutLicence": "Karida Meshは、GNU General Public License バージョン3（GPL-3.0）で公開している自由ソフトウェアです。誰でも自由に使い、中身を調べ、改変し、配布できます。",
   "sourceCode": "ソースコード",
   "allLicences": "ライセンス一覧",
   "allLicencesNote": "このアプリと、使用しているソフトウェアのライセンス",
