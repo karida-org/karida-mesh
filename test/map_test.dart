@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
@@ -8,10 +9,13 @@ import 'package:karida_mesh/app/map/geo.dart';
 import 'package:karida_mesh/app/map/map_input.dart';
 import 'package:karida_mesh/app/map/map_kind.dart';
 import 'package:karida_mesh/app/map/map_settings.dart';
+import 'package:karida_mesh/app/map/map_text.dart';
 import 'package:karida_mesh/app/map/mark_view.dart';
+import 'package:karida_mesh/app/map/own_place.dart';
 import 'package:karida_mesh/app/map/people_layer.dart';
 import 'package:karida_mesh/app/my_device.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
+import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/proto/meshtastic/mesh.pb.dart';
 import 'package:karida_mesh/radio/place.dart';
@@ -175,11 +179,90 @@ void main() {
   });
 
   testWidgets('a mark is in the middle of its letter', (t) async {
-    const m = Mark(1, Spot(0, 0), letter: 'H', text: 'Hana', old: true);
+    const m = Mark(
+      1,
+      Spot(0, 0),
+      letter: 'H',
+      name: 'Hana with a very long name, much too long',
+      age: '25 min ago',
+      old: true,
+    );
     await t.pumpWidget(const MaterialApp(home: Center(child: MarkView(m))));
     final top = t.getTopLeft(find.byType(MarkView)).dy;
     expect(t.getCenter(find.text('H')).dy - top, closeTo(MarkView.middle, 1));
+    // A long name is cut, the age is not.
+    final age = t.renderObject<RenderParagraph>(find.text('25 min ago'));
+    expect(age.size.width, age.getMaxIntrinsicWidth(double.infinity));
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('inside a rough circle nobody is called close', (t) async {
+    final l = lookupL10n(const Locale('en'));
+    final rough = Place(35, 139, precision: 10);
+    expect(awayText(l, const Spot(35.1, 139), rough), l.insideToo);
+    expect(awayText(l, const Spot(35, 139), Place(35, 139)), l.nearYou);
+  });
+
+  group('OwnPlace', () {
+    const channel = EventChannel('mesh/place');
+    late MockStreamHandlerEventSink phone;
+    late int listening;
+    void state(AppLifecycleState s) =>
+        TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(s);
+    testWidgets('only while somebody looks, and never an old place', (t) async {
+      listening = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockStreamHandler(
+            channel,
+            MockStreamHandler.inline(
+              onListen: (_, sink) {
+                listening++;
+                phone = sink;
+              },
+              onCancel: (_) => listening--,
+            ),
+          );
+
+      // An event takes a few turns to arrive.
+      Future<void> settle() async {
+        for (var i = 0; i < 5; i++) {
+          await t.pump();
+        }
+      }
+
+      final own = OwnPlace();
+      await settle();
+      expect(listening, 0);
+      own.wanted = true;
+      await settle();
+      expect(listening, 1);
+      phone.success([35.1, 139.2, 12.5]);
+      await settle();
+      expect((own.value!.position.lat, own.value!.accuracy), (35.1, 12.5));
+
+      // Switched off, and on again.
+      phone.success(null);
+      await settle();
+      expect(own.value, isNull);
+      expect(listening, 1);
+      phone.success([35.1, 139.2, 12.5]);
+      await settle();
+      expect(own.value, isNotNull);
+
+      state(AppLifecycleState.inactive);
+      state(AppLifecycleState.hidden);
+      await settle();
+      expect((listening, own.value), (0, null));
+      state(AppLifecycleState.inactive);
+      state(AppLifecycleState.resumed);
+      await settle();
+      expect(listening, 1);
+
+      own.wanted = false;
+      await settle();
+      expect((listening, own.value), (0, null));
+      own.dispose();
+    });
   });
 
   group('map page', () {
@@ -197,9 +280,14 @@ void main() {
           });
     });
 
-    Future<void> open(WidgetTester t, String lang, {double scale = 1}) async {
+    Future<void> open(
+      WidgetTester t,
+      String lang, {
+      double scale = 1,
+      Size size = const Size(360, 720),
+    }) async {
       t.view
-        ..physicalSize = const Size(360, 720)
+        ..physicalSize = size
         ..devicePixelRatio = 1;
       t.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(t.view.reset);
@@ -306,6 +394,15 @@ void main() {
         await t.tap(find.byTooltip('Close'));
         await t.pump();
 
+        // Not known any more: no distance from an old place.
+        SimpleMap.last.onOwn(null);
+        await t.pump();
+        await t.tap(find.text('Hana 2 min ago'));
+        await t.pump();
+        expect(find.textContaining('About 2.3 km'), findsNothing);
+        await t.tap(find.byTooltip('Close'));
+        await t.pump();
+
         // Nobody looks at the map: the place is not needed.
         await t.tap(find.text('Devices').last);
         await t.pump();
@@ -314,6 +411,28 @@ void main() {
         await close(t);
       });
     });
+
+    for (final size in const [Size(800, 360), Size(667, 375)]) {
+      testWidgets('every button can be pressed on its side, $size', (t) async {
+        await t.runAsync(() async {
+          await open(t, 'en', size: size);
+          await t.tap(find.byTooltip('Show in 3D'));
+          await t.pump();
+          final at = SimpleMap.last.start.at;
+          SimpleMap.last.onMoved(MapCamera(at, 13, bearing: 40, pitch: 60));
+          await t.pump();
+          for (final b in [
+            'Turn north up',
+            'Show flat',
+            'Map type',
+            'Show where I am',
+          ]) {
+            expect(find.byTooltip(b).hitTestable(), findsOneWidget, reason: b);
+          }
+          await close(t);
+        });
+      });
+    }
 
     testWidgets('no place in the log', (t) async {
       await t.runAsync(() async {

@@ -39,13 +39,18 @@ class _PhoneMapState extends State<PhoneMap> {
   /// Names, trails and contour lines, if this style has a photo.
   List<StyleLayer> _overPhoto = const [];
 
-  late final _own = OwnPlace(
-    plain: _in.plainOwn,
-    onNo: () {
-      if (mounted) _in.onPlainOwn();
-    },
-  );
-  late final StreamSubscription<UserLocation> _ownPlaces;
+  final _own = OwnPlace();
+
+  /// What the dot listens to. It begins with the last place.
+  late final Stream<UserLocation> _ownPlaces = Stream.multi((to) {
+    void tell() {
+      if (_own.value case final at?) to.add(at);
+    }
+
+    tell();
+    _own.addListener(tell);
+    to.onCancel = () => _own.removeListener(tell);
+  });
 
   MapInput get _in => widget.input;
 
@@ -53,10 +58,9 @@ class _PhoneMapState extends State<PhoneMap> {
   void initState() {
     super.initState();
     _connect(_in.mover);
-    _ownPlaces = _own.places.listen((l) {
-      if (mounted) _in.onOwn(Spot(l.position.lat, l.position.lon));
-    });
-    _own.wanted = _in.showOwn;
+    _own
+      ..addListener(_tellOwn)
+      ..wanted = _in.showOwn;
     _startWaiting();
   }
 
@@ -85,13 +89,21 @@ class _PhoneMapState extends State<PhoneMap> {
   void dispose() {
     _tooLong?.cancel();
     _offline?.cancel();
-    unawaited(_ownPlaces.cancel());
-    _own.dispose();
+    _own
+      ..removeListener(_tellOwn)
+      ..dispose();
     _in.mover
       ..onGo = null
       ..onNorth = null;
     super.dispose();
   }
+
+  /// Also called while the page is being built, so it answers a moment later.
+  void _tellOwn() => scheduleMicrotask(() {
+    if (!mounted) return;
+    final at = _own.value?.position;
+    _in.onOwn(at == null ? null : Spot(at.lat, at.lon));
+  });
 
   void _connect(MapMover mover) => mover
     ..onGo = ((c) => _move(
@@ -109,7 +121,7 @@ class _PhoneMapState extends State<PhoneMap> {
     _tooLong?.cancel();
     _tooLong = Timer(_patience, () {
       // A hidden map does not load anything.
-      if (!_in.shown) return _startWaiting();
+      if (!_in.shown || !OwnPlace.appIsOpen) return _startWaiting();
       _failed();
     });
   }
@@ -118,9 +130,11 @@ class _PhoneMapState extends State<PhoneMap> {
     _offline?.cancel();
     if (!_in.empty) return;
     var was = MapLibreNetwork.deviceOnline ?? true;
-    _offline = Timer.periodic(const Duration(seconds: 3), (_) {
+    _offline = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (!_in.shown || !OwnPlace.appIsOpen) return;
       final online = MapLibreNetwork.deviceOnline ?? true;
-      if (online && !was) _in.onAgain();
+      // With a weak connection it is worth a try from time to time.
+      if (online && (!was || timer.tick >= 40)) return _in.onAgain();
       was = online;
     });
   }
@@ -234,11 +248,16 @@ class _PhoneMapState extends State<PhoneMap> {
       ],
     ],
     children: [
-      if (_in.showOwn)
-        UserLocationLayer(
-          locations: _own.places,
-          style: const UserLocationStyle(color: KaridaLightColors.action),
-        ),
+      // Without a known place there is no dot, not even an old one.
+      ValueListenableBuilder(
+        valueListenable: _own,
+        builder: (_, at, _) => at == null
+            ? const SizedBox.shrink()
+            : UserLocationLayer(
+                locations: _ownPlaces,
+                style: const UserLocationStyle(color: KaridaLightColors.action),
+              ),
+      ),
       PeopleLayer(_in.marks, selected: _in.selected, onMark: _in.onMark),
     ],
   );

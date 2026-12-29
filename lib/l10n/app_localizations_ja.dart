@@ -575,7 +575,10 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get nearYou => 'すぐ近くにいます';
+  String get nearYou => 'ここからすぐ近くの位置です';
+
+  @override
+  String get insideToo => 'あなたもこの円の中にいます';
 
   @override
   String roughPlace(String name) {

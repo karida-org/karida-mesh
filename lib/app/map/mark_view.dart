@@ -51,16 +51,28 @@ class MarkView extends StatelessWidget {
             color: _paper,
             shape: StadiumBorder(),
           ),
-          child: Text(
-            mark.text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textScaler: MediaQuery.textScalerOf(context)
-                .clamp(maxScaleFactor: 1.6),
-            style: TextStyle(
-              fontSize: 14,
-              color: mark.old ? KaridaLightColors.muted : KaridaLightColors.ink,
-              fontWeight: FontWeight.w500,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.6,
+            child: DefaultTextStyle.merge(
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 14,
+                color: mark.old
+                    ? KaridaLightColors.muted
+                    : KaridaLightColors.ink,
+                fontWeight: FontWeight.w500,
+              ),
+              // A long name is cut, but never the age.
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  Flexible(
+                    child: Text(mark.name, overflow: TextOverflow.ellipsis),
+                  ),
+                  if (mark.age case final age?) Text(age),
+                ],
+              ),
             ),
           ),
         ),

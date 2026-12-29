@@ -56,10 +56,20 @@ class _MapPageState extends State<MapPage> {
   bool _allowed = false;
   Timer? _searching;
 
+  /// The map goes to the own place as soon as that is known.
+  bool _toOwn = false;
+  late final AppLifecycleListener _life;
+
   @override
   void initState() {
     super.initState();
     _settings.addListener(_redraw);
+    // The user may have changed something in the settings of the phone.
+    _life = AppLifecycleListener(
+      onShow: () {
+        if (widget.visible) unawaited(_checkOwn());
+      },
+    );
     // The ages on the map.
     _clock = Timer.periodic(const Duration(seconds: 20), (_) {
       if (widget.visible) _redraw();
@@ -79,6 +89,7 @@ class _MapPageState extends State<MapPage> {
   @override
   void dispose() {
     _clock.cancel();
+    _life.dispose();
     _searching?.cancel();
     _settings.dispose();
     super.dispose();
@@ -106,9 +117,10 @@ class _MapPageState extends State<MapPage> {
     p.num,
     _spot(p),
     letter: p.name.characters.firstOrNull?.toUpperCase() ?? '?',
-    text: switch (p.place!.time) {
-      null => p.label,
-      final time => '${p.label} ${shortAge(t, time)}',
+    name: p.label,
+    age: switch (p.place!.time) {
+      null => null,
+      final time => shortAge(t, time),
     },
     old: _isOld(p),
   );
@@ -124,7 +136,8 @@ class _MapPageState extends State<MapPage> {
   /// The user has asked for it before: show it, but never ask again here.
   Future<void> _checkOwn() async {
     if (!_settings.own) return;
-    final allowed = await Phone.location(ask: false) == 'granted';
+    // Off for the whole phone: the place comes when it is on again.
+    final allowed = await Phone.location(ask: false) != 'denied';
     if (mounted) setState(() => _allowed = allowed);
   }
 
@@ -138,6 +151,7 @@ class _MapPageState extends State<MapPage> {
     _settings.own = true;
     setState(() => _allowed = true);
     if (_own case final own?) return _goOwn(own);
+    _toOwn = true;
     _searching?.cancel();
     setState(
       () => _searching = Timer(_patience, () {
@@ -151,16 +165,17 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
-  void _onOwn(Spot at) {
+  void _onOwn(Spot? at) {
     setState(() => _own = at);
-    if (_searching == null) return;
-    _searching!.cancel();
+    if (at == null || !_toOwn) return;
+    _searching?.cancel();
     _searching = null;
     _goOwn(at);
   }
 
   void _goOwn(Spot at) {
     _placed = true;
+    _toOwn = false;
     setState(() => _selected = null);
     _mover.go(MapCamera(at, max(14, _camera.zoom)));
   }
@@ -168,6 +183,7 @@ class _MapPageState extends State<MapPage> {
   // One person.
 
   void _select(Peer p) {
+    _toOwn = false;
     setState(() => _selected = p.num);
     // The panel covers a part of the map. Its height is known only later.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -213,6 +229,8 @@ class _MapPageState extends State<MapPage> {
         (now.at.lon - _start!.at.lon).abs() > 0.2;
     final turned = now.bearing != _camera.bearing;
     _camera = now;
+    // After a long search, do not take the user away from what they look at.
+    if (_searching == null) _toOwn = false;
     if (turned) setState(() {});
     if (moved) _placed = true;
     // The first view of all of Japan is not worth keeping.
@@ -230,7 +248,9 @@ class _MapPageState extends State<MapPage> {
         _start =
             _settings.camera ??
             (people.isEmpty ? MapCamera.japan : _everybody(people));
-        _camera = _start!;
+        _camera = _settings.threeD
+            ? MapCamera(_start!.at, _start!.zoom, pitch: MapCamera.tilt)
+            : _start!;
         _placed = _settings.camera != null || people.isNotEmpty;
       } else if (!_placed && people.isNotEmpty) {
         _placed = true;
@@ -273,8 +293,6 @@ class _MapPageState extends State<MapPage> {
                   onGround: _close,
                   onOwn: _onOwn,
                   onMoved: _onMoved,
-                  plainOwn: _settings.plainOwn,
-                  onPlainOwn: () => _settings.plainOwn = true,
                   onFailed: () => setState(() => _failed = true),
                   onAgain: () => setState(() => _failed = false),
                 ),
@@ -306,6 +324,7 @@ class _MapPageState extends State<MapPage> {
                 children: [
                   if (chosen == null)
                     MapButtons(
+                      low: _size.height < 360,
                       searching: _searching != null,
                       threeD: _failed ? null : threeD,
                       bearing: _camera.bearing,

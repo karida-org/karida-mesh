@@ -643,7 +643,10 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get nearYou => 'Close to you';
+  String get nearYou => 'This position is close to you';
+
+  @override
+  String get insideToo => 'You are inside the circle too';
 
   @override
   String roughPlace(String name) {

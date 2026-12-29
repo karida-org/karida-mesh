@@ -9,6 +9,7 @@ import UserNotifications
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private let location = LocationQuestion()
+  private let place = PlaceStream()
   let engine = FlutterEngine(name: "main", project: nil, allowHeadlessExecution: true)
 
   override func application(
@@ -48,6 +49,8 @@ import UserNotifications
           result(FlutterMethodNotImplemented)
         }
       }
+    FlutterEventChannel(name: "mesh/place", binaryMessenger: engine.binaryMessenger)
+      .setStreamHandler(place)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -100,5 +103,45 @@ final class LocationQuestion: NSObject, CLLocationManagerDelegate {
       let on = CLLocationManager.locationServicesEnabled()
       DispatchQueue.main.async { results.forEach { $0(on ? word : "off") } }
     }
+  }
+}
+
+/// Where the phone is: latitude, longitude and accuracy, or null when location
+/// is off or not allowed.
+final class PlaceStream: NSObject, FlutterStreamHandler, CLLocationManagerDelegate {
+  private let manager = CLLocationManager()
+  private var sink: FlutterEventSink?
+
+  override init() {
+    super.init()
+    manager.desiredAccuracy = kCLLocationAccuracyBest
+    manager.distanceFilter = 3
+    manager.delegate = self
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink: @escaping FlutterEventSink) -> FlutterError? {
+    sink = eventSink
+    manager.startUpdatingLocation()
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    sink = nil
+    manager.stopUpdatingLocation()
+    return nil
+  }
+
+  func locationManager(_ manager: CLLocationManager, didUpdateLocations all: [CLLocation]) {
+    guard let l = all.last, l.horizontalAccuracy >= 0, l.timestamp.timeIntervalSinceNow > -20 else { return }
+    sink?([l.coordinate.latitude, l.coordinate.longitude, l.horizontalAccuracy])
+  }
+
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+    // Other errors only mean that it takes longer.
+    if (error as? CLError)?.code == .denied { sink?(nil) }
+  }
+
+  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    if sink != nil { manager.startUpdatingLocation() }
   }
 }

@@ -404,7 +404,8 @@
       }
     }
   },
-  "nearYou": "Close to you",
+  "nearYou": "This position is close to you",
+  "insideToo": "You are inside the circle too",
   "roughPlace": "This is a rough position. {name} is somewhere inside the circle.",
   "@roughPlace": {
     "placeholders": {

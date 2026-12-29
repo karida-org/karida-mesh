@@ -34,7 +34,7 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 - Styles come from `https://maps.karida.jp/styles/`. Their addresses never change. Another server for tests: `--dart-define=MAPS=http://...`
 - Every style needs a height source with the name `relief`, and the aerial photo a layer with the name `photo`. What lies above it can be switched off.
 - People are always shown, also behind a mountain in 3D.
-- The own place is read only while the map is on the screen. On Android Google may ask to turn on "Location Accuracy". After a no, the app uses only the phone itself and does not ask again.
+- The own place is read only while the map is on the screen (`PlaceStream` in the Kotlin and Swift code). It uses what the phone itself offers, without a closed library of Google. It is not sent to anybody.
 - It does not run in the simulator on Intel Macs.
 
 ## Rules

@@ -1063,8 +1063,14 @@ abstract class L10n {
   /// No description provided for @nearYou.
   ///
   /// In en, this message translates to:
-  /// **'Close to you'**
+  /// **'This position is close to you'**
   String get nearYou;
+
+  /// No description provided for @insideToo.
+  ///
+  /// In en, this message translates to:
+  /// **'You are inside the circle too'**
+  String get insideToo;
 
   /// No description provided for @roughPlace.
   ///

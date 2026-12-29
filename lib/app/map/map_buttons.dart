@@ -16,6 +16,7 @@ Future<void> openPage(Uri page) async {
 /// The round buttons at the bottom right.
 class MapButtons extends StatelessWidget {
   const MapButtons({
+    required this.low,
     required this.searching,
     required this.threeD,
     required this.bearing,
@@ -25,6 +26,9 @@ class MapButtons extends StatelessWidget {
     required this.onOwn,
     super.key,
   });
+
+  /// There is little room above, so they are side by side.
+  final bool low;
 
   /// Still looking for the own place.
   final bool searching;
@@ -43,7 +47,9 @@ class MapButtons extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: Padding(
         padding: const EdgeInsets.only(right: 16, bottom: 4),
-        child: Column(
+        child: Flex(
+          direction: low ? Axis.horizontal : Axis.vertical,
+          mainAxisSize: MainAxisSize.min,
           spacing: 12,
           children: [
             if (threeD == true && (bearing % 360 - 180).abs() < 179)

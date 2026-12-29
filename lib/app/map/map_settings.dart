@@ -15,7 +15,6 @@ class MapSettings extends ChangeNotifier {
       _names = m['names'] as bool? ?? _names;
       _threeD = m['threeD'] as bool? ?? _threeD;
       _own = m['own'] as bool? ?? _own;
-      _plainOwn = m['plainOwn'] as bool? ?? _plainOwn;
       if (m['camera'] case [final num lat, final num lon, final num zoom]) {
         _camera = MapCamera(
           Spot(lat.toDouble(), lon.toDouble()),
@@ -59,14 +58,6 @@ class MapSettings extends ChangeNotifier {
     _changed();
   }
 
-  /// Android: only with the phone itself, not with the help of Google.
-  bool _plainOwn = false;
-  bool get plainOwn => _plainOwn;
-  set plainOwn(bool v) {
-    _plainOwn = v;
-    _changed();
-  }
-
   MapCamera? _camera;
   MapCamera? get camera => _camera;
 
@@ -90,7 +81,6 @@ class MapSettings extends ChangeNotifier {
             'names': _names,
             'threeD': _threeD,
             'own': _own,
-            'plainOwn': _plainOwn,
             if (_camera case final c?) 'camera': [c.at.lat, c.at.lon, c.zoom],
           }),
         )

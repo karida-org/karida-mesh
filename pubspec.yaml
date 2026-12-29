@@ -50,9 +50,6 @@ dependencies:
   mobile_scanner: ^7.5.1
   url_launcher: ^6.3.3
   maplibre: ^0.5.0
-  geolocator_android: ^5.3.1
-  geolocator_apple: ^2.5.0
-  geolocator_platform_interface: ^4.5.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

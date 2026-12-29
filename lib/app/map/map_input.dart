@@ -9,15 +9,19 @@ class Mark {
     this.num,
     this.at, {
     required this.letter,
-    required this.text,
+    required this.name,
+    required this.age,
     required this.old,
   });
   final int num;
   final Spot at;
   final String letter;
 
-  /// The name and how old the position is.
-  final String text;
+  final String name;
+
+  /// How old the position is, if that is known.
+  final String? age;
+  String get text => [name, ?age].join(' ');
 
   /// Too old to rely on. Shown pale.
   final bool old;
@@ -38,8 +42,6 @@ class MapInput {
     required this.area,
     required this.shown,
     required this.showOwn,
-    required this.plainOwn,
-    required this.onPlainOwn,
     required this.mover,
     required this.onMark,
     required this.onGround,
@@ -69,18 +71,17 @@ class MapInput {
 
   /// The phone may be asked for its own place, and the map is on the screen.
   final bool showOwn;
-
-  /// Android: without the help of Google, because the user said no to it.
-  final bool plainOwn;
-  final VoidCallback onPlainOwn;
   final MapMover mover;
   final void Function(int num) onMark;
   final VoidCallback onGround;
-  final void Function(Spot at) onOwn;
+
+  /// Null when the own place is not known any more.
+  final void Function(Spot? at) onOwn;
+
   final void Function(MapCamera camera) onMoved;
   final VoidCallback onFailed;
 
-  /// The phone is online again, so the map can be loaded now.
+  /// Worth another try: the phone is online again, for example.
   final VoidCallback onAgain;
 
   String get style => empty ? emptyStyle : styleOf(kind, language);

@@ -16,6 +16,7 @@ import androidx.core.location.LocationManagerCompat
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.lang.ref.WeakReference
 
@@ -43,6 +44,7 @@ class MeshApp : Application() {
                 else -> result.notImplemented()
             }
         }
+        EventChannel(engine.dartExecutor.binaryMessenger, "mesh/place").setStreamHandler(PlaceStream(this))
         engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
         FlutterEngineCache.getInstance().put(ENGINE, engine)
     }

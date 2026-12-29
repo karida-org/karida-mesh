@@ -32,8 +32,9 @@ String placeText(L10n t, Place p) => switch (p.time) {
 String awayText(L10n t, Spot from, Place to) {
   final there = Spot(to.lat, to.lon);
   final metres = distance(from, there);
-  // Inside the circle, a direction would only be a guess.
-  if (metres < 30 || metres < (to.radius ?? 0)) return t.nearYou;
+  // Inside the circle, distance and direction would only be a guess.
+  if (to.radius case final r? when metres < r) return t.insideToo;
+  if (metres < 30) return t.nearYou;
   return t.away(_length(metres), direction(from, there));
 }
 
