@@ -519,5 +519,22 @@
   "areaMissing": "Not complete. The map server did not give all parts. Please try again later.",
   "areaDeleting": "Deleting…",
   "deleteAreaFailed": "This map could not be deleted. Please try again.",
-  "areasUnknown": "The app cannot read the saved maps right now."
+  "areasUnknown": "The app cannot read the saved maps right now.",
+  "aboutApp": "About this app",
+  "version": "Version {version}",
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicence": "Karida Mesh is free software under the GNU General Public License, version 3 (GPL-3.0). Everybody may use, study, share and change it.",
+  "sourceCode": "Source code",
+  "allLicences": "All licences",
+  "allLicencesNote": "Of this app and of the software it contains",
+  "aboutMeshtastic": "To talk to the devices, the app uses the message definitions of the Meshtastic project, also under GPL-3.0.",
+  "messageDefinitions": "Meshtastic message definitions",
+  "trademark": "Meshtastic® is a registered trademark of Meshtastic LLC. Meshtastic software components are released under various licenses, see GitHub for details. No warranty is provided - use at your own risk.",
+  "independent": "Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC."
 }

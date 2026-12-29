@@ -14,3 +14,4 @@ First version, in development.
 - Save map areas at home and use them without a signal
 - Join a team by QR code or link, and invite others (with the simulated device only)
 - Start screen, light and dark
+- "About this app": version, source code and licences

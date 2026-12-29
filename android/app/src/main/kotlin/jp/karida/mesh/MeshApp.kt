@@ -12,6 +12,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.location.LocationManagerCompat
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
@@ -35,6 +36,7 @@ class MeshApp : Application() {
                     isNewScreen = false
                 }
                 "info" -> result.success(info())
+                "camera" -> CameraQuestion.answer(this, call.arguments as Boolean, result)
                 "location" -> location(call.arguments as Boolean, result)
                 "openSettings" -> {
                     openSettings()
@@ -61,6 +63,7 @@ class MeshApp : Application() {
             "charging" to ((battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0),
             "lowPower" to power.isPowerSaveMode,
             "model" to "${Build.MANUFACTURER} ${Build.MODEL}",
+            "version" to packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${PackageInfoCompat.getLongVersionCode(it)})" },
             "system" to "Android ${Build.VERSION.RELEASE}",
             "unrestricted" to power.isIgnoringBatteryOptimizations(packageName),
         )

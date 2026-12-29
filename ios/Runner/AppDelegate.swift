@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreLocation
 import Flutter
 import UIKit
@@ -31,9 +32,12 @@ import UserNotifications
             "charging": device.batteryState == .charging || device.batteryState == .full,
             "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,
             "model": Self.model(),
+            "version": Self.appVersion(),
             "system": "\(device.systemName) \(device.systemVersion)",
             "startedByBluetooth": byBluetooth,
           ] as [String: Any?])
+        case "camera":
+          Self.camera(ask: call.arguments as? Bool ?? false, result)
         case "location":
           location.answer(ask: call.arguments as? Bool ?? false, result)
         case "openSettings":
@@ -68,6 +72,22 @@ import UserNotifications
     for var file in all where file.lastPathComponent.hasPrefix("maplibre_native.db") {
       try? file.setResourceValues(values)
     }
+  }
+
+  /// Whether the app may use the camera. With [ask] the user is asked if that is still open.
+  private static func camera(ask: Bool, _ result: @escaping FlutterResult) {
+    if ask && AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+      AVCaptureDevice.requestAccess(for: .video) { yes in
+        DispatchQueue.main.async { result(yes) }
+      }
+    } else {
+      result(AVCaptureDevice.authorizationStatus(for: .video) == .authorized)
+    }
+  }
+
+  private static func appVersion() -> String {
+    let info = Bundle.main.infoDictionary
+    return "\(info?["CFBundleShortVersionString"] ?? "?") (\(info?["CFBundleVersion"] ?? "?"))"
   }
 
   /// For example "iPhone17,3". The name of the phone is not read.

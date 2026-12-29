@@ -477,6 +477,9 @@ void main() {
         await t.pump();
         expect(t.widget<FilledButton>(button).onPressed, isNotNull);
 
+        // The page behind has a map too.
+        final mover = SimpleMap.last.mover;
+
         // An empty name stays empty when the keyboard changes its height.
         final field = find.byType(TextField);
         await t.ensureVisible(field);
@@ -489,21 +492,24 @@ void main() {
 
         // While the map is still moving, another size stays there.
         MapCamera? to;
-        SimpleMap.last.mover
+        mover
           ..onGo = ((x) => to = x)
           ..now = () => const MapCamera(Spot(35.6, 139.3), 11);
+        await settle(t);
         await t.ensureVisible(find.text('20 km'));
-        await t.pump();
+        await settle(t);
         await t.tap(find.text('20 km'));
+        await t.pump();
         expect(to!.at.lat, 35.6);
         await t.tap(find.text('10 km'));
-        SimpleMap.last.mover.now = null;
+        await t.pump();
+        mover.now = null;
 
         // The frame fits again after the phone was turned.
         t.view.physicalSize = const Size(720, 360);
         await t.pump();
         await t.pump();
-        final map = t.getSize(find.byType(SimpleMap));
+        final map = t.getSize(find.byType(SimpleMap).last);
         expect(map.height, greaterThan(200));
         expect(
           pointsFor(10000, 35.45, to!.zoom),

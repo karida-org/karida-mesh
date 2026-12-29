@@ -815,4 +815,40 @@ class L10nEn extends L10n {
 
   @override
   String get areasUnknown => 'The app cannot read the saved maps right now.';
+
+  @override
+  String get aboutApp => 'About this app';
+
+  @override
+  String version(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get aboutLicence =>
+      'Karida Mesh is free software under the GNU General Public License, version 3 (GPL-3.0). Everybody may use, study, share and change it.';
+
+  @override
+  String get sourceCode => 'Source code';
+
+  @override
+  String get allLicences => 'All licences';
+
+  @override
+  String get allLicencesNote => 'Of this app and of the software it contains';
+
+  @override
+  String get aboutMeshtastic =>
+      'To talk to the devices, the app uses the message definitions of the Meshtastic project, also under GPL-3.0.';
+
+  @override
+  String get messageDefinitions => 'Meshtastic message definitions';
+
+  @override
+  String get trademark =>
+      'Meshtastic® is a registered trademark of Meshtastic LLC. Meshtastic software components are released under various licenses, see GitHub for details. No warranty is provided - use at your own risk.';
+
+  @override
+  String get independent =>
+      'Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.';
 }

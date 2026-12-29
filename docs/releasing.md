@@ -2,7 +2,7 @@
 
 The work goes into `main`. Every released version has a tag and a release on GitHub. A build for testers or a store is always made from such a tag, so that everybody who gets the app also finds its exact source code.
 
-**No build may be given to anybody while a closed library is in the app.** Open today: ML Kit in `mobile_scanner` on Android.
+**No build may be given to anybody while a closed library is in the app.** How to check: [AGENTS.md](../AGENTS.md).
 
 ## Version
 
