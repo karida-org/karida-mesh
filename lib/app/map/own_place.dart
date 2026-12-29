@@ -22,6 +22,7 @@ class OwnPlace extends ValueNotifier<UserLocation?> {
 
   /// What the others were told last, for a map that opens later.
   static Object? _last;
+  static final _lastAge = Stopwatch();
   static int _listeners = 0;
 
   late final AppLifecycleListener _life;
@@ -47,12 +48,19 @@ class OwnPlace extends ValueNotifier<UserLocation?> {
     if (_listening != null) return;
     if (_listeners++ == 0) _last = null;
     _listening = _phone.listen(_onEvent, onError: (Object _) => _onEvent(null));
-    if (_last != null) _onEvent(_last);
+    if (_last != null) _take(_last, _lastAge.elapsed);
   }
 
   /// Null: location is switched off.
   void _onEvent(Object? e) {
     _last = e;
+    _lastAge
+      ..reset()
+      ..start();
+    _take(e, Duration.zero);
+  }
+
+  void _take(Object? e, Duration age) {
     _tooOld?.cancel();
     if (e case [final double lat, final double lon, final double accuracy]) {
       value = UserLocation(
@@ -61,12 +69,10 @@ class OwnPlace extends ValueNotifier<UserLocation?> {
       );
       // No news, for example in a tunnel: nobody knows any more. Phones send a
       // rough place only a few times an hour.
-      _tooOld = Timer(
-        accuracy > 1000
-            ? const Duration(minutes: 30)
-            : const Duration(minutes: 1),
-        () => value = _last = null,
-      );
+      final good = accuracy > 1000
+          ? const Duration(minutes: 30)
+          : const Duration(minutes: 1);
+      _tooOld = Timer(good - age, () => value = _last = null);
     } else {
       value = null;
     }

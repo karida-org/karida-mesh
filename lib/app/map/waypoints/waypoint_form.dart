@@ -49,6 +49,40 @@ class _WaypointFormState extends State<WaypointForm> {
     super.dispose();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(_redraw);
+    _note.addListener(_redraw);
+  }
+
+  void _redraw() => setState(() {});
+
+  /// There is something the user would lose.
+  bool get _changed =>
+      _name.text != (widget.old?.name ?? '') ||
+      _note.text != (widget.old?.note ?? '') ||
+      _kind != (widget.old?.kind ?? WaypointKind.place) ||
+      _at != widget.at;
+
+  Future<void> _askToLeave() async {
+    final t = L10n.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (x) => AlertDialog(
+        title: Text(t.leaveUnsaved),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(x), child: Text(t.goOn)),
+          TextButton(
+            onPressed: () => Navigator.pop(x, true),
+            child: Text(t.leaveIt),
+          ),
+        ],
+      ),
+    );
+    if ((yes ?? false) && mounted) Navigator.pop(context);
+  }
+
   Future<void> _changePlace() async {
     FocusScope.of(context).unfocus();
     final at = await Navigator.of(context).push(
@@ -93,71 +127,86 @@ class _WaypointFormState extends State<WaypointForm> {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     const label = TextStyle(fontWeight: FontWeight.w500);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.old == null ? t.newWaypoint : t.editWaypoint),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 12,
-                  children: [
-                    _preview(t),
-                    OutlinedButton(
-                      onPressed: _changePlace,
-                      child: Text(t.changePlace),
-                    ),
-                    TextField(
-                      controller: _name,
-                      maxLength: 40,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: t.waypointName,
-                        hintText: _kind.word(t),
-                        // It says what is stored without a name.
-                        floatingLabelBehavior: FloatingLabelBehavior.always,
-                        counterText: '',
+    return PopScope(
+      canPop: !_changed,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _askToLeave();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.old == null ? t.newWaypoint : t.editWaypoint),
+        ),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // The keyboard on a phone on its side leaves very little.
+              final low = box.maxHeight < 300;
+              final save = FilledButton(
+                onPressed: _save,
+                child: Text(t.saveWaypoint),
+              );
+              return Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 12,
+                        children: [
+                          _preview(t),
+                          OutlinedButton(
+                            onPressed: _changePlace,
+                            child: Text(t.changePlace),
+                          ),
+                          TextField(
+                            controller: _name,
+                            maxLength: 40,
+                            textInputAction: TextInputAction.next,
+                            decoration: InputDecoration(
+                              labelText: t.waypointName,
+                              hintText: _kind.word(t),
+                              // It says what is stored without a name.
+                              floatingLabelBehavior:
+                                  FloatingLabelBehavior.always,
+                              counterText: '',
+                            ),
+                          ),
+                          Text(t.waypointKind, style: label),
+                          KindChoice(
+                            _kind,
+                            onChosen: (k) => setState(() => _kind = k),
+                          ),
+                          TextField(
+                            controller: _note,
+                            maxLength: 200,
+                            minLines: 1,
+                            maxLines: 4,
+                            decoration: InputDecoration(
+                              labelText: t.waypointNote,
+                              counterText: '',
+                            ),
+                          ),
+                          Text(
+                            t.onlyThisPhone,
+                            style: TextStyle(
+                              color: MeshColors.of(context).muted,
+                            ),
+                          ),
+                          if (low) save,
+                        ],
                       ),
                     ),
-                    Text(t.waypointKind, style: label),
-                    KindChoice(
-                      _kind,
-                      onChosen: (k) => setState(() => _kind = k),
+                  ),
+                  if (!low)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                      child: SizedBox(width: double.infinity, child: save),
                     ),
-                    TextField(
-                      controller: _note,
-                      maxLength: 200,
-                      minLines: 1,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        labelText: t.waypointNote,
-                        counterText: '',
-                      ),
-                    ),
-                    Text(
-                      t.onlyThisPhone,
-                      style: TextStyle(color: MeshColors.of(context).muted),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _save,
-                  child: Text(t.saveWaypoint),
-                ),
-              ),
-            ),
-          ],
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

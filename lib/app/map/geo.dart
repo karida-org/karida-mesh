@@ -45,6 +45,9 @@ String direction(Spot a, Spot b) {
   return all[(angle * 4 / pi).round() % 8];
 }
 
+/// Good enough to set a waypoint without a look at the map.
+bool isExact(Spot own) => own.accuracy <= 50;
+
 /// Did somebody move the map since [from]? Small steps do not count.
 bool movedAway(MapCamera from, MapCamera now) =>
     distance(from.at, now.at) > 2000000 / pow(2, now.zoom) ||

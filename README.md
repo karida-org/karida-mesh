@@ -15,7 +15,7 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Messages and people stay on the phone without a connection
 - A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
-- Waypoints of the user, with name, icon and note, on the map and in a list. Only on the phone, not sent by radio yet
+- Waypoints of the user, with name, icon and note, on the map and in a list. Not sent to anybody yet. On an iPhone they are part of the user's own backup, like the messages
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only with the simulated device so far**
 - Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device. **Only with the simulated device so far**

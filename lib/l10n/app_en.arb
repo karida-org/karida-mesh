@@ -665,7 +665,7 @@
       }
     }
   },
-  "waypointsEmpty": "Set a waypoint to find a place again, for example your car or a trap. Waypoints stay on this phone.",
+  "waypointsEmpty": "Set a waypoint to find a place again, for example your car or a trap. Waypoints are not sent to anybody.",
   "addWaypoint": "Set a waypoint",
   "pinHint": "Move the map until the pin is at the right place.",
   "pinFar": "Zoom in to the place you want to mark.",
@@ -678,7 +678,7 @@
   "waypointName": "Name",
   "waypointKind": "Icon",
   "waypointNote": "Note (optional)",
-  "onlyThisPhone": "Stays on this phone.",
+  "onlyThisPhone": "Only you can see it. It is not sent to anybody.",
   "saveWaypoint": "Save",
   "waypointFailed": "This waypoint could not be saved. Is there free space on the phone?",
   "deleteWaypointFailed": "This waypoint could not be deleted. Please try again.",
@@ -694,5 +694,16 @@
   "kindDanger": "Danger",
   "kindHut": "Hut",
   "kindTrap": "Trap",
-  "kindAnimal": "Animal"
+  "kindAnimal": "Animal",
+  "ownRough": "Your position can still be wrong by about {distance}.",
+  "@ownRough": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveUnsaved": "Leave without saving?",
+  "leaveIt": "Leave",
+  "goOn": "Keep editing"
 }

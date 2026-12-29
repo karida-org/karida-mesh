@@ -54,7 +54,8 @@ class _PlaceScreenState extends State<PlaceScreen> {
   bool _allowed = false;
   Spot? _own;
 
-  /// Waiting for the own place. This is what the map showed at that time.
+  /// Following the own place until it is exact, unless the user moves the map.
+  /// This is what the map should show.
   MapCamera? _waiting;
   Timer? _searching;
 
@@ -93,8 +94,11 @@ class _PlaceScreenState extends State<PlaceScreen> {
     }
     widget.settings.own = true;
     setState(() => _allowed = true);
-    if (_own case final own?) return _goOwn(own);
     _waiting = _camera;
+    if (_own case final own?) {
+      _goOwn(own);
+      if (isExact(own)) return;
+    }
     _searching?.cancel();
     setState(
       () => _searching = Timer(_patience, () {
@@ -110,8 +114,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
   void _onOwn(Spot? at) {
     setState(() {
       _own = at;
-      if (at == null) return;
-      _stopSearching();
+      if (at != null && isExact(at)) _stopSearching();
     });
     if (at != null && _waiting != null) _goOwn(at);
   }
@@ -122,8 +125,10 @@ class _PlaceScreenState extends State<PlaceScreen> {
   }
 
   void _goOwn(Spot at) {
-    _waiting = null;
-    _mover.go(MapCamera(at, max(16, _camera.zoom)));
+    final to = MapCamera(at, max(16, _camera.zoom));
+    // The first place can be wrong by a kilometre. Better ones follow.
+    _waiting = isExact(at) ? null : to;
+    _mover.go(to);
   }
 
   void _onMoved(MapCamera now) {
@@ -244,6 +249,8 @@ class _PlaceScreenState extends State<PlaceScreen> {
       spacing: 12,
       children: [
         Semantics(liveRegion: true, child: Text(near ? t.pinHint : t.pinFar)),
+        if (_own case final own? when !isExact(own))
+          Text(t.ownRough(lengthText(own.accuracy))),
         if (away != null)
           Text(away, style: const TextStyle(fontWeight: FontWeight.w700)),
         OutlinedButton.icon(

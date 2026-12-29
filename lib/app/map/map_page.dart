@@ -286,6 +286,7 @@ class _MapPageState extends State<MapPage> {
     _sheet = false;
     _redraw();
     if (choice == null || !mounted) return;
+    _stopWaiting();
     await _after(switch (choice) {
       RecordsChoice.setHere => _flow.setHere(
         context,
@@ -296,7 +297,22 @@ class _MapPageState extends State<MapPage> {
     });
   }
 
+  /// The user does something else now, so the map must not move by itself.
+  void _stopWaiting() {
+    _waiting = null;
+    _searching?.cancel();
+    setState(() => _searching = null);
+  }
+
+  Future<void> _delete(Waypoint w) async {
+    _sheet = true;
+    await _flow.delete(context, w);
+    _sheet = false;
+    _redraw();
+  }
+
   void _onHold(Spot at) {
+    _stopWaiting();
     _close();
     unawaited(HapticFeedback.mediumImpact());
     unawaited(_after(_flow.choose(context, MapCamera(at, _camera.zoom))));
@@ -531,7 +547,7 @@ class _MapPageState extends State<MapPage> {
                                 onEdit: () => _after(
                                   _flow.write(context, pin.spot, old: pin),
                                 ),
-                                onDelete: () => _flow.delete(context, pin),
+                                onDelete: () => _delete(pin),
                               ),
                       ),
                     ),

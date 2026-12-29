@@ -28,6 +28,14 @@ extension WaypointKindView on WaypointKind {
   };
 }
 
+extension WaypointWords on Waypoint {
+  /// What the icon means, unless the name says the same.
+  String? kindWord(L10n t) => switch (kind.word(t)) {
+    final word when word != name => word,
+    _ => null,
+  };
+}
+
 /// Four in a row, fewer with large letters.
 class KindChoice extends StatelessWidget {
   const KindChoice(this.chosen, {required this.onChosen, super.key});

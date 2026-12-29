@@ -283,8 +283,18 @@ void main() {
       expect(find.text('Choose the place'), findsOneWidget);
       MapCamera? to;
       top(t).mover.onGo = (x) => to = x;
+      // Still rough: the pin goes there, but does not stay.
+      top(t).onOwn(const Spot(35.42, 139.1, accuracy: 300));
+      await t.pump();
+      expect(to!.at.lat, 35.42);
+      expect(find.textContaining('wrong by about 300 m'), findsOneWidget);
+      top(t).onMoved(to!);
       top(t).onOwn(const Spot(35.41, 139.1, accuracy: 15));
       await t.pumpAndSettle();
+      expect(to!.at.lat, 35.41);
+      expect(find.textContaining('wrong by'), findsNothing);
+      // Good enough. Now it stays where it is.
+      top(t).onOwn(const Spot(35.43, 139.1, accuracy: 15));
       expect(to!.at.lat, 35.41);
       await close(t);
     });
@@ -299,6 +309,77 @@ void main() {
       // The user can still choose the place by hand.
       expect(find.text('Choose the place'), findsOneWidget);
       expect(SimpleMap.last.showOwn, isFalse);
+      await close(t);
+    });
+
+    testWidgets('a rough place does not follow after the user moved', (
+      t,
+    ) async {
+      await open(t);
+      await hold(t, const Spot(35.45, 139.16));
+      MapCamera? to;
+      top(t).mover.onGo = (x) => to = x;
+      await t.tap(find.text('Use my place'));
+      await t.pump();
+      await t.pump();
+      top(t).onOwn(const Spot(35.42, 139.1, accuracy: 300));
+      top(t).onMoved(const MapCamera(Spot(35.5, 139.1), 16));
+      top(t).onOwn(const Spot(35.41, 139.1, accuracy: 10));
+      await t.pumpAndSettle();
+      expect(to!.at.lat, 35.42);
+      await close(t);
+    });
+
+    testWidgets('after a long press the map does not jump later', (t) async {
+      await open(t);
+      final below = SimpleMap.last;
+      MapCamera? to;
+      below.mover.onGo = (x) => to = x;
+      await t.tap(find.byTooltip('Show where I am'));
+      await t.pump();
+      await t.pump();
+      below.onHold!(const Spot(35.45, 139.16));
+      await t.pumpAndSettle();
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      top(t).onOwn(const Spot(35.4, 139.1, accuracy: 10));
+      expect(to, isNull);
+      await close(t);
+    });
+
+    testWidgets('nothing is lost without a question', (t) async {
+      await open(t);
+      await hold(t, const Spot(35.45, 139.16));
+      await tap(t, find.text('Use this place'));
+      await t.enterText(find.byType(TextField).first, 'Cedar');
+      await t.pump();
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await tap(t, find.text('Keep editing'));
+      expect(find.text('Cedar'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await tap(t, find.text('Leave'));
+      expect(find.text('New waypoint'), findsNothing);
+      expect(c.store.waypoints.all(), isEmpty);
+      await close(t);
+    });
+
+    testWidgets('writing on a phone on its side', (t) async {
+      await open(t, size: const Size(667, 375));
+      await hold(t, const Spot(35.45, 139.16));
+      await tap(t, find.text('Use this place'));
+      await t.ensureVisible(find.byType(TextField).first);
+      await t.tap(find.byType(TextField).first);
+      t.view.viewInsets = const FakeViewPadding(bottom: 209);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).first, 'Cedar');
+      await t.pumpAndSettle();
+      final field = t.getRect(find.byType(TextField).first);
+      expect(field.top, greaterThanOrEqualTo(56));
+      expect(field.bottom, lessThanOrEqualTo(375 - 209));
+      await tap(t, find.text('Save'));
+      expect(c.store.waypoints.all().single.name, 'Cedar');
       await close(t);
     });
 

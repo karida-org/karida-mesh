@@ -22,9 +22,6 @@ class WaypointFlow {
   final MapBuilder map;
   final MapSettings settings;
 
-  /// Good enough to set a waypoint without a look at the map, in metres.
-  static const _exact = 50;
-
   Future<Waypoint?> list(
     BuildContext context, {
     required Spot? own,
@@ -44,7 +41,7 @@ class WaypointFlow {
     BuildContext context, {
     required Spot? own,
     required MapCamera camera,
-  }) async => own != null && own.accuracy <= _exact
+  }) async => own != null && isExact(own)
       ? write(context, own)
       : choose(context, MapCamera(own ?? camera.at, camera.zoom), toOwn: true);
 

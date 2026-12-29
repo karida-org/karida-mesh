@@ -67,8 +67,7 @@ class WaypointsScreen extends StatelessWidget {
       leading: Icon(
         w.kind.icon,
         color: Theme.of(context).colorScheme.primary,
-        // Without a name of its own it would be read twice.
-        semanticLabel: w.name == w.kind.word(t) ? null : w.kind.word(t),
+        semanticLabel: w.kindWord(t),
       ),
       title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: away == null && w.note.isEmpty

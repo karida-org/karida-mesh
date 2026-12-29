@@ -1125,7 +1125,7 @@ class L10nEn extends L10n {
 
   @override
   String get waypointsEmpty =>
-      'Set a waypoint to find a place again, for example your car or a trap. Waypoints stay on this phone.';
+      'Set a waypoint to find a place again, for example your car or a trap. Waypoints are not sent to anybody.';
 
   @override
   String get addWaypoint => 'Set a waypoint';
@@ -1164,7 +1164,7 @@ class L10nEn extends L10n {
   String get waypointNote => 'Note (optional)';
 
   @override
-  String get onlyThisPhone => 'Stays on this phone.';
+  String get onlyThisPhone => 'Only you can see it. It is not sent to anybody.';
 
   @override
   String get saveWaypoint => 'Save';
@@ -1215,4 +1215,18 @@ class L10nEn extends L10n {
 
   @override
   String get kindAnimal => 'Animal';
+
+  @override
+  String ownRough(String distance) {
+    return 'Your position can still be wrong by about $distance.';
+  }
+
+  @override
+  String get leaveUnsaved => 'Leave without saving?';
+
+  @override
+  String get leaveIt => 'Leave';
+
+  @override
+  String get goOn => 'Keep editing';
 }

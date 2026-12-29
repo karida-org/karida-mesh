@@ -1033,8 +1033,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get waypointsEmpty =>
-      '車を止めた場所やわななど、また来たい場所に目印を付けられます。目印はこのスマートフォンだけに保存されます。';
+  String get waypointsEmpty => '車を止めた場所やわななど、また来たい場所に目印を付けられます。目印はほかの人には送りません。';
 
   @override
   String get addWaypoint => '目印を付ける';
@@ -1073,7 +1072,7 @@ class L10nJa extends L10n {
   String get waypointNote => 'メモ（なくてもかまいません）';
 
   @override
-  String get onlyThisPhone => 'このスマートフォンだけに保存します。';
+  String get onlyThisPhone => '見ることができるのは自分だけです。ほかの人には送りません。';
 
   @override
   String get saveWaypoint => '保存';
@@ -1094,7 +1093,7 @@ class L10nJa extends L10n {
   String get waypointMade => '付けた日時';
 
   @override
-  String get whoSees => '見られる人';
+  String get whoSees => '見ることができる人';
 
   @override
   String get onlyMe => '自分だけ';
@@ -1103,7 +1102,7 @@ class L10nJa extends L10n {
   String get kindPlace => '場所';
 
   @override
-  String get kindMeeting => '集合';
+  String get kindMeeting => '集合場所';
 
   @override
   String get kindCar => '車';
@@ -1122,4 +1121,18 @@ class L10nJa extends L10n {
 
   @override
   String get kindAnimal => '動物';
+
+  @override
+  String ownRough(String distance) {
+    return '現在地は、まだ約$distanceずれている可能性があります。';
+  }
+
+  @override
+  String get leaveUnsaved => '保存せずに戻りますか？';
+
+  @override
+  String get leaveIt => '保存しない';
+
+  @override
+  String get goOn => '編集を続ける';
 }

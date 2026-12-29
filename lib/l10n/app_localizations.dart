@@ -1843,7 +1843,7 @@ abstract class L10n {
   /// No description provided for @waypointsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Set a waypoint to find a place again, for example your car or a trap. Waypoints stay on this phone.'**
+  /// **'Set a waypoint to find a place again, for example your car or a trap. Waypoints are not sent to anybody.'**
   String get waypointsEmpty;
 
   /// No description provided for @addWaypoint.
@@ -1921,7 +1921,7 @@ abstract class L10n {
   /// No description provided for @onlyThisPhone.
   ///
   /// In en, this message translates to:
-  /// **'Stays on this phone.'**
+  /// **'Only you can see it. It is not sent to anybody.'**
   String get onlyThisPhone;
 
   /// No description provided for @saveWaypoint.
@@ -2019,6 +2019,30 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Animal'**
   String get kindAnimal;
+
+  /// No description provided for @ownRough.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position can still be wrong by about {distance}.'**
+  String ownRough(String distance);
+
+  /// No description provided for @leaveUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get leaveUnsaved;
+
+  /// No description provided for @leaveIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leaveIt;
+
+  /// No description provided for @goOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get goOn;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

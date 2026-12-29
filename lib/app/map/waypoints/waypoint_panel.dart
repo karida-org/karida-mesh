@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../radio/place.dart';
+import '../../../theme/mesh_theme.dart';
 import '../geo.dart';
 import '../map_panel.dart';
 import '../map_text.dart';
+import 'waypoint_kinds.dart';
 
 /// How far a waypoint is. Null if the own place is not known well enough.
 String? waypointAway(L10n t, Spot? own, Waypoint w) =>
@@ -32,6 +34,11 @@ class WaypointPanel extends StatelessWidget {
     return MapPanel(
       title: w.name,
       lines: [
+        if (w.kindWord(t) case final word?)
+          Text(
+            word,
+            style: TextStyle(fontSize: 16, color: MeshColors.of(context).muted),
+          ),
         if (waypointAway(t, own, w) case final away?)
           Text(
             away,

@@ -1,13 +1,16 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'geo.dart';
 import 'map_input.dart';
 import 'mark_view.dart';
 import 'waypoints/pin_view.dart';
+import 'waypoints/waypoint_kinds.dart';
 
 /// The people and waypoints on the map. Not the layer of the map package,
 /// because that one hides everybody who is behind a mountain in 3D.
@@ -20,10 +23,10 @@ class PeopleLayer extends StatelessWidget {
 
   /// From below to above: waypoints, then people, then what is selected. The
   /// newest ones come first in the lists, so they are on top.
-  List<_Item> _items(double zoom) {
+  List<_Item> _items(L10n t, double zoom) {
     final all = [
       for (final p in input.pins.reversed)
-        _pin(p, named: zoom >= _names, selected: p.id == input.selectedPin),
+        _pin(t, p, named: zoom >= _names, selected: p.id == input.selectedPin),
       for (final m in input.marks.reversed) _person(m),
     ];
     return [...all.where((i) => !i.selected), ...all.where((i) => i.selected)];
@@ -38,26 +41,27 @@ class PeopleLayer extends StatelessWidget {
     child: MarkView(m),
   );
 
-  _Item _pin(Pin p, {required bool named, required bool selected}) => _Item(
-    ValueKey('pin ${p.id}'),
-    p.at,
-    middle: PinView.height(large: selected),
-    selected: selected,
-    label: p.name,
-    onTap: input.onPin == null ? null : () => input.onPin!(p.id),
-    child: PinView(
-      p.kind,
-      name: (named || selected) && p.name.isNotEmpty ? p.name : null,
-      large: selected,
-    ),
-  );
+  _Item _pin(L10n t, Pin p, {required bool named, required bool selected}) =>
+      _Item(
+        ValueKey('pin ${p.id}'),
+        p.at,
+        middle: PinView.height(large: selected),
+        selected: selected,
+        label: {p.kind.word(t), p.name}.join(', '),
+        onTap: input.onPin == null ? null : () => input.onPin!(p.id),
+        child: PinView(
+          p.kind,
+          name: (named || selected) && p.name.isNotEmpty ? p.name : null,
+          large: selected,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final map = MapController.maybeOf(context);
     final camera = CameraPosition.maybeOf(context);
     if (map == null || camera == null) return const SizedBox.shrink();
-    final all = _items(camera.zoom);
+    final all = _items(L10n.of(context), camera.zoom);
     if (all.isEmpty) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, box) {
@@ -97,11 +101,7 @@ class PeopleLayer extends StatelessWidget {
                         label: i.label,
                         excludeSemantics: i.label != null,
                         onTap: i.label == null ? null : i.onTap,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: i.onTap,
-                          child: i.child,
-                        ),
+                        child: _Press(onTap: i.onTap, child: i.child),
                       ),
                     ),
                   ),
@@ -111,6 +111,38 @@ class PeopleLayer extends StatelessWidget {
       },
     );
   }
+}
+
+/// Also takes a slow press. Otherwise the map below would get it, and set a
+/// new waypoint there. A little faster than the map, which waits 500 ms.
+class _Press extends StatelessWidget {
+  const _Press({required this.onTap, required this.child});
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RawGestureDetector(
+    behavior: HitTestBehavior.opaque,
+    gestures: onTap == null
+        ? const {}
+        : {
+            TapGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                  TapGestureRecognizer.new,
+                  (r) => r.onTap = onTap,
+                ),
+            LongPressGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  LongPressGestureRecognizer
+                >(
+                  () => LongPressGestureRecognizer(
+                    duration: const Duration(milliseconds: 400),
+                  ),
+                  (r) => r.onLongPress = onTap,
+                ),
+          },
+    child: child,
+  );
 }
 
 /// Something that stands on the map.
