@@ -15,6 +15,13 @@ class MapSettings extends ChangeNotifier {
       _names = m['names'] as bool? ?? _names;
       _threeD = m['threeD'] as bool? ?? _threeD;
       _own = m['own'] as bool? ?? _own;
+      if (m['sources'] case final List<Object?> sources) {
+        for (final k in sources) {
+          if (MapKind.values.asNameMap()[k] case final kind?) {
+            _sources.add(kind);
+          }
+        }
+      }
       if (m['camera'] case [final num lat, final num lon, final num zoom]) {
         _camera = MapCamera(
           Spot(lat.toDouble(), lon.toDouble()),
@@ -58,6 +65,13 @@ class MapSettings extends ChangeNotifier {
     _changed();
   }
 
+  /// The maps whose sources were shown in full once.
+  final _sources = <MapKind>{};
+  bool sourcesSeen(MapKind kind) => _sources.contains(kind);
+  void seeSources(MapKind kind) {
+    if (_sources.add(kind)) _changed();
+  }
+
   MapCamera? _camera;
   MapCamera? get camera => _camera;
 
@@ -81,6 +95,7 @@ class MapSettings extends ChangeNotifier {
             'names': _names,
             'threeD': _threeD,
             'own': _own,
+            'sources': [for (final k in _sources) k.name],
             if (_camera case final c?) 'camera': [c.at.lat, c.at.lon, c.zoom],
           }),
         )

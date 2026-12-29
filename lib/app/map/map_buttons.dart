@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -122,18 +123,73 @@ class MapButtons extends StatelessWidget {
   }
 }
 
-/// Where the map comes from. The licences want it to be always visible.
-class MapCredit extends StatelessWidget {
-  const MapCredit(this.kind, this.language, {required this.threeD, super.key});
+/// Where the map comes from: a small button that opens the list.
+///
+/// OpenStreetMap wants its name to be visible at first. It may go away after
+/// five seconds or when the map is touched, if it can still be found. Here it
+/// stays a little longer, because the start screen covers the beginning.
+class MapCredit extends StatefulWidget {
+  const MapCredit(
+    this.kind,
+    this.language, {
+    required this.threeD,
+    this.full = false,
+    this.onSeen,
+    super.key,
+  });
   final MapKind kind;
   final String language;
   final bool threeD;
+
+  /// With the names next to the button. Calls [onSeen] after a while.
+  final bool full;
+  final VoidCallback? onSeen;
+
+  @override
+  State<MapCredit> createState() => _MapCreditState();
+}
+
+class _MapCreditState extends State<MapCredit> {
+  Timer? _timer;
+
+  /// Nobody reads the names while the app is in the background.
+  late final _life = AppLifecycleListener(
+    onHide: () => _timer?.cancel(),
+    onShow: _wait,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _life;
+    _wait();
+  }
+
+  @override
+  void didUpdateWidget(MapCredit old) {
+    super.didUpdateWidget(old);
+    if (widget.full != old.full || widget.kind != old.kind) _wait();
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _wait() {
+    _timer?.cancel();
+    _timer = widget.full
+        ? Timer(const Duration(seconds: 8), () => widget.onSeen?.call())
+        : null;
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final s = Theme.of(context);
-    final text = switch (kind) {
+    final text = switch (widget.kind) {
       MapKind.karida => t.creditKarida,
       MapKind.photo => t.creditPhoto,
       MapKind.gsi => t.creditGsi,
@@ -142,27 +198,35 @@ class MapCredit extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Semantics(
         button: true,
-        hint: t.mapSources,
+        label: widget.full ? null : t.mapSources,
+        hint: widget.full ? t.mapSources : null,
         child: InkWell(
           onTap: () => _open(context, t),
-          // Easier to hit than the small text looks.
+          // Easier to hit than it looks.
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+            padding: const EdgeInsets.all(8),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: s.cardTheme.color!.withValues(alpha: 0.9),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 5, 10, 5),
+                padding: const EdgeInsets.all(7),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   spacing: 5,
                   children: [
                     const Icon(Icons.info_outline_rounded, size: 18),
-                    Flexible(
-                      child: Text(text, style: const TextStyle(fontSize: 12)),
-                    ),
+                    if (widget.full)
+                      Flexible(
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Text(
+                            text,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -183,9 +247,9 @@ class MapCredit extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (name, page) in sourcesOf(
-              kind,
-              language,
-              threeD: threeD,
+              widget.kind,
+              widget.language,
+              threeD: widget.threeD,
             ))
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 24),

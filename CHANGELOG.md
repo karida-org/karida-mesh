@@ -10,7 +10,7 @@ First version, in development.
 - Messages to the whole team and to one person, with an honest delivery status
 - People the device has heard, with time and battery
 - Notifications for new messages
-- A map, flat or in 3D, with three map types, the last position of each person and, if you want, your own place
+- A map, flat or in 3D, with three map types, the last position of each person and, if you want, your own place. The sources of a map type are shown the first time, later behind a small button
 - The logo is drawn when the app starts, with the name below it. A tap skips it
 - Join a team by QR code or link, and invite others (with the simulated device only)
 - Create a team, with a new key, and invite others right away (with the simulated device only)
