@@ -1,5 +1,6 @@
 package jp.karida.mesh
 
+import android.content.pm.PackageManager
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import java.lang.ref.WeakReference
@@ -10,6 +11,13 @@ class MainActivity : FlutterActivity() {
         // A screen the system restored still has the old tap.
         if (savedInstanceState == null) MeshApp.isNewScreen = true
         super.onCreate(savedInstanceState)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // The service started before the answer, and Android then hides its notification for good.
+        val at = permissions.indexOf(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (at >= 0 && grantResults.getOrNull(at) == PackageManager.PERMISSION_GRANTED) KeepAliveService.showAgain()
     }
 
     override fun getCachedEngineId() = MeshApp.ENGINE

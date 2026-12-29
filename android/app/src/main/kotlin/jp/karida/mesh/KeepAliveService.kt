@@ -13,20 +13,37 @@ import android.util.Log
 
 /** The permanent notification. Without it Android stops the app after a while. */
 class KeepAliveService : Service() {
+    companion object {
+        private var running: KeepAliveService? = null
+
+        /** Does nothing if the service is not running. */
+        fun showAgain() {
+            running?.run { getSystemService(NotificationManager::class.java).notify(ID, notification()) }
+        }
+
+        private const val ID = 1
+    }
+
+    override fun onDestroy() {
+        running = null
+        super.onDestroy()
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         try {
             if (Build.VERSION.SDK_INT >= 29) {
-                startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+                startForeground(ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             } else {
-                startForeground(1, notification())
+                startForeground(ID, notification())
             }
         } catch (e: RuntimeException) {
             Log.w("KaridaMesh", "Foreground service refused", e)
             stopSelf()
             return START_NOT_STICKY
         }
+        running = this
         return START_STICKY
     }
 
