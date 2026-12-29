@@ -14,10 +14,10 @@ The work goes into `main`. Every released version has a tag and a release on Git
 ## Steps
 
 1. Branch from `main`: raise `version`, and in `CHANGELOG.md` turn "Unreleased" into `## 0.2.0 (2027-01-31)` with an empty "Unreleased" above it. Check with `tool/release_notes.sh v0.2.0`. Pull request into `main`; the maintainer decides when to release.
-2. Tag the commit of that pull request on `main`:
+2. Tag the commit this pull request made on `main`, not simply the newest one:
 
    ```sh
-   git fetch origin && git tag -s v0.2.0 origin/main -m "Karida Mesh 0.2.0" && git push origin v0.2.0
+   git fetch origin && git tag -s v0.2.0 <commit> -m "Karida Mesh 0.2.0" && git push origin v0.2.0
    ```
 
    GitHub then makes the release with the notes from the changelog. It stops if tag, version and changelog do not belong together.
