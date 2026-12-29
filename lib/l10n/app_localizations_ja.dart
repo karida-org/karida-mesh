@@ -234,4 +234,7 @@ class L10nJa extends L10n {
   String unread(int n) {
     return '新着$n件';
   }
+
+  @override
+  String get noKeyNow => 'この人の鍵がデバイスにないため、いまは送れません。';
 }

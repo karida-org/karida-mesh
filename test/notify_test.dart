@@ -8,6 +8,7 @@ import 'package:karida_mesh/data/message.dart';
 import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/notify/local_notifier.dart';
 import 'package:karida_mesh/notify/notifier.dart';
+import 'package:karida_mesh/radio/radio_snapshot.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -264,6 +265,42 @@ void main() {
     });
   });
 
+  testWidgets('no key: the screen says why nothing can be sent', (t) async {
+    await t.runAsync(() async {
+      await ready();
+      screen(AppLifecycleState.resumed);
+      await show(t);
+      n.tap(Talk.person(SimulatedLink.own, 0x77aa));
+      await settle(t);
+      expect(find.textContaining('does not have their key'), findsOneWidget);
+      await close(t);
+    });
+  });
+
+  test('coming to the front twice does not end the tap check early', () async {
+    var calls = 0;
+    const channel = MethodChannel('mesh/phone');
+    await c.begin();
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (m) async {
+      if (calls++ > 0) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      return true;
+    });
+    addTearDown(
+      () => binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    screen(AppLifecycleState.resumed);
+    screen(AppLifecycleState.inactive);
+    screen(AppLifecycleState.resumed);
+    await Future<void>.delayed(const Duration(milliseconds: 15));
+    expect(c.isRead, isFalse);
+    await until(() => c.isRead);
+    c.dispose();
+  });
+
   test('messages of a forgotten person stay reachable', () async {
     await ready();
     screen(AppLifecycleState.paused);
@@ -281,6 +318,15 @@ void main() {
     expect(c.unseenTotal, 1);
     expect(c.others.map((p) => p.num), contains(0x5555));
     expect(c.peers[0x5555]!.hasKey, isFalse);
+    // Even if the phone still remembers a key, for example after an error.
+    c.store.savePeer(SimulatedLink.own, const Peer(0x5555, hasKey: true));
+    c.notifyListeners();
+    expect(c.peers[0x5555]!.hasKey, isFalse);
+    expect(
+      () => c.send('x', to: const Peer(0x5555, hasKey: true)),
+      throwsStateError,
+    );
+    expect(link.sent.where((x) => x.hasPacket()), isEmpty);
     expect(c.peers[SimulatedLink.hana]!.hasKey, isTrue);
     c.dispose();
   });

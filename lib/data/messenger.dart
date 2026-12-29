@@ -39,10 +39,13 @@ class Messenger {
   Future<void> sendToTeam(String text) =>
       _send(text, _everybody, Talk.channel(_data!.main!.id));
 
-  /// Only if [Peer.hasKey]. Without a key the firmware would send it so that
+  /// Only if the device has their key. Without a key the firmware would send it so that
   /// everybody in the channel can read it.
   Future<void> sendToPerson(Peer peer, String text) {
-    if (!peer.hasKey) throw StateError('No key for this person');
+    // Only what the device says now counts, not what the phone remembers.
+    if (_data!.nodes[peer.num]?.hasKey != true) {
+      throw StateError('No key for this person');
+    }
     return _send(text, peer.num, Talk.person(_data!.nodeNum!, peer.num));
   }
 

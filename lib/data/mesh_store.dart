@@ -149,8 +149,8 @@ class MeshStore {
       ?Talk.peerOf(r['talk'] as String),
   };
 
-  /// Replaces what [device] knows about the others. Of people it forgot, only
-  /// the names stay, for their messages.
+  /// Replaces what [device] knows about the others. People it forgot stay
+  /// if there are messages, but without a key.
   void savePeers(int device, Iterable<Peer> peers) {
     _db.execute('BEGIN');
     try {

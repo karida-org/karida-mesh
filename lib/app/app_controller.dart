@@ -58,8 +58,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Until it is known whether a tap opened the app, what is on the screen
   /// may be the wrong conversation.
-  bool _checkingTap = true;
-  bool get isRead => _inFront && !_checkingTap && openTalk.value == null;
+  int _tapChecks = 1; // The first one ends in [begin].
+  bool get isRead => _inFront && _tapChecks == 0 && openTalk.value == null;
 
   /// A conversation to open, after a tap on its notification.
   final openTalk = ValueNotifier<String?>(null);
@@ -83,7 +83,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       // Messages are more important than notifications.
       log.add('notifications_failed', {'reason': '${e.runtimeType}'});
     }
-    _checkingTap = false;
+    _tapChecks--;
     log.add('app_start', {...await Phone.info()}..remove('battery'));
     if (_wanted && current != null) await connect(current!);
     notifyListeners();
@@ -109,6 +109,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     }
     _wanted = true;
     _save();
+    notifyListeners(); // The people belong to the other device now.
     if (d.id != SimulatedLink.id) {
       final refused = await Phone.keepAlive(on: true);
       if (refused != null) log.add('keep_alive_refused', {'reason': refused});
@@ -221,11 +222,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// The app may have run without a screen until the tap.
   Future<void> _checkTap() async {
     if (!_notifierReady) return; // [begin] looks again.
-    _checkingTap = true;
+    _tapChecks++;
     await _quietly(() async {
       if (await Phone.isNewScreen()) await notifier.checkLaunch();
     });
-    _checkingTap = false;
+    _tapChecks--;
     if (!_disposed) notifyListeners();
   }
 
@@ -251,7 +252,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       // The device forgets people. Their messages must stay reachable, but
       // without a key nobody can write to them.
       for (final num in store.partners(own)) num: Peer(num),
-      ...store.peers(own),
+      for (final p in store.peers(own).values)
+        p.num: isReady ? p.with_(hasKey: false) : p,
       if (isReady) ...data!.nodes,
     };
   }

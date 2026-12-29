@@ -100,7 +100,9 @@ class _ChatViewState extends State<ChatView> {
     final m = MeshColors.of(context);
     final why = !c.isReady
         ? t.connectToSend
-        : (!c.data!.canSend ? t.notSetUp : null);
+        : !c.data!.canSend
+        ? t.notSetUp
+        : (_canSend || widget.low ? null : t.noKeyNow);
     return Material(
       color: Theme.of(context).cardTheme.color,
       child: Padding(

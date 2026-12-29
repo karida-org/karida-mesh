@@ -128,5 +128,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "noKeyNow": "You cannot write to this person now: your device does not have their key."
 }

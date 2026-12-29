@@ -513,6 +513,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{n, plural, one{1 new message} other{{n} new messages}}'**
   String unread(int n);
+
+  /// No description provided for @noKeyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot write to this person now: your device does not have their key.'**
+  String get noKeyNow;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

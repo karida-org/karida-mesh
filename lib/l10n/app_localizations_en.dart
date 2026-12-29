@@ -269,4 +269,8 @@ class L10nEn extends L10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String get noKeyNow =>
+      'You cannot write to this person now: your device does not have their key.';
 }
