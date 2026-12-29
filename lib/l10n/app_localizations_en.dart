@@ -649,6 +649,20 @@ class L10nEn extends L10n {
       'Looking for your position. This works best with a clear view of the sky.';
 
   @override
+  String get turnOn => 'Turn the map with me';
+
+  @override
+  String get turnOff => 'Stop turning the map';
+
+  @override
+  String get compassBad =>
+      'The compass is not accurate. Move the phone in a figure of eight, away from metal and magnets.';
+
+  @override
+  String get compassMissing =>
+      'This phone has no compass, so the map cannot turn with you.';
+
+  @override
   String get ownDenied =>
       'The app is not allowed to use your location. You can allow it in the settings of your phone.';
 

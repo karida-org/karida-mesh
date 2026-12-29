@@ -11,6 +11,7 @@ First version, in development.
 - People the device has heard, with time and battery
 - Notifications for new messages
 - A map, flat or in 3D, with three map types, the last position of each person and, if you want, your own place. The sources of a map type are shown the first time, later behind a small button
+- The own place shows where the phone points, and a second tap on its button turns the map with you. A third tap, or the arrow, puts north up again
 - Waypoints: press and hold the map, or set one where you are, with a name, an icon and a note. A list with the nearest first, with direction and distance. They are not sent to anybody
 - Search for mountains, huts, stations, towns and other places in Japan by name, see them on the map, and set a waypoint there. Needs the internet
 - Save map areas at home and use them without a signal

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -14,6 +15,9 @@ Future<void> openPage(Uri page) async {
   await launchUrl(page, mode: LaunchMode.externalApplication);
 }
 
+/// What the next tap on the button for the own place does.
+enum OwnTap { show, turn, stop }
+
 /// The buttons at the bottom: what the user keeps, and the round ones.
 class MapButtons extends StatelessWidget {
   const MapButtons({
@@ -21,6 +25,7 @@ class MapButtons extends StatelessWidget {
     required this.searching,
     required this.threeD,
     required this.bearing,
+    this.ownTap = OwnTap.show,
     required this.onNorth,
     required this.on3d,
     required this.onKinds,
@@ -38,8 +43,9 @@ class MapButtons extends StatelessWidget {
   /// Null while there is no map that could be shown in 3D.
   final bool? threeD;
 
-  /// The direction at the top, in degrees.
-  final double bearing;
+  /// The direction at the top, in degrees. It can change all the time.
+  final ValueListenable<double> bearing;
+  final OwnTap ownTap;
   final VoidCallback onNorth, on3d, onKinds, onOwn, onRecords;
 
   @override
@@ -66,51 +72,65 @@ class MapButtons extends StatelessWidget {
               label: Text(t.records),
             ),
           ),
-          Flex(
-            direction: low ? Axis.horizontal : Axis.vertical,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 12,
-            children: [
-              if (threeD == true && (bearing % 360 - 180).abs() < 179)
-                MapButton(
-                  t.northUp,
-                  onNorth,
-                  Transform.rotate(
-                    angle: -bearing * pi / 180,
-                    child: const Icon(Icons.navigation_rounded, size: 26),
+          ValueListenableBuilder(
+            valueListenable: bearing,
+            builder: (context, bearing, _) => Flex(
+              direction: low ? Axis.horizontal : Axis.vertical,
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                // It stays while the map turns, also when it passes north.
+                if (ownTap == OwnTap.stop || (bearing % 360 - 180).abs() < 179)
+                  MapButton(
+                    t.northUp,
+                    onNorth,
+                    Transform.rotate(
+                      angle: -bearing * pi / 180,
+                      child: const Icon(Icons.navigation_rounded, size: 26),
+                    ),
                   ),
-                ),
-              if (threeD case final on?)
-                MapButton(
-                  on ? t.view2d : t.view3d,
-                  on3d,
-                  ExcludeSemantics(
-                    child: Text(
-                      on ? '2D' : '3D',
-                      textScaler: TextScaler.noScaling,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                if (threeD case final on?)
+                  MapButton(
+                    on ? t.view2d : t.view3d,
+                    on3d,
+                    ExcludeSemantics(
+                      child: Text(
+                        on ? '2D' : '3D',
+                        textScaler: TextScaler.noScaling,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
+                MapButton(
+                  t.mapType,
+                  onKinds,
+                  const Icon(Icons.layers_outlined, size: 26),
                 ),
-              MapButton(
-                t.mapType,
-                onKinds,
-                const Icon(Icons.layers_outlined, size: 26),
-              ),
-              MapButton(
-                t.showOwn,
-                onOwn,
-                searching
-                    ? const SizedBox.square(
-                        dimension: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      )
-                    : const Icon(Icons.my_location_rounded, size: 26),
-              ),
-            ],
+                MapButton(
+                  switch (ownTap) {
+                    OwnTap.show => t.showOwn,
+                    OwnTap.turn => t.turnOn,
+                    OwnTap.stop => t.turnOff,
+                  },
+                  onOwn,
+                  searching
+                      ? const SizedBox.square(
+                          dimension: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        )
+                      : Icon(
+                          ownTap == OwnTap.stop
+                              ? Icons.navigation_rounded
+                              : Icons.my_location_rounded,
+                          size: 26,
+                        ),
+                  active: ownTap == OwnTap.stop,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -120,22 +140,32 @@ class MapButtons extends StatelessWidget {
 
 /// A round button on the map.
 class MapButton extends StatelessWidget {
-  const MapButton(this.name, this.onTap, this.icon, {super.key});
+  const MapButton(
+    this.name,
+    this.onTap,
+    this.icon, {
+    this.active = false,
+    super.key,
+  });
   final String name;
   final VoidCallback onTap;
   final Widget icon;
 
+  /// Switched on.
+  final bool active;
+
   @override
   Widget build(BuildContext context) {
     final m = MeshColors.of(context);
+    final s = Theme.of(context).colorScheme;
     return IconButton(
       onPressed: onTap,
       tooltip: name,
       style: IconButton.styleFrom(
         fixedSize: const Size(52, 52),
-        backgroundColor: Theme.of(context).cardTheme.color,
-        foregroundColor: m.heading,
-        side: BorderSide(color: m.line),
+        backgroundColor: active ? s.primary : Theme.of(context).cardTheme.color,
+        foregroundColor: active ? s.onPrimary : m.heading,
+        side: BorderSide(color: active ? s.primary : m.line),
       ),
       icon: icon,
     );

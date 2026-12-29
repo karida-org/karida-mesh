@@ -15,6 +15,7 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Messages and people stay on the phone without a connection
 - A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too
 - Search for places in Japan by name, in Japanese, kana and Latin letters. Not for addresses, and only with internet. A found place can become a waypoint
+- The map can turn with the compass of the phone
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
 - Waypoints of the user, with name, icon and note, on the map and in a list. Not sent to anybody yet. On an iPhone they are part of the user's own backup, like the messages
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
@@ -31,7 +32,7 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 - `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
 - `lib/app/account/`: signing in to the Karida account, see below
-- `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
+- `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart`, `own_mark.dart`, `compass.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
 - `lib/app/map/waypoints/`: setting, changing and listing waypoints. `waypoint_flow.dart` puts the pages in order
 - `lib/app/map/search/`: searching for a place by its name. Tests give `KaridaMesh` their own `search`
 - `lib/l10n/`: texts. Change the `.arb` files, always both languages, then run `flutter gen-l10n`
@@ -45,6 +46,9 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 - Every style needs a height source with the name `relief`, and the aerial photo a layer with the name `photo`. What lies above it can be switched off.
 - People and waypoints are always shown, also behind a mountain in 3D.
 - The own place is read only while the map is on the screen (`PlaceStream` in the Kotlin and Swift code). It uses what the phone itself offers, without a closed library of Google. It is not sent to anybody. All maps share one stream, because the channel serves one listener only.
+- The compass (`CompassStream` in the Kotlin and Swift code) runs only together with the own place. It gives true north, not magnetic north. On Android it also compares the measured field with the field of the earth, because phones may call a direction good next to a magnet. Turns under 2 degrees are left out, so a phone that lies still draws nothing.
+- Fingers come first: while somebody touches the map, it does not turn (`touch_hold.dart`).
+- While the map turns, its place is saved only every 20 seconds and not with every move.
 - The search asks `https://maps.karida.jp/search`. It sends the words, and the middle of the map rounded to about 10 km, so that close places come first. Never the own place, and nothing about the user or the device. The server keeps no record of searches from the app.
 - The place of a waypoint is chosen on a flat map, so that the pin shows exactly one place.
 - Saved areas are kept by the map package, together with everything it has loaded (`PhoneAreas`). Each area is saved in Japanese and English, which share nearly all data. An area is "ready" only when both are complete.
