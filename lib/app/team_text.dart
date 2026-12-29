@@ -1,0 +1,37 @@
+import 'dart:math';
+
+import '../l10n/app_localizations.dart';
+import '../proto/meshtastic/channel.pb.dart';
+import '../radio/device_settings.dart';
+import '../radio/frequency_slot.dart';
+import '../team/join_plan.dart';
+
+String teamName(L10n t, ChannelSettings s) => s.name.isNotEmpty
+    ? s.name
+    : DeviceSettings.isPublic(s)
+    ? t.standardChannel
+    : t.unnamedTeam;
+
+/// The same, and which one is meant if two channels have this name.
+String teamNameIn(L10n t, JoinPlan p, ChannelSettings s) {
+  final name = teamName(t, s);
+  if (!p.isAmbiguous(s)) return name;
+  return p.isNew(s) ? t.newOne(name) : t.oldOne(name);
+}
+
+/// How exact a shared position is, or null if it is practically exact. The
+/// numbers are the ones the Meshtastic apps show.
+String? accuracy(int precision) {
+  if (precision >= 20) return null;
+  final metres = 23905787.925 * pow(0.5, precision);
+  return metres >= 1000
+      ? '${(metres / 1000).toStringAsFixed(metres < 10000 ? 1 : 0)} km'
+      : '${metres.round()} m';
+}
+
+/// Null if this app does not know the settings.
+String? radioText(L10n t, DeviceSettings d) {
+  final slot = d.slot;
+  if (slot == null) return null;
+  return t.slotOnly(presets[d.lora.modemPreset]!.name, slot);
+}

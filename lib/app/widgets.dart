@@ -154,3 +154,20 @@ class LowRoom extends StatelessWidget {
     ),
   );
 }
+
+/// The number of new messages.
+class NewCount extends StatelessWidget {
+  const NewCount(this.count, {super.key});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: L10n.of(context).unread(count),
+    excludeSemantics: true,
+    child: Badge(
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      textColor: Theme.of(context).colorScheme.onPrimary,
+      label: Text(count > 99 ? '99+' : '$count'),
+    ),
+  );
+}

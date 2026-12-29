@@ -25,6 +25,10 @@ class MeshApp : Application() {
         val engine = FlutterEngine(this)
         MethodChannel(engine.dartExecutor.binaryMessenger, "mesh/phone").setMethodCallHandler { call, result ->
             when (call.method) {
+                "isNewScreen" -> {
+                    result.success(isNewScreen)
+                    isNewScreen = false
+                }
                 "info" -> result.success(info())
                 "keepAlive" -> result.success(keepAlive(call.arguments as Boolean))
                 else -> result.notImplemented()
@@ -76,5 +80,6 @@ class MeshApp : Application() {
     companion object {
         const val ENGINE = "main"
         var screen: WeakReference<Activity>? = null
+        var isNewScreen = false
     }
 }

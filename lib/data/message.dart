@@ -47,4 +47,8 @@ abstract final class Talk {
 
   /// Belongs to the own device too: another device has other private messages.
   static String person(int own, int peer) => 'p:$own:$peer';
+
+  /// The other person, or null for a channel.
+  static int? peerOf(String talk) =>
+      talk.startsWith('p:') ? int.tryParse(talk.split(':').last) : null;
 }

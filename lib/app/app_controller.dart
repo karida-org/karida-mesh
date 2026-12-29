@@ -8,10 +8,13 @@ import '../data/mesh_store.dart';
 import '../data/message.dart';
 import '../data/messenger.dart';
 import '../log/app_log.dart';
+import '../notify/notifier.dart';
 import '../radio/ble_mesh_link.dart';
+import '../radio/device_settings.dart';
 import '../radio/mesh_link.dart';
 import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
+import '../radio/settings_writer.dart';
 import '../radio/simulated_link.dart';
 import 'my_device.dart';
 import 'phone.dart';
@@ -19,16 +22,23 @@ import 'phone.dart';
 /// Holds the current device and connects to it again after the system closed
 /// the app.
 class AppController extends ChangeNotifier with WidgetsBindingObserver {
-  AppController(this.folder, {MeshLink Function(String id)? makeLink})
-    : store = MeshStore('${folder.path}/mesh.db'),
-      log = AppLog(File('${folder.path}/log.jsonl')),
-      _makeLink =
-          makeLink ??
-          ((id) => id == SimulatedLink.id
-              ? SimulatedLink(delay: const Duration(milliseconds: 40))
-              : BleMeshLink(id));
+  AppController(
+    this.folder, {
+    MeshLink Function(String id)? makeLink,
+    this.notifier = const NoNotifier(),
+  }) : store = MeshStore('${folder.path}/mesh.db'),
+       log = AppLog(File('${folder.path}/log.jsonl')),
+       _makeLink =
+           makeLink ??
+           ((id) => id == SimulatedLink.id
+               ? SimulatedLink(
+                   delay: const Duration(milliseconds: 40),
+                   answerAfter: const Duration(seconds: 4),
+                 )
+               : BleMeshLink(id));
 
   final Directory folder;
+  final Notifier notifier;
   final MeshStore store;
   final AppLog log;
   final MeshLink Function(String id) _makeLink;
@@ -41,6 +51,21 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   RadioState? _lastState;
   bool _disposed = false;
 
+  /// The app is on the screen, so nobody needs a notification. Not while the
+  /// system or another app covers it: a notification too many is better than
+  /// a message nobody sees.
+  bool _inFront =
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  bool get inFront => _inFront;
+
+  /// Until it is known whether a tap opened the app, what is on the screen
+  /// may be the wrong conversation.
+  int _tapChecks = 1; // The first one ends in [begin].
+  bool get isRead => _inFront && _tapChecks == 0 && openTalk.value == null;
+
+  /// A conversation to open, after a tap on its notification.
+  final openTalk = ValueNotifier<String?>(null);
+
   MyDevice? get current => devices.where((d) => d.id == _currentId).firstOrNull;
   RadioState get state => session?.state ?? RadioState.off;
   bool get isReady => state == RadioState.ready;
@@ -51,8 +76,17 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
-    log.add('app_start', {...await Phone.info()}..remove('battery'));
     _load();
+    try {
+      await notifier.start((talk) => openTalk.value = talk);
+      _notifierReady = true;
+      await _checkTap(); // The screen may have been faster.
+    } catch (e) {
+      // Messages are more important than notifications.
+      log.add('notifications_failed', {'reason': '${e.runtimeType}'});
+    }
+    _tapChecks--;
+    log.add('app_start', {...await Phone.info()}..remove('battery'));
     if (_wanted && current != null) await connect(current!);
     notifyListeners();
   }
@@ -60,13 +94,17 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// A new device joins the list only after it was read completely.
   MyDevice? _candidate;
 
+  /// Devices that may report settings they have not saved. Kept on the phone.
+  final _unsaved = <String>{};
+
   Future<void> connect(MyDevice d) async {
     if (session == null || session!.link.deviceId != d.id) {
       await _closeSession();
       final known = devices.any((x) => x.id == d.id);
-      final s = RadioSession(_makeLink(d.id), log, knownDevice: known);
+      final s = RadioSession(_makeLink(d.id), log, knownDevice: known)
+        ..unsaved = _unsaved.contains(d.id);
       session = s;
-      messenger = Messenger(s, store, notifyListeners);
+      messenger = Messenger(s, store, notifyListeners, onReceived: _onReceived);
       s.addListener(_onSession);
     }
     if (devices.any((x) => x.id == d.id)) {
@@ -77,6 +115,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     }
     _wanted = true;
     _save();
+    notifyListeners(); // The people belong to the other device now.
     if (d.id != SimulatedLink.id) {
       final refused = await Phone.keepAlive(on: true);
       if (refused != null) log.add('keep_alive_refused', {'reason': refused});
@@ -124,6 +163,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       num: data.nodeNum,
       channelId: data.main?.id,
       channelName: data.main?.name ?? '',
+      isPublic: data.main?.isPublic ?? false,
     );
     final at = devices.indexWhere((d) => d.id == id);
     at < 0 ? devices.add(fresh) : devices[at] = fresh;
@@ -131,13 +171,99 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _candidate = null;
     _save();
     store.savePeers(data.nodeNum!, data.nodes.values);
+    if (_inFront) unawaited(_quietly(notifier.askPermission));
+  }
+
+  String? get teamTalk =>
+      current?.channelId == null ? null : Talk.channel(current!.channelId!);
+  String? personTalk(int peer) =>
+      current?.num == null ? null : Talk.person(current!.num!, peer);
+
+  Map<String, int>? _unseen;
+
+  @override
+  void notifyListeners() {
+    _unseen = null;
+    _peers = null;
+    super.notifyListeners();
+  }
+
+  int unseen(String? talk) => (_unseen ??= store.unseenCounts())[talk] ?? 0;
+
+  /// New messages in all conversations the app shows.
+  int get unseenTotal =>
+      unseen(teamTalk) +
+      others.fold(0, (sum, p) => sum + unseen(personTalk(p.num)));
+
+  void markSeen(String talk) {
+    if (_disposed) return;
+    store.markSeen(talk);
+    unawaited(_quietly(() => notifier.remove(talk)));
+    notifyListeners();
+  }
+
+  void _onReceived(String talk) {
+    if (_inFront) return; // The app shows a number instead.
+    final peer = Talk.peerOf(talk);
+    // Other channels are not on any screen yet.
+    if (peer == null && talk != teamTalk) return;
+    final list = store.unseen(talk);
+    if (list.isEmpty) return;
+    String name(int num) => data!.nodes[num]?.label ?? RadioSnapshot.idOf(num);
+    unawaited(
+      _quietly(
+        () => notifier.show(
+          talk: talk,
+          title: peer == null ? (data!.main?.name ?? '') : name(peer),
+          lines: [
+            for (final m in list)
+              peer == null ? '${name(m.from)}: ${m.text}' : m.text,
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool _notifierReady = false;
+
+  /// The app may have run without a screen until the tap.
+  Future<void> _checkTap() async {
+    if (!_notifierReady) return; // [begin] looks again.
+    _tapChecks++;
+    await _quietly(() async {
+      if (await Phone.isNewScreen()) await notifier.checkLaunch();
+    });
+    _tapChecks--;
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> _quietly(Future<void> Function() work) async {
+    try {
+      await work();
+    } catch (e) {
+      if (!_disposed) {
+        log.add('notification_failed', {'reason': '${e.runtimeType}'});
+      }
+    }
   }
 
   // What the screens show, also without a connection.
 
-  Map<int, Peer> get peers => current?.num == null
-      ? const {}
-      : (isReady ? data!.nodes : store.peers(current!.num!));
+  Map<int, Peer>? _peers;
+  Map<int, Peer> get peers => _peers ??= _findPeers();
+
+  Map<int, Peer> _findPeers() {
+    final own = current?.num;
+    if (own == null) return const {};
+    return {
+      // The device forgets people. Their messages must stay reachable, but
+      // without a key nobody can write to them.
+      for (final num in store.partners(own)) num: Peer(num),
+      for (final p in store.peers(own).values)
+        p.num: isReady ? p.with_(hasKey: false) : p,
+      if (isReady) ...data!.nodes,
+    };
+  }
 
   /// Everybody except the own device, last heard first.
   List<Peer> get others =>
@@ -157,6 +283,37 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       ? const []
       : store.messages(Talk.person(current!.num!, peer));
 
+  /// Real devices are read only until Daniel has agreed to the first test.
+  bool get mayChange => session?.link.deviceId == SimulatedLink.id;
+
+  /// The device reports settings it may not have saved.
+  bool get unsaved => session?.unsaved ?? false;
+
+  /// True while the settings of the device are being written.
+  bool changing = false;
+
+  /// Writes [target] to the connected device and reads it back.
+  Future<WriteResult> change(DeviceSettings target) async {
+    if (!mayChange) throw StateError('Not for real devices yet');
+    if (changing) throw StateError('Already changing');
+    final s = session!;
+    changing = true;
+    try {
+      _unsaved.add(s.link.deviceId);
+      _save();
+      return await SettingsWriter(s).write(target);
+    } finally {
+      changing = false;
+      if (!s.unsaved) _unsaved.remove(s.link.deviceId);
+      try {
+        if (!_disposed) _save();
+      } catch (e) {
+        // The phone is full, for example. The result counts more.
+        log.add('save_failed', {'reason': '${e.runtimeType}'});
+      }
+    }
+  }
+
   Future<void> send(String text, {Peer? to}) => to == null
       ? messenger!.sendToTeam(text)
       : messenger!.sendToPerson(to, text);
@@ -168,7 +325,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(session?.check());
+    _inFront = state == AppLifecycleState.resumed;
+    if (_inFront) {
+      unawaited(session?.check());
+      // After this, what is on the screen counts as seen.
+      unawaited(_checkTap());
+      if (isReady) unawaited(_quietly(notifier.askPermission));
+      notifyListeners();
+    }
   }
 
   void _load() {
@@ -180,6 +344,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       }
       _wanted = m['wanted'] == true;
       _currentId = m['current'] as String?;
+      _unsaved.addAll((m['unsaved'] as List? ?? const []).cast<String>());
     } catch (_) {
       // First start.
     }
@@ -193,6 +358,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
           'wanted': _wanted,
           'current': _currentId,
           'devices': devices,
+          'unsaved': [..._unsaved],
         }),
         flush: true,
       );
@@ -205,6 +371,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     messenger?.dispose();
     session?.dispose();
+    openTalk.dispose();
     store.close();
     super.dispose();
   }

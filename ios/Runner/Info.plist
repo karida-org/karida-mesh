@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>招待のQRコードを読み取るために使います。 / Used to scan the QR code of an invitation.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>お使いのデバイスとつながるために使います。 / Used to connect to your device.</string>
 	<key>UIBackgroundModes</key>

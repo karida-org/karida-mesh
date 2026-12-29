@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import UserNotifications
 
 /// The app's Dart code belongs to the app and not to the screen. When iOS
 /// starts the app only because of Bluetooth there is no screen, but the
@@ -13,6 +14,7 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     UIDevice.current.isBatteryMonitoringEnabled = true
+    UNUserNotificationCenter.current().delegate = self
     let byBluetooth = launchOptions?[.bluetoothCentrals] != nil
     engine.run()
     GeneratedPluginRegistrant.register(with: engine)
@@ -29,6 +31,8 @@ import UIKit
             "system": "\(device.systemName) \(device.systemVersion)",
             "startedByBluetooth": byBluetooth,
           ] as [String: Any?])
+        case "isNewScreen":
+          result(false)  // iOS reports every tap by itself.
         case "keepAlive":
           result(nil)  // Not needed: the Bluetooth background mode does it.
         default:

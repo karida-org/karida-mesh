@@ -13,6 +13,15 @@ abstract final class Phone {
     }
   }
 
+  /// Android only: true once after a screen was created.
+  static Future<bool> isNewScreen() async {
+    try {
+      return await _channel.invokeMethod<bool>('isNewScreen') ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// Android only: the permanent notification. Returns the reason if refused.
   static Future<String?> keepAlive({required bool on}) async {
     try {

@@ -2,21 +2,27 @@
 
 A simple phone app for the Meshtastic devices Karida sells (today the SenseCAP T1000-E). Flutter, iPhone and Android, Japanese and English. App id `jp.karida.mesh`.
 
-Private and not published. The message definitions in `third_party/protobufs` (v2.8.4) are GPL-3.0, so the licence has to be decided before the app is given to anybody.
+In development, not in the app stores yet. What changed: [CHANGELOG.md](CHANGELOG.md).
+
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SECURITY.md](SECURITY.md).
 
 ## What works
 
 - Find a device, connect by Bluetooth, stay connected and connect again by itself
 - Messages to the whole team (first channel) and to one person, with an honest delivery status
 - People the device has heard, with the time and battery
+- A notification for new messages while the app is not on the screen, and a number at what is new
 - Messages and people stay on the phone without a connection
+- Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only with the simulated device so far**
 
-It never writes a setting to a device. Not there yet: map, notifications for new messages, other channels, link and QR code, ping, last location, waypoints, recording, everything with Karida Cloud.
+It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: map, messages of other channels, opening links from other apps, creating a team, ping, last location, waypoints, recording, everything with Karida Cloud.
 
 ## Code
 
 - `lib/radio/`: Bluetooth, reading and sending, simulated device (only in test builds)
+- `lib/team/`: invitations, and what joining would change
 - `lib/data/`: messages, delivery status, database on the phone
+- `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
 - `lib/l10n/`: texts. Change the `.arb` files, always both languages, then run `flutter gen-l10n`
 - `lib/theme/karida_colors.dart`: copied from the `brand` repository, do not edit here
@@ -24,10 +30,29 @@ It never writes a setting to a device. Not there yet: map, notifications for new
 
 ## Rules
 
-- Keys from the device never reach the screen, the log or the disk. The log holds no message texts and no places.
+- Settings are changed only by `SettingsWriter`. Before a restart the device reports values it has not saved, so equal values alone are no proof. Transmit power is never changed.
+- Keys from the device never reach the log or the disk. They are only in memory (`DeviceSettings`) and leave the app only as an invitation, when the user opens it. The log holds no message texts and no places.
 - "Received" only when the person's own device confirmed it. Never "read".
 - Without a person's key the app does not send them a private message, because the firmware would then use the channel key.
 
-Check: `flutter analyze lib/app lib/data lib/log lib/radio lib/theme lib/main.dart test` and `flutter test`
+Check: `dart format` (see [CONTRIBUTING.md](CONTRIBUTING.md)), `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`
 
 Start without a device: `flutter run` in a simulator, then "Find a device" and "Simulated device".
+
+## Start screen and icons
+
+Copied from `icons/app/` in the `brand` repository. The start screen is `splash-1152.png` and `splash-dark-1152.png` on the colour `ground`: `android/app/src/main/res/` (`drawable*/`, `values*/`) and `ios/Runner/Assets.xcassets/` (`LaunchImage`, `Ground`).
+
+## Releases
+
+Versions, tags and the build for Google Play: [docs/releasing.md](docs/releasing.md).
+
+## Licence
+
+The app as a whole is under [GPL-3.0](LICENSE). Our own code may also be used under any later version. Copyright 2026 Karida.
+
+- `third_party/protobufs` (v2.8.4) and the code made from it in `lib/proto/` come from the [Meshtastic project](https://github.com/meshtastic/protobufs), GPL-3.0.
+- **Known open point:** on Android the QR scanner (`mobile_scanner`) contains ML Kit, a closed library of Google. It will be replaced with an open one before the first version is given out.
+- The licence gives no right to use the name Karida or the logo as a trademark. If you publish your own version, please give it another name and logo.
+
+Meshtastic® is a registered trademark of Meshtastic LLC. Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.

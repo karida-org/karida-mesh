@@ -8,6 +8,7 @@ import '../proto/meshtastic/mesh.pb.dart';
 import '../proto/meshtastic/portnums.pbenum.dart';
 import 'mesh_link.dart';
 import 'radio_snapshot.dart';
+import 'settings_writer.dart';
 
 enum RadioState {
   off,
@@ -27,7 +28,7 @@ enum RadioState {
 }
 
 /// Keeps one device connected, reads from it and sends messages through it.
-/// Never writes a setting.
+/// Settings are changed only by [SettingsWriter].
 class RadioSession extends ChangeNotifier {
   RadioSession(
     this.link,
@@ -61,6 +62,13 @@ class RadioSession extends ChangeNotifier {
   /// The number was wrong or refused.
   bool pairingRefused = false;
   DateTime? lastPacket;
+
+  /// The device may report settings that it has not saved.
+  bool unsaved = false;
+
+  /// [SettingsWriter] is at work. The device may already use other channels
+  /// than the ones in [snapshot].
+  bool changing = false;
   int packets = 0;
 
   final _packets = StreamController<MeshPacket>.broadcast(sync: true);
@@ -124,6 +132,11 @@ class RadioSession extends ChangeNotifier {
     if (_isUp && !await link.isConnected() && _isUp) {
       _lost('found on return to the app');
     }
+  }
+
+  /// Reads everything again, with a new connection.
+  Future<void> readAgain() async {
+    if (_isUp) await _restart('settings changed');
   }
 
   void _onEvent(LinkEvent e) {
