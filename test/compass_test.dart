@@ -125,6 +125,19 @@ void main() {
     await settle(t);
   });
 
+  testWidgets('a compass that says nothing is a bad one', (t) async {
+    mock();
+    final c = Compass()..wanted = true;
+    await settle(t);
+    await t.pump(const Duration(seconds: 11));
+    expect(c.value, CompassState.bad);
+    phone.success([90.0, 10.0]);
+    await settle(t);
+    expect(c.value, CompassState.good);
+    c.dispose();
+    await settle(t);
+  });
+
   testWidgets('a phone without a compass', (t) async {
     mock();
     final c = Compass()..wanted = true;

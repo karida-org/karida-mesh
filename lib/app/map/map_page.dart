@@ -101,8 +101,12 @@ class _MapPageState extends State<MapPage> {
   bool _turning = false;
   CompassState _compass = CompassState.waiting;
 
-  /// The own place the map went to, as long as it still shows it.
-  Spot? _atOwn;
+  /// The own place is in the middle, and close enough to turn around it.
+  bool get _atOwn => switch (_own) {
+    null => false,
+    final own =>
+      _camera.zoom >= 8 && distance(own, _camera.at) <= nearby(_camera.zoom),
+  };
 
   /// The direction at the top. Only the button for north listens to it.
   final _bearing = ValueNotifier(0.0);
@@ -121,7 +125,9 @@ class _MapPageState extends State<MapPage> {
     // The ages on the map.
     _clock = Timer.periodic(const Duration(seconds: 20), (_) {
       if (!widget.visible) return;
-      if (_turning) _settings.camera = _camera;
+      if (_turning && !identical(_settings.camera, _camera)) {
+        _settings.camera = _camera;
+      }
       _redraw();
     });
     _areas.addListener(_redraw);
@@ -220,7 +226,7 @@ class _MapPageState extends State<MapPage> {
 
   OwnTap get _ownTap => _turning
       ? OwnTap.stop
-      : _own != null && _atOwn != null
+      : _atOwn
       ? OwnTap.turn
       : OwnTap.show;
 
@@ -245,7 +251,6 @@ class _MapPageState extends State<MapPage> {
     _stopTurning();
     final own = _own;
     if (own == null) return _mover.north();
-    setState(() => _atOwn = own);
     _mover.goNorth(MapCamera(own, _camera.zoom));
   }
 
@@ -292,7 +297,6 @@ class _MapPageState extends State<MapPage> {
     _placed = true;
     _waiting = null;
     _close();
-    setState(() => _atOwn = at);
     _mover.go(MapCamera(at, max(14, _camera.zoom)));
   }
 
@@ -496,17 +500,15 @@ class _MapPageState extends State<MapPage> {
         (now.zoom - _start!.zoom).abs() > 0.2 ||
         (now.at.lat - _start!.at.lat).abs() > 0.2 ||
         (now.at.lon - _start!.at.lon).abs() > 0.2;
+    final was = _atOwn;
     _camera = now;
     _bearing.value = now.bearing;
     if (moved) _placed = true;
     // This comes with every small turn. The clock saves the place.
     if (_turning) return;
-    if (_atOwn case final own? when distance(own, now.at) > nearby(now.zoom)) {
-      setState(() => _atOwn = null);
-    }
     // Do not take the user away from what they look at.
     if (_waiting case final from? when movedAway(from, now)) _waiting = null;
-    if (!_online || !_areas.online) setState(() {});
+    if (_atOwn != was || !_online || !_areas.online) setState(() {});
     // The first view of all of Japan is not worth keeping.
     if (_placed) _settings.camera = now;
   }

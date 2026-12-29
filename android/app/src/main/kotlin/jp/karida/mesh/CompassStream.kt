@@ -77,8 +77,9 @@ class CompassStream(context: Context) : EventChannel.StreamHandler, SensorEventL
     }
 
     /**
-     * The upper edge of the screen and the back of the phone together. So it
-     * works flat on a table as well as upright, and in between.
+     * Where the upper edge of the screen points. The more upright the phone
+     * is, the more its back counts, because the edge then points to the sky.
+     * Not before: it would be wrong as soon as the phone leans to one side.
      */
     private fun heading(values: FloatArray): Float {
         val r = FloatArray(9)
@@ -91,8 +92,10 @@ class CompassStream(context: Context) : EventChannel.StreamHandler, SensorEventL
             Surface.ROTATION_270 -> -1f to 0f
             else -> 0f to 1f
         }
-        val east = r[0] * x + r[1] * y - r[2]
-        val north = r[3] * x + r[4] * y - r[5]
+        val rises = r[6] * x + r[7] * y
+        val back = ((rises - 0.5f) / 0.35f).coerceIn(0f, 1f)
+        val east = r[0] * x + r[1] * y - back * r[2]
+        val north = r[3] * x + r[4] * y - back * r[5]
         return Math.toDegrees(atan2(east, north).toDouble()).toFloat()
     }
 
@@ -114,7 +117,7 @@ class CompassStream(context: Context) : EventChannel.StreamHandler, SensorEventL
         if (lookedUp != 0L && now - lookedUp < wait) return toTrueNorth
         lookedUp = now
         try {
-            places.getProviders(true).firstNotNullOfOrNull { places.getLastKnownLocation(it) }?.let {
+            places.getProviders(true).mapNotNull { places.getLastKnownLocation(it) }.maxByOrNull { it.time }?.let {
                 toTrueNorth = GeomagneticField(
                     it.latitude.toFloat(), it.longitude.toFloat(), it.altitude.toFloat(), System.currentTimeMillis(),
                 ).declination

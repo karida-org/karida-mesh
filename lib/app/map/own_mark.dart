@@ -10,7 +10,7 @@ import '../../theme/karida_colors.dart';
 const _green = KaridaLightColors.action;
 
 /// The own place without a direction.
-const ownDot = UserLocationStyle(color: _green);
+const ownDot = UserLocationStyle(color: _green, showHeading: false);
 
 /// The dot with a cone that shows where the phone points. The one of the map
 /// package is too small and pale to be seen in the sun.

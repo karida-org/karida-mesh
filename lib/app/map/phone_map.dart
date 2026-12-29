@@ -13,6 +13,7 @@ import 'map_kind.dart';
 import 'own_mark.dart';
 import 'own_place.dart';
 import 'people_layer.dart';
+import 'touch_hold.dart';
 
 /// The real map, drawn by MapLibre.
 class PhoneMap extends StatefulWidget {
@@ -53,9 +54,17 @@ class _PhoneMapState extends State<PhoneMap> {
   /// see of what lies ahead.
   static const _low = Alignment(0, 0.28);
 
-  /// Something else moves the map at this moment, for example two fingers.
-  /// After that it goes on turning.
-  bool _otherMove = false;
+  /// The map is on its way to somewhere. It turns only after that.
+  bool _animating = false;
+  int _moves = 0;
+  late final _hold = TouchHold(
+    isMoving: () => _map?.isCameraMoving ?? false,
+    onChange: _goOn,
+    onStop: () {
+      if (_in.turning) _in.onStopped?.call();
+      _goOn();
+    },
+  );
 
   /// What the dot listens to. It begins with the last place.
   late final Stream<UserLocation> _ownPlaces = Stream.multi((to) {
@@ -79,9 +88,7 @@ class _PhoneMapState extends State<PhoneMap> {
       ..addListener(_tellOwn)
       ..wanted = _in.showOwn;
     unawaited(_drawCones());
-    _compass
-      ..addListener(_tellCompass)
-      ..wanted = _in.showOwn;
+    _compass.addListener(_tellCompass);
     _startWaiting();
   }
 
@@ -89,8 +96,7 @@ class _PhoneMapState extends State<PhoneMap> {
   void didUpdateWidget(PhoneMap old) {
     super.didUpdateWidget(old);
     _own.wanted = _in.showOwn;
-    _compass.wanted = _in.showOwn;
-    if (_in.turning != old.input.turning) _otherMove = false;
+    if (_in.turning != old.input.turning) _hold.reset();
     if (old.input.style != _in.style) {
       _style = null;
       _startWaiting();
@@ -100,27 +106,21 @@ class _PhoneMapState extends State<PhoneMap> {
     if (old.input.names != _in.names) _showNames();
     if (old.input.threeD != _in.threeD) {
       _showRelief();
-      unawaited(_tilt());
+      _tilt();
     }
   }
 
-  Future<void> _tilt() async {
-    final pitch = _in.threeD ? MapCamera.tilt : 0.0;
-    if (!_in.turning) {
-      return _move(CameraUpdate.position(pitch: pitch, bearing: 0));
-    }
-    // The map is built again right after this, so without setState.
-    _otherMove = true;
-    await _map?.animateCamera(
-      CameraUpdate.position(pitch: pitch),
-      animation: _slow,
-    );
-    if (mounted) setState(() => _otherMove = false);
-  }
+  void _tilt() => _animate(
+    CameraUpdate.position(
+      pitch: _in.threeD ? MapCamera.tilt : 0,
+      bearing: _in.turning ? null : 0,
+    ),
+  );
 
   @override
   void dispose() {
     _life.dispose();
+    _hold.reset();
     _tooLong?.cancel();
     _offline?.cancel();
     _own
@@ -140,6 +140,8 @@ class _PhoneMapState extends State<PhoneMap> {
   /// Also called while the page is being built, so it answers a moment later.
   void _tellOwn() => scheduleMicrotask(() {
     if (!mounted) return;
+    // Without a place there is nothing that could point anywhere.
+    _compass.wanted = _own.value != null;
     _in.onOwn(switch (_own.value) {
       null => null,
       final l => Spot(
@@ -209,30 +211,63 @@ class _PhoneMapState extends State<PhoneMap> {
   }
 
   void _move(CameraUpdate to) {
-    void go() => unawaited(_map?.animateCamera(to, animation: _slow));
     // The page has just stopped the turning, but the map learns that only in
     // the next frame. Until then it would take the camera back.
-    if (!_in.turning) return go();
+    if (!_in.turning) return _animate(to);
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
-        if (mounted) go();
+        if (mounted) _animate(to);
       })
       ..ensureVisualUpdate();
   }
 
+  void _animate(CameraUpdate to) {
+    final map = _map;
+    if (map == null) return;
+    final move = ++_moves;
+    _animating = true;
+    unawaited(
+      map.animateCamera(to, animation: _slow).whenComplete(() {
+        if (!mounted || move != _moves) return;
+        _animating = false;
+        // After a touch it goes on by itself.
+        if (!_hold.held) setState(() {});
+      }),
+    );
+  }
+
+  /// Nobody touches the map any more.
+  void _goOn() {
+    if (!mounted) return;
+    // A finger can stop the way back to the flat map, and in 2D nobody could
+    // finish it.
+    if (!_in.threeD &&
+        !_animating &&
+        !_hold.held &&
+        (_map?.camera?.pitch ?? 0) > 0.5) {
+      _animate(const CameraUpdate.position(pitch: 0));
+    }
+    setState(() {});
+  }
+
   void _onMoveEnd(MapEventCameraMoveEnd e) {
     if (!mounted) return;
+    final byHand = e.reason == CameraChangeReason.gesture;
+    // First, so that the page knows whether the map still turns.
+    _hold.moveEnded(
+      panned: byHand && e.movements.contains(CameraMovement.pan),
+      zoomed:
+          byHand &&
+          (e.movements.contains(CameraMovement.zoom) ||
+              e.movements.contains(CameraMovement.pitch)),
+    );
     _in.onMoved(_read(e.camera));
-    if (!_in.turning || e.reason != CameraChangeReason.gesture) return;
-    // Closer or further away is still the same view.
-    final goOn =
-        e.movements.contains(CameraMovement.zoom) ||
-        e.movements.contains(CameraMovement.pitch);
-    if (goOn) {
-      setState(() => _otherMove = false);
-    } else {
-      _in.onStopped?.call();
-    }
+  }
+
+  void _onFinger() {
+    _hold.down();
+    // Otherwise the map takes what the finger does for a part of its own move.
+    if (_in.turning) unawaited(_map?.stopCamera());
   }
 
   void _startWaiting() {
@@ -302,7 +337,14 @@ class _PhoneMapState extends State<PhoneMap> {
   }
 
   @override
-  Widget build(BuildContext context) => MapLibreMap(
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _onFinger(),
+    onPointerUp: (_) => _hold.up(),
+    onPointerCancel: (_) => _hold.up(),
+    child: _build(context),
+  );
+
+  Widget _build(BuildContext context) => MapLibreMap(
     paused: !_in.shown,
     options: MapOptions(
       style: _in.style.startsWith('{')
@@ -392,15 +434,14 @@ class _PhoneMapState extends State<PhoneMap> {
             ? const SizedBox.shrink()
             : UserLocationLayer(
                 locations: _ownPlaces,
-                headings: _compass.value == CompassState.good
-                    ? _compass.headings
-                    : null,
+                // Without news the last direction stays, so that the map does
+                // not jump when the compass is good again.
+                headings: _compass.headings,
                 headingSource: UserHeadingSource.compass,
                 animationDuration: const Duration(milliseconds: 300),
-                tracking: _in.turning && !_otherMove
+                tracking: _in.turning && !_animating && !_hold.held
                     ? UserLocationTracking.positionAndHeading
                     : UserLocationTracking.none,
-                onTrackingChanged: (_) => setState(() => _otherMove = true),
                 trackingAlignment: _in.turning ? _low : null,
                 style: switch (_compass.value) {
                   CompassState.good =>

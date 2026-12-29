@@ -612,6 +612,7 @@ void main() {
         );
         await t.pump();
         expect(SimpleMap.last.turning, isFalse);
+        expect(find.byTooltip('Show where I am'), findsOneWidget);
         expect(find.byTooltip('Turn north up'), findsOneWidget);
         await atOwn(t);
 
@@ -644,6 +645,51 @@ void main() {
         await close(t);
       });
     });
+
+    testWidgets('turning is offered only where the map shows me', (t) async {
+      await t.runAsync(() async {
+        await open(t, 'en');
+        final own = await atOwn(t);
+        // Walked away without touching the map.
+        SimpleMap.last.onOwn(Spot(own.lat + 0.01, own.lon));
+        await t.pump();
+        expect(find.byTooltip('Show where I am'), findsOneWidget);
+        SimpleMap.last.onOwn(own);
+        await t.pump();
+        expect(find.byTooltip('Turn the map with me'), findsOneWidget);
+        // All of Japan does not turn.
+        SimpleMap.last.onMoved(MapCamera(own, 5));
+        await t.pump();
+        expect(find.byTooltip('Show where I am'), findsOneWidget);
+        await close(t);
+      });
+    });
+
+    for (final lang in ['ja', 'en']) {
+      testWidgets('turning has room on its side, $lang', (t) async {
+        await t.runAsync(() async {
+          await open(t, lang, size: const Size(667, 375), scale: 1.5);
+          answer = 'granted';
+          await t.tap(find.byIcon(Icons.my_location_rounded));
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          await t.pump();
+          const own = Spot(35.44, 139.18);
+          SimpleMap.last
+            ..onOwn(own)
+            ..onMoved(const MapCamera(own, 14))
+            ..onCompass!(CompassState.bad);
+          await t.pump();
+          await t.tap(find.byIcon(Icons.my_location_rounded));
+          await t.pump();
+          expect(SimpleMap.last.turning, isTrue);
+          expect(
+            find.byIcon(Icons.navigation_rounded).hitTestable(),
+            findsNWidgets(2),
+          );
+          await close(t);
+        });
+      });
+    }
 
     testWidgets('a bad compass, and none at all', (t) async {
       await t.runAsync(() async {

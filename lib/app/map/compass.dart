@@ -44,16 +44,19 @@ class Compass extends ValueNotifier<CompassState> {
   /// It has to be bad for a while. Many phones begin like that.
   static const _patience = Duration(seconds: 2);
 
+  /// After that a compass that says nothing at all counts as a bad one.
+  static const _silence = Duration(seconds: 10);
+
   /// Smaller turns are not worth drawing the map again.
   static const _step = 2.0;
 
   /// It can be used, but the direction is only a rough one.
   final rough = ValueNotifier(false);
-  static const _roughFrom = 30.0;
+  static const _roughFrom = 30.0, _exactFrom = 25.0;
 
   late final AppLifecycleListener _life;
   StreamSubscription<Object?>? _listening;
-  Timer? _badSince;
+  Timer? _badSince, _silent;
   bool _wanted = false;
 
   final _news = StreamController<UserHeading>.broadcast();
@@ -76,6 +79,7 @@ class Compass extends ValueNotifier<CompassState> {
     if (!_wanted || !OwnPlace.appIsOpen) return _stop();
     if (_listening != null) return;
     if (_listeners++ == 0) _last = null;
+    _silent = Timer(_silence, () => value = CompassState.bad);
     // Without a compass in the app, for example in tests, it is missing too.
     _listening = _phone.listen(
       _onEvent,
@@ -90,6 +94,7 @@ class Compass extends ValueNotifier<CompassState> {
   }
 
   void _take(Object? e) {
+    _silent?.cancel();
     if (e case [final double degrees, final double error]) {
       if (error >= (value == CompassState.bad ? _goodAgain : _tooBad)) {
         // The last direction stays until it is certain.
@@ -103,7 +108,7 @@ class Compass extends ValueNotifier<CompassState> {
           turn(old.heading, degrees).abs() >= _step ||
           (error - old.accuracy!).abs() >= 10) {
         _news.add(_heading = UserHeading(heading: degrees, accuracy: error));
-        rough.value = error >= _roughFrom;
+        rough.value = error >= (rough.value ? _exactFrom : _roughFrom);
       }
       value = CompassState.good;
     } else {
@@ -113,6 +118,7 @@ class Compass extends ValueNotifier<CompassState> {
   }
 
   void _forget() {
+    _silent?.cancel();
     _badSince?.cancel();
     _badSince = null;
     _heading = null;
