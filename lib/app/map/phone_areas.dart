@@ -159,8 +159,9 @@ class PhoneAreas implements AreaStore {
       },
       onCancel: () async {
         cancelled = true;
-        await begun.future.timeout(_makingTime, onTimeout: () {});
-        await from?.cancel();
+        final stopped = begun.future.then((_) => from?.cancel());
+        // The phone may be busy for longer. It is stopped then a little later.
+        await stopped.timeout(_makingTime, onTimeout: () => null);
       },
     );
     return out.stream;

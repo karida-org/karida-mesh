@@ -49,6 +49,11 @@ class _AreasScreenState extends State<AreasScreen> {
           listenable: areas,
           builder: (context, _) => Column(
             children: [
+              if (areas.unknown && areas.all.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: _unknown(t),
+                ),
               Expanded(
                 child: !areas.loaded
                     ? const Center(child: CircularProgressIndicator())

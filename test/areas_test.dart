@@ -198,6 +198,81 @@ void main() {
       expect(areas.all, isEmpty);
     });
 
+    Future<void> soon() => Future.delayed(const Duration(milliseconds: 5));
+
+    test('half deleted while the phone is being read', () async {
+      phone = SimpleAreas(whole('A', 1));
+      areas = SavedAreas(phone);
+      await areas.refresh();
+      final a = areas.all.single;
+      final slow = phone.slow = Completer<void>();
+      final reading = areas.refresh();
+      phone.half = true;
+      expect(await areas.delete(a), isFalse);
+      slow.complete();
+      await reading;
+      phone.slow = null;
+      expect(a.ready, isFalse);
+      areas.resume(a, language: 'ja');
+      await soon();
+      // The phone is asked. Nothing is ready from memory.
+      expect(phone.asked, ['save A ja']);
+      expect(a.state, AreaState.saving);
+    });
+
+    test('one language becomes incomplete while the other loads', () async {
+      areas.save(plan('A'), language: 'ja');
+      await phone.arrives(1);
+      await soon();
+      phone.parts[1] = StoredPart(1, plan('A'), 'ja', share: 0.8);
+      await phone.arrives(1);
+      await soon();
+      expect(areas.all.single.state, AreaState.stopped);
+    });
+
+    test('the phone cannot be read at the end: not "ready"', () async {
+      areas.save(plan('A'), language: 'ja');
+      await phone.arrives(1);
+      await soon();
+      phone.broken = true;
+      await phone.arrives(1);
+      await soon();
+      expect(areas.all.single.state, AreaState.stopped);
+    });
+
+    test('an old answer does not undo "ready"', () async {
+      areas.save(plan('A'), language: 'ja');
+      await phone.arrives(1);
+      await soon();
+      final slow = phone.slow = Completer<void>();
+      final reading = areas.refresh();
+      phone.slow = null;
+      await phone.arrives(1);
+      await soon();
+      expect(areas.all.single.ready, isTrue);
+      slow.complete();
+      await reading;
+      expect(areas.all.single.ready, isTrue);
+    });
+
+    test('what the phone makes after a delete is deleted too', () async {
+      areas.save(plan('A'), language: 'ja');
+      await areas.delete(areas.all.single);
+      phone.parts[9] = StoredPart(9, plan('A'), 'ja');
+      await areas.refresh();
+      await soon();
+      expect(areas.all, isEmpty);
+      expect(phone.parts, isEmpty);
+    });
+
+    test('a cancel that fails does not block the delete', () async {
+      phone.cancelFails = true;
+      areas.save(plan('A'), language: 'ja');
+      await phone.arrives(0.4);
+      expect(await areas.delete(areas.all.single), isTrue);
+      expect(areas.all, isEmpty);
+    });
+
     test('the map on the server has changed', () async {
       phone = SimpleAreas(whole('A', 1));
       areas = SavedAreas(phone);
@@ -402,9 +477,29 @@ void main() {
         await t.pump();
         expect(t.widget<FilledButton>(button).onPressed, isNotNull);
 
-        // The frame fits again after the phone was turned.
+        // An empty name stays empty when the keyboard changes its height.
+        final field = find.byType(TextField);
+        await t.ensureVisible(field);
+        await t.enterText(field, '');
+        for (final height in [300.0, 260.0, 0.0]) {
+          t.view.viewInsets = FakeViewPadding(bottom: height);
+          await t.pump();
+        }
+        expect(t.widget<TextField>(field).controller!.text, isEmpty);
+
+        // While the map is still moving, another size stays there.
         MapCamera? to;
-        SimpleMap.last.mover.onGo = (x) => to = x;
+        SimpleMap.last.mover
+          ..onGo = ((x) => to = x)
+          ..now = () => const MapCamera(Spot(35.6, 139.3), 11);
+        await t.ensureVisible(find.text('20 km'));
+        await t.pump();
+        await t.tap(find.text('20 km'));
+        expect(to!.at.lat, 35.6);
+        await t.tap(find.text('10 km'));
+        SimpleMap.last.mover.now = null;
+
+        // The frame fits again after the phone was turned.
         t.view.physicalSize = const Size(720, 360);
         await t.pump();
         await t.pump();

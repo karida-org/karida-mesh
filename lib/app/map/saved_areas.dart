@@ -177,7 +177,11 @@ class SavedAreas extends ChangeNotifier {
         (found[p.plan.key] ??= []).add(p);
       }
       for (final MapEntry(:key, value: its) in found.entries) {
-        if (_deleted.contains(key)) continue;
+        if (_deleted.contains(key)) {
+          // Made by the phone after the app had stopped waiting for it.
+          _store.delete(key).ignore();
+          continue;
+        }
         var a = _all.where((a) => a.plan.key == key).firstOrNull;
         if (a == null) {
           _all.add(a = SavedArea(its.first.plan));
@@ -257,7 +261,9 @@ class SavedAreas extends ChangeNotifier {
       return true;
     } catch (_) {
       // Something may be gone already. Never call that ready.
-      a._state = AreaState.stopped;
+      a
+        .._parts.clear()
+        .._state = AreaState.stopped;
       _tell();
       await refresh();
       return false;
@@ -286,15 +292,37 @@ class SavedAreas extends ChangeNotifier {
           await _one(a, turn, l);
           if (!(a._parts[l]?.complete ?? false)) break;
         }
-        if (a._complete) end = AreaState.ready;
+        if (a._complete) end = await _check(a);
       } catch (_) {
         end = AreaState.stuck;
       }
-      if (a._turn == turn) a._state = end;
+      if (a._turn == turn) {
+        a
+          .._state = end
+          .._turn += 1; // A refresh from before this knows less.
+      }
       _now = null;
       _tell();
     }
     _working = false;
+  }
+
+  /// Asks the phone once more: one language can become incomplete while the
+  /// other one is loading.
+  Future<AreaState> _check(SavedArea a) async {
+    try {
+      final there = [
+        for (final p in await _store.list())
+          if (p.plan.key == a.plan.key) p,
+      ];
+      a._parts.clear();
+      for (final p in there) {
+        a._parts[p.language] = p;
+      }
+      return a._complete ? AreaState.ready : AreaState.stopped;
+    } catch (_) {
+      return AreaState.stopped;
+    }
   }
 
   /// Until everything of this language is there, somebody stops it, or nothing
@@ -363,10 +391,11 @@ class SavedAreas extends ChangeNotifier {
   Future<void> _stop() => _stopping ??= () async {
     try {
       await _saving?.cancel();
-    } finally {
-      _saving = null;
-      if (_done case final d? when !d.isCompleted) d.complete();
+    } catch (_) {
+      // Nobody listens any more, and nothing else can be done here.
     }
+    _saving = null;
+    if (_done case final d? when !d.isCompleted) d.complete();
   }();
 
   void _tell() {

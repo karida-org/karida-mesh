@@ -20,8 +20,18 @@ class SimpleAreas implements AreaStore {
   bool? online = true;
 
   @override
-  Future<List<StoredPart>> list() async =>
-      broken ? throw StateError('broken') : [...parts.values];
+  Future<List<StoredPart>> list() async {
+    if (broken) throw StateError('broken');
+    final now = [...parts.values];
+    await slow?.future;
+    return now;
+  }
+
+  /// Lets [list] wait, with what it has read at the beginning.
+  Completer<void>? slow;
+
+  /// The phone deletes the first part only and then fails.
+  bool half = false;
 
   @override
   Stream<StoredPart> save(AreaPlan plan, String language) {
@@ -38,12 +48,18 @@ class SimpleAreas implements AreaStore {
 
   Stream<StoredPart> _go(StoredPart p) {
     late final StreamController<StoredPart> c;
-    c = StreamController(onCancel: () => running.remove(c));
+    c = StreamController(
+      onCancel: () {
+        running.remove(c);
+        if (cancelFails) throw StateError('cancel');
+      },
+    );
     running.add(c);
     _last = p;
     return c.stream;
   }
 
+  bool cancelFails = false;
   late StoredPart _last;
 
   Future<void> arrives(double share, {int bytes = 0}) async {
@@ -72,6 +88,10 @@ class SimpleAreas implements AreaStore {
   @override
   Future<void> delete(String key) async {
     if (broken) throw StateError('broken');
+    if (half) {
+      parts.remove(parts.values.firstWhere((p) => p.plan.key == key).id);
+      throw StateError('half');
+    }
     parts.removeWhere((_, p) => p.plan.key == key);
     deleted.add(key);
   }

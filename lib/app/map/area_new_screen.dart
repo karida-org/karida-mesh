@@ -33,6 +33,9 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
   final _mover = MapMover();
   final _name = TextEditingController();
   late Spot _at = widget.from.at;
+
+  /// The map may still be moving. What the user sees in the frame counts.
+  Spot get _here => _mover.now?.call()?.at ?? _at;
   late final Timer _clock;
   late double _zoom = widget.from.zoom;
   double _km = 10;
@@ -46,10 +49,13 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
     _clock = Timer.periodic(const Duration(seconds: 3), (_) => setState(() {}));
   }
 
+  bool _named = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_name.text.isNotEmpty) return;
+    if (_named) return;
+    _named = true;
     final t = L10n.of(context);
     final taken = {for (final a in widget.areas.all) a.plan.name};
     var n = 1;
@@ -82,7 +88,7 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
 
   void _choose(double km) {
     setState(() => _km = km);
-    if (!_far(_zoom)) _mover.go(_camera(_at));
+    if (!_far(_zoom)) _mover.go(_camera(_here));
   }
 
   void _moved(MapCamera c) {
@@ -94,15 +100,13 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
 
   void _save() {
     final t = L10n.of(context);
-    // The map may still be moving. What the user sees in the frame counts.
-    final at = _mover.now?.call()?.at ?? _at;
     final made = DateTime.now();
     final name = _name.text.trim();
     widget.areas.save(
       AreaPlan(
         key: '${made.microsecondsSinceEpoch}',
         name: name.isEmpty ? t.areaDefault(widget.areas.all.length + 1) : name,
-        centre: at,
+        centre: _here,
         km: _km,
         made: made,
       ),
@@ -154,7 +158,7 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
       _start = _far(_zoom) ? widget.from : _camera(_at);
     } else if (!_far(_zoom)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _mover.go(_camera(_at));
+        if (mounted) _mover.go(_camera(_here));
       });
     }
   }
