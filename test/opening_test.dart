@@ -9,7 +9,14 @@ void main() {
   test('the whole mark is read', () {
     final all = [MarkPaths.bean, ...MarkPaths.waves, ...MarkPaths.seeds]
         .map(MarkPainter.readPath)
-        .map((p) => p.getBounds())
+        .expand((p) => p.computeMetrics())
+        .expand(
+          (m) => [
+            for (var i = 0; i <= 200; i++)
+              m.getTangentForOffset(m.length * i / 200)!.position,
+          ],
+        )
+        .map((o) => o & Size.zero)
         .reduce((a, b) => a.expandToInclude(b));
     expect(all.left, closeTo(107, 2));
     expect(all.top, closeTo(54, 2));

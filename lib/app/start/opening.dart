@@ -50,7 +50,7 @@ class _OpeningState extends State<Opening> with SingleTickerProviderStateMixin {
     if (_begun || _over) return;
     _begun = true;
     // Without motion: the finished mark for a moment.
-    if (MediaQuery.disableAnimationsOf(context)) _run.value = 0.6;
+    if (MediaQuery.disableAnimationsOf(context)) _run.value = 0.65;
     _run.forward();
   }
 
