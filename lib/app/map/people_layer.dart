@@ -30,9 +30,11 @@ class PeopleLayer extends StatelessWidget {
       for (final m in input.marks.reversed) _person(m),
     ];
     return [
+      // Below the others, so that a person or waypoint at the same place can
+      // still be tapped.
+      if (input.found case (final at, final name)) _found(at, name),
       ...all.where((i) => !i.selected),
       ...all.where((i) => i.selected),
-      if (input.found case (final at, final name)) _found(at, name),
     ];
   }
 

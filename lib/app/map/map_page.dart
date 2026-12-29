@@ -276,6 +276,7 @@ class _MapPageState extends State<MapPage> {
       _placed = true;
       _mover.go(above(at, height / 2, zoom, _camera));
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _close() {

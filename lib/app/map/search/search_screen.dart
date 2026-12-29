@@ -146,7 +146,9 @@ class _SearchScreenState extends State<SearchScreen> {
         _note(t.searchSimilar)
       else
         // Only read aloud: that there is an answer now.
+        // A new one for each answer, also if the number is the same.
         Semantics(
+          key: ObjectKey(found),
           liveRegion: true,
           label: t.searchCount(found.all.length),
           child: const SizedBox(height: 4),
