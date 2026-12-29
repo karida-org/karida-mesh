@@ -290,6 +290,23 @@
       }
     }
   },
+  "removeNamed": "Remove \"{team}\"",
+  "@removeNamed": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "teamInUse": "\"{team}\" is in use now. Switch to another team first.",
+  "@teamInUse": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "changedElsewhere": "The settings of your device were also changed in another way, so undo and trying again are not possible here.",
   "teamGone": "\"{team}\" is not on your device any more.",
   "@teamGone": {
     "placeholders": {

@@ -73,6 +73,23 @@ void main() {
     await until(() => last(hana()) == Delivery.received);
   });
 
+  test('a packet without a time does not bring back an old one', () async {
+    final now = DateTime.now();
+    final hana = s.snapshot!.nodes[SimulatedLink.hana]!;
+    store.savePeer(SimulatedLink.own, hana.with_(lastHeard: now));
+    s.snapshot!.nodes[SimulatedLink.hana] = hana.with_(
+      lastHeard: now.subtract(const Duration(days: 192)),
+    );
+    link.receive(
+      FromRadio(
+        packet: MeshPacket(from: SimulatedLink.hana, to: SimulatedLink.own),
+      ),
+    );
+    await until(() => s.packets == 1);
+    final kept = store.peers(SimulatedLink.own)[SimulatedLink.hana]!;
+    expect(kept.lastHeard!.difference(now).inSeconds, 0);
+  });
+
   test('nobody heard, and a late confirmation corrects it', () async {
     link
       ..silent = true

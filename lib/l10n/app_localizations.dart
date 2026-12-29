@@ -856,6 +856,24 @@ abstract class L10n {
   /// **'\"{team}\" is removed'**
   String removed(String team);
 
+  /// No description provided for @removeNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{team}\"'**
+  String removeNamed(String team);
+
+  /// No description provided for @teamInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{team}\" is in use now. Switch to another team first.'**
+  String teamInUse(String team);
+
+  /// No description provided for @changedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings of your device were also changed in another way, so undo and trying again are not possible here.'**
+  String get changedElsewhere;
+
   /// No description provided for @teamGone.
   ///
   /// In en, this message translates to:

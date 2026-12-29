@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
+import 'package:karida_mesh/app/join_confirm_screen.dart';
 import 'package:karida_mesh/app/my_device.dart';
 import 'package:karida_mesh/app/other_teams_screen.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
@@ -26,11 +27,12 @@ void main() {
       addTearDown(() => folder.deleteSync(recursive: true));
       final l = lookupL10n(Locale(lang));
 
+      late SimulatedLink link;
       await t.runAsync(() async {
         final c = AppController(
           folder,
           makeLink: (_) =>
-              SimulatedLink(delay: const Duration(milliseconds: 1)),
+              link = SimulatedLink(delay: const Duration(milliseconds: 1)),
           makeWriter: (s) =>
               SettingsWriter(s, quietTime: const Duration(milliseconds: 100)),
         );
@@ -67,26 +69,33 @@ void main() {
         await c.connect(const MyDevice(SimulatedLink.id, 'Simulated'));
         await until(() => c.isReady);
         await c.change(
-          JoinPlan(c.data!.settings, TeamLink([team('Two', key: 7)])).after,
+          JoinPlan(
+            c.data!.settings,
+            TeamLink([
+              team('Two', key: 7),
+              team('Mid', key: 8),
+              team('End', key: 9),
+            ]),
+          ).after,
         );
         await until(() => c.isReady && !c.changing);
         final before = c.data!.settings;
         final all = names();
         expect(all.first, 'Two');
-        final gone = all[1];
+        const gone = 'Mid'; // There are others after it.
 
-        await t.pumpWidget(
-          MaterialApp(
-            theme: MeshTheme.light,
-            locale: Locale(lang),
-            localizationsDelegates: L10n.localizationsDelegates,
-            supportedLocales: L10n.supportedLocales,
-            home: OtherTeamsScreen(c),
-          ),
+        Widget app(Widget home, Key key) => MaterialApp(
+          key: key,
+          theme: MeshTheme.light,
+          locale: Locale(lang),
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          home: home,
         );
+        await t.pumpWidget(app(OtherTeamsScreen(c), UniqueKey()));
         await until(() => true);
         expect(find.text('Two'), findsNothing, reason: 'it is in use');
-        await t.tap(find.byTooltip(l.removeQuestion(gone)));
+        await t.tap(find.byTooltip(l.removeNamed(gone)));
         await until(() => true);
         expect(find.text(l.removeQuestion(gone)), findsOneWidget);
         expect(find.text(l.goesAway(gone)), findsOneWidget);
@@ -101,6 +110,55 @@ void main() {
         await until(() => !c.changing);
         expect(find.text(l.undone), findsOneWidget);
         expect(c.data!.settings.sameAs(before), isTrue);
+
+        // The connection ends in the middle. Nobody else's key is lost.
+        await t.pumpWidget(app(OtherTeamsScreen(c), UniqueKey()));
+        await until(() => true);
+        await t.tap(find.byTooltip(l.removeNamed(gone)));
+        await until(() => true);
+        link.loseAfterChanges = 2;
+        await press(l.remove);
+        await until(() => !c.changing && c.isReady);
+        expect(find.text(l.removed(gone)), findsNothing);
+        expect(names().toSet(), containsAll([...all]..remove(gone)));
+        await press(l.undo);
+        await until(() => !c.changing);
+        expect(c.data!.settings.sameAs(before), isTrue);
+
+        // Another app adds a team while the page is open: no undo over it.
+        await t.pumpWidget(app(OtherTeamsScreen(c), UniqueKey()));
+        await until(() => true);
+        await t.tap(find.byTooltip(l.removeNamed(gone)));
+        await until(() => true);
+        await press(l.remove);
+        await until(() => !c.changing);
+        await c.change(
+          JoinPlan(c.data!.settings, TeamLink([team('Else', key: 5)])).after,
+        );
+        await until(() => c.isReady);
+        expect(find.text(l.changedElsewhere), findsOneWidget);
+        expect(find.text(l.undo), findsNothing);
+
+        // It is in use now, or gone, although the page still offers it.
+        for (final (name, key, text) in [
+          ('Else', 5, l.teamInUse('Else')),
+          (gone, 8, l.teamGone(gone)),
+        ]) {
+          await t.pumpWidget(
+            app(
+              JoinConfirmScreen(
+                c,
+                TeamLink([team(name, key: key)]),
+                alreadyThere: true,
+                remove: true,
+              ),
+              UniqueKey(),
+            ),
+          );
+          await until(() => true);
+          expect(find.text(text), findsOneWidget);
+          expect(find.text(l.remove), findsNothing);
+        }
         await t.pumpWidget(const SizedBox());
         c.dispose();
       });

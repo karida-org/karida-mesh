@@ -489,6 +489,20 @@ class L10nEn extends L10n {
   }
 
   @override
+  String removeNamed(String team) {
+    return 'Remove \"$team\"';
+  }
+
+  @override
+  String teamInUse(String team) {
+    return '\"$team\" is in use now. Switch to another team first.';
+  }
+
+  @override
+  String get changedElsewhere =>
+      'The settings of your device were also changed in another way, so undo and trying again are not possible here.';
+
+  @override
   String teamGone(String team) {
     return '\"$team\" is not on your device any more.';
   }

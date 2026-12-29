@@ -15,8 +15,9 @@ First version, in development.
 - Search for mountains, huts, stations, towns and other places in Japan by name, see them on the map, and set a waypoint there. Needs the internet
 - Save map areas at home and use them without a signal
 - The logo is drawn when the app starts, with the name below it. A tap skips it
-- Join a team by QR code or link, invite others, switch to another team, or remove a team. Undo is possible right after. Only for the SenseCAP T1000-E
+- Join a team by QR code or link, invite others, switch to another team, or remove a team. Undo is possible right after
 - Create a team, with a new key, and invite others right away
+- The app changes the settings of the SenseCAP T1000-E only. Other devices work for messages and the map
 - Start screen, light and dark
 - Error reports to Karida, only if you agree. The app asks after the first error, and there is a switch under "About this app"
 - Sign in to your Karida account with a code by email. The app works without it, and nothing is uploaded

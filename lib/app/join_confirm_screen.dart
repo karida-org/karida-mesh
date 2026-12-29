@@ -59,6 +59,9 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
 
   /// What was on the device when we started writing.
   DeviceSettings? _from;
+
+  /// What the device told right after we wrote.
+  DeviceSettings? _read;
   WriteResult? _result;
   bool _busy = false;
 
@@ -67,10 +70,33 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       ? JoinPlan.remove(device, widget.link.channels.first)
       : JoinPlan(device, widget.link);
   bool get _isUndo => identical(_target, _before);
+
+  /// Somebody switched to it with another app meanwhile.
+  bool get _isInUse {
+    final main = c.data!.settings.main;
+    return main != null &&
+        DeviceSettings.idOf(main.settings) ==
+            DeviceSettings.idOf(widget.link.channels.first);
+  }
+
+  /// Another app has added a team or changed the radio since our first try.
+  /// Trying again or undo would take that away without a word.
+  bool get _changedElsewhere {
+    if (!_canWrite || _before == null) return false;
+    final now = c.data!.settings;
+    final ours = [_before!, ?_from, ?_wanted];
+    final known = {
+      for (final d in ours)
+        for (final s in d.inUse) DeviceSettings.idOf(s),
+    };
+    return !now.inUse.every((s) => known.contains(DeviceSettings.idOf(s))) ||
+        ![...ours, ?_read].any(now.sameRadio);
+  }
+
   bool get _canWrite => c.isReady && c.current?.id == _device;
 
   Future<void> _write(DeviceSettings target) async {
-    if (!_canWrite || _busy) return;
+    if (!_canWrite || _busy || _changedElsewhere) return;
     _before ??= widget.before ?? c.data!.settings;
     setState(() {
       _busy = true;
@@ -88,6 +114,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
     setState(() {
       _busy = false;
       _result = result;
+      _read = _canWrite ? c.data!.settings : null;
     });
     final front = ModalRoute.of(context)?.isCurrent ?? false;
     if (_isNewTeam && front) _invite();
@@ -187,7 +214,10 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       JoinProblem.noRadio => t.noRadioYet,
       JoinProblem.noPlace => t.noPlace,
       JoinProblem.unknownRadio => t.unknownRadio,
-      null when widget.remove => p.changesNothing ? t.teamGone(team) : null,
+      null when widget.remove =>
+        _isInUse
+            ? t.teamInUse(team)
+            : (p.removed.isEmpty ? t.teamGone(team) : null),
       null => p.changesNothing && !c.unsaved ? t.alreadyIn(team) : null,
     };
     if (why != null) {
@@ -304,7 +334,12 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
             onPressed: () => Navigator.of(context).pop(),
             child: Text(t.done),
           ),
-        if (!_isUndo) ..._undo(t),
+        if (!_isUndo)
+          if (_changedElsewhere) ...[
+            const SizedBox(height: 16),
+            Text(t.changedElsewhere),
+          ] else
+            ..._undo(t),
       ];
     }
     final hasOld = r == WriteResult.unchanged && _from!.sameAs(_before!);
@@ -325,11 +360,14 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       const SizedBox(height: 12),
       Semantics(liveRegion: true, child: Text(_now(t))),
       const SizedBox(height: 24),
-      FilledButton(
-        onPressed: _canWrite ? () => _write(_target!) : null,
-        child: Text(t.tryAgain),
-      ),
-      if (!hasOld && !_isUndo) ..._undo(t),
+      if (_changedElsewhere)
+        Text(t.changedElsewhere)
+      else
+        FilledButton(
+          onPressed: _canWrite ? () => _write(_target!) : null,
+          child: Text(t.tryAgain),
+        ),
+      if (!hasOld && !_isUndo && !_changedElsewhere) ..._undo(t),
       ..._close(context),
     ];
   }

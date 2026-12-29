@@ -442,8 +442,22 @@ class L10nJa extends L10n {
   }
 
   @override
+  String removeNamed(String team) {
+    return '「$team」を削除';
+  }
+
+  @override
+  String teamInUse(String team) {
+    return '「$team」は使用中です。先にほかのチームに切り替えてください。';
+  }
+
+  @override
+  String get changedElsewhere =>
+      'デバイスの設定が別の方法でも変更されたため、ここでは元に戻したり、もう一度試したりできません。';
+
+  @override
   String teamGone(String team) {
-    return '「$team」はデバイスにありません。';
+    return '「$team」はデバイスにはもうありません。';
   }
 
   @override
