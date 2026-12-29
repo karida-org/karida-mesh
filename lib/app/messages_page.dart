@@ -8,8 +8,9 @@ import 'person_list.dart';
 import 'widgets.dart';
 
 class MessagesPage extends StatefulWidget {
-  const MessagesPage(this.c, {super.key});
+  const MessagesPage(this.c, {required this.visible, super.key});
   final AppController c;
+  final bool visible;
 
   @override
   State<MessagesPage> createState() => _MessagesPageState();
@@ -35,8 +36,20 @@ class _MessagesPageState extends State<MessagesPage> {
             child: SegmentedButton<bool>(
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: true, label: Text(t.teamEverybody)),
-                ButtonSegment(value: false, label: Text(t.toOnePerson)),
+                ButtonSegment(
+                  value: true,
+                  label: _label(
+                    t.teamEverybody,
+                    widget.c.unseen(widget.c.teamTalk),
+                  ),
+                ),
+                ButtonSegment(
+                  value: false,
+                  label: _label(
+                    t.toOnePerson,
+                    widget.c.unseenTotal - widget.c.unseen(widget.c.teamTalk),
+                  ),
+                ),
               ],
               selected: {_team},
               onSelectionChanged: (s) => setState(() => _team = s.first),
@@ -52,9 +65,20 @@ class _MessagesPageState extends State<MessagesPage> {
           ),
         Expanded(
           key: const ValueKey('talk'),
-          child: _team ? ChatView(widget.c, low: tight) : PersonList(widget.c),
+          child: _team
+              ? ChatView(widget.c, low: tight, visible: widget.visible)
+              : PersonList(widget.c),
         ),
       ],
     );
   }
+
+  static Widget _label(String text, int unseen) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 6,
+    children: [
+      Flexible(child: Text(text)),
+      if (unseen > 0) NewCount(unseen),
+    ],
+  );
 }

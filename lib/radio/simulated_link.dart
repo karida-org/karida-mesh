@@ -13,7 +13,13 @@ import 'mesh_link.dart';
 /// A made-up radio without Bluetooth. It answers like the firmware does, so
 /// the app can be tried and tested without a device.
 class SimulatedLink implements MeshLink {
-  SimulatedLink({this.delay = const Duration(milliseconds: 5)});
+  SimulatedLink({
+    this.delay = const Duration(milliseconds: 5),
+    this.answerAfter,
+  });
+
+  /// Hana answers each of our messages after this time.
+  final Duration? answerAfter;
 
   static const id = 'simulated';
   final Duration delay;
@@ -171,9 +177,23 @@ class SimulatedLink implements MeshLink {
 
   void _deliver(MeshPacket p) {
     receive(FromRadio(queueStatus: QueueStatus(meshPacketId: p.id)));
+    _answerLater(p);
     if (silent) return;
     Timer(delay * 20, () {
       if (!_events.isClosed) report(p.id, from: _isTeam(p) ? own : p.to);
+    });
+  }
+
+  void _answerLater(MeshPacket p) {
+    final after = answerAfter;
+    if (after == null) return;
+    Timer(after, () {
+      if (_events.isClosed) return;
+      receiveText(
+        text: 'OK (${utf8.decode(p.decoded.payload)})',
+        id: p.id ^ 1,
+        to: _isTeam(p) ? 0xffffffff : own,
+      );
     });
   }
 

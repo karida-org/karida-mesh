@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/message.dart';
 import '../l10n/app_localizations.dart';
 import 'app_controller.dart';
 import 'devices_page.dart';
 import 'messages_page.dart';
+import 'person_list.dart';
 import 'team_page.dart';
 import 'widgets.dart';
 
@@ -20,9 +22,38 @@ class _HomeScreenState extends State<HomeScreen> {
   late int _page = widget.c.current == null ? 2 : 0;
 
   @override
+  void initState() {
+    super.initState();
+    widget.c.openTalk.addListener(_openTalk);
+    // The tap may have started the app.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openTalk());
+  }
+
+  @override
+  void dispose() {
+    widget.c.openTalk.removeListener(_openTalk);
+    super.dispose();
+  }
+
+  void _openTalk() {
+    final c = widget.c;
+    final talk = c.openTalk.value;
+    if (talk == null || !mounted) return;
+    c.openTalk.value = null;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    setState(() => _page = 0);
+    final peer = Talk.peerOf(talk);
+    // Private messages of another own device are not on the screen.
+    if (peer != null && talk == c.personTalk(peer)) {
+      openPerson(context, c, peer);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final c = widget.c;
+    final front = ModalRoute.of(context)?.isCurrent ?? true;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -34,7 +65,11 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: IndexedStack(
                   index: _page,
-                  children: [MessagesPage(c), TeamPage(c), DevicesPage(c)],
+                  children: [
+                    MessagesPage(c, visible: _page == 0 && front),
+                    TeamPage(c),
+                    DevicesPage(c),
+                  ],
                 ),
               ),
             ],
@@ -49,7 +84,14 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            icon: ListenableBuilder(
+              listenable: c,
+              builder: (_, _) => Badge(
+                isLabelVisible: c.unseenTotal > 0,
+                label: Text('${c.unseenTotal}'),
+                child: const Icon(Icons.chat_bubble_outline_rounded),
+              ),
+            ),
             label: t.tabMessages,
           ),
           NavigationDestination(

@@ -8,6 +8,7 @@ import '../data/mesh_store.dart';
 import '../data/message.dart';
 import '../data/messenger.dart';
 import '../log/app_log.dart';
+import '../notify/notifier.dart';
 import '../radio/ble_mesh_link.dart';
 import '../radio/mesh_link.dart';
 import '../radio/radio_session.dart';
@@ -19,16 +20,23 @@ import 'phone.dart';
 /// Holds the current device and connects to it again after the system closed
 /// the app.
 class AppController extends ChangeNotifier with WidgetsBindingObserver {
-  AppController(this.folder, {MeshLink Function(String id)? makeLink})
-    : store = MeshStore('${folder.path}/mesh.db'),
-      log = AppLog(File('${folder.path}/log.jsonl')),
-      _makeLink =
-          makeLink ??
-          ((id) => id == SimulatedLink.id
-              ? SimulatedLink(delay: const Duration(milliseconds: 40))
-              : BleMeshLink(id));
+  AppController(
+    this.folder, {
+    MeshLink Function(String id)? makeLink,
+    this.notifier = const NoNotifier(),
+  }) : store = MeshStore('${folder.path}/mesh.db'),
+       log = AppLog(File('${folder.path}/log.jsonl')),
+       _makeLink =
+           makeLink ??
+           ((id) => id == SimulatedLink.id
+               ? SimulatedLink(
+                   delay: const Duration(milliseconds: 40),
+                   answerAfter: const Duration(seconds: 8),
+                 )
+               : BleMeshLink(id));
 
   final Directory folder;
+  final Notifier notifier;
   final MeshStore store;
   final AppLog log;
   final MeshLink Function(String id) _makeLink;
@@ -41,6 +49,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   RadioState? _lastState;
   bool _disposed = false;
 
+  /// The app is on the screen, so nobody needs a notification.
+  bool _inFront =
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  bool get inFront => _inFront;
+
+  /// A conversation to open, after a tap on its notification.
+  final openTalk = ValueNotifier<String?>(null);
+
   MyDevice? get current => devices.where((d) => d.id == _currentId).firstOrNull;
   RadioState get state => session?.state ?? RadioState.off;
   bool get isReady => state == RadioState.ready;
@@ -51,6 +67,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
+    try {
+      await notifier.start((talk) => openTalk.value = talk);
+      _notifierReady = true;
+      await _checkTap(); // The screen may have been faster.
+    } catch (e) {
+      // Messages are more important than notifications.
+      log.add('notifications_failed', {'reason': '${e.runtimeType}'});
+    }
     log.add('app_start', {...await Phone.info()}..remove('battery'));
     _load();
     if (_wanted && current != null) await connect(current!);
@@ -66,7 +90,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       final known = devices.any((x) => x.id == d.id);
       final s = RadioSession(_makeLink(d.id), log, knownDevice: known);
       session = s;
-      messenger = Messenger(s, store, notifyListeners);
+      messenger = Messenger(s, store, notifyListeners, onReceived: _onReceived);
       s.addListener(_onSession);
     }
     if (devices.any((x) => x.id == d.id)) {
@@ -131,6 +155,74 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _candidate = null;
     _save();
     store.savePeers(data.nodeNum!, data.nodes.values);
+    if (_inFront) unawaited(_quietly(notifier.askPermission));
+  }
+
+  String? get teamTalk =>
+      current?.channelId == null ? null : Talk.channel(current!.channelId!);
+  String? personTalk(int peer) =>
+      current?.num == null ? null : Talk.person(current!.num!, peer);
+
+  Map<String, int>? _unseen;
+
+  @override
+  void notifyListeners() {
+    _unseen = null;
+    super.notifyListeners();
+  }
+
+  int unseen(String? talk) => (_unseen ??= store.unseenCounts())[talk] ?? 0;
+
+  /// New messages in all conversations the app shows.
+  int get unseenTotal =>
+      unseen(teamTalk) +
+      others.fold(0, (sum, p) => sum + unseen(personTalk(p.num)));
+
+  void markSeen(String talk) {
+    if (_disposed) return;
+    store.markSeen(talk);
+    unawaited(_quietly(() => notifier.remove(talk)));
+    notifyListeners();
+  }
+
+  void _onReceived(String talk) {
+    if (_inFront) return; // The app shows a number instead.
+    final peer = Talk.peerOf(talk);
+    // Other channels are not on any screen yet.
+    if (peer == null && talk != teamTalk) return;
+    final list = store.unseen(talk);
+    if (list.isEmpty) return;
+    String name(int num) => data!.nodes[num]?.label ?? RadioSnapshot.idOf(num);
+    unawaited(
+      _quietly(
+        () => notifier.show(
+          talk: talk,
+          title: peer == null ? (data!.main?.name ?? '') : name(peer),
+          lines: [
+            for (final m in list)
+              peer == null ? '${name(m.from)}: ${m.text}' : m.text,
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool _notifierReady = false;
+
+  /// The app may have run without a screen until the tap.
+  Future<void> _checkTap() => _quietly(() async {
+    if (!_notifierReady) return; // [begin] looks again.
+    if (await Phone.isNewScreen()) await notifier.checkLaunch();
+  });
+
+  Future<void> _quietly(Future<void> Function() work) async {
+    try {
+      await work();
+    } catch (e) {
+      if (!_disposed) {
+        log.add('notification_failed', {'reason': '${e.runtimeType}'});
+      }
+    }
   }
 
   // What the screens show, also without a connection.
@@ -168,7 +260,12 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(session?.check());
+    _inFront = state == AppLifecycleState.resumed;
+    if (_inFront) {
+      unawaited(session?.check());
+      unawaited(_checkTap());
+      notifyListeners(); // What is on the screen counts as seen now.
+    }
   }
 
   void _load() {
@@ -205,6 +302,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     messenger?.dispose();
     session?.dispose();
+    openTalk.dispose();
     store.close();
     super.dispose();
   }

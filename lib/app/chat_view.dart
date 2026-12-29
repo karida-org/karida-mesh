@@ -13,11 +13,20 @@ import 'widgets.dart';
 
 /// The messages of the team, or with one [person], and the field to write.
 class ChatView extends StatefulWidget {
-  const ChatView(this.c, {this.person, this.low = false, super.key});
+  const ChatView(
+    this.c, {
+    this.person,
+    this.low = false,
+    this.visible = true,
+    super.key,
+  });
   final AppController c;
 
   /// Little height, see [LowRoom].
   final bool low;
+
+  /// False while another tab or screen covers it.
+  final bool visible;
   final int? person;
 
   @override
@@ -52,6 +61,12 @@ class _ChatViewState extends State<ChatView> {
     final person = widget.person;
     final list = person == null ? c.teamMessages : c.personMessages(person);
     final t = L10n.of(context);
+    final talk = person == null ? c.teamTalk : c.personTalk(person);
+    if (widget.visible && c.inFront && talk != null && c.unseen(talk) > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) c.markSeen(talk);
+      });
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

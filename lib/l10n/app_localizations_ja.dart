@@ -221,4 +221,17 @@ class L10nJa extends L10n {
 
   @override
   String get connectFailed => 'デバイスから応答がありません。電源が入っていて、近くにあるか確認してください。';
+
+  @override
+  String get notifyChannel => '新着メッセージ';
+
+  @override
+  String notifyMore(int n) {
+    return 'ほかに新着$n件';
+  }
+
+  @override
+  String unread(int n) {
+    return '新着$n件';
+  }
 }
