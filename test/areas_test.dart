@@ -160,10 +160,16 @@ void main() {
       await wait(250);
       expect(a.state, AreaState.saving);
       phone.online = false;
-      await wait(900);
-      expect(a.state, AreaState.saving);
+      await wait(450);
+      expect(a.state, AreaState.noInternet);
+      // A late report does not hide it.
+      await phone.arrives(0.6);
+      expect(a.state, AreaState.noInternet);
+      await wait(450);
       phone.online = true;
-      await wait(650);
+      await wait(100);
+      expect(a.state, AreaState.saving);
+      await wait(600);
       expect(a.state, AreaState.stuck);
       expect(areas.all[0].state, AreaState.saving);
     });

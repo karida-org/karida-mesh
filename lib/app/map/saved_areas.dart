@@ -343,8 +343,15 @@ class SavedAreas extends ChangeNotifier {
     _stopping = null;
     final part = a._parts[language];
     var quiet = Duration.zero;
-    final step = patience ~/ 9;
+    final step = patience ~/ 30;
+    var cut = false;
     final watch = Timer.periodic(step, (_) {
+      // Then the map package does not even try, and reports nothing.
+      if (a._turn == turn && online == cut) {
+        cut = !online;
+        a._state = cut ? AreaState.noInternet : AreaState.saving;
+        _tell();
+      }
       // Without internet, waiting is all right.
       if (a.state != AreaState.saving || !online) {
         quiet = Duration.zero;
@@ -359,7 +366,7 @@ class SavedAreas extends ChangeNotifier {
                 quiet = Duration.zero;
                 a._parts[language] = _further(a._parts[language], p);
                 if (a._turn != turn) return;
-                a._state = AreaState.saving;
+                a._state = cut ? AreaState.noInternet : AreaState.saving;
                 _tell();
               },
               onError: (Object e, StackTrace s) {

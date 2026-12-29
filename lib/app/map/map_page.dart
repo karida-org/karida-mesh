@@ -50,7 +50,7 @@ class _MapPageState extends State<MapPage> {
   /// The map is made only when somebody looks at it for the first time.
   late bool _made = widget.visible;
   late final Timer _clock, _net;
-  bool _online = true;
+  bool _online = true, _wasOnline = true;
   Size _size = Size.zero;
 
   MapCamera? _start;
@@ -89,10 +89,11 @@ class _MapPageState extends State<MapPage> {
     });
     _areas.addListener(_redraw);
     _net = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (!widget.visible || _areas.online == _online) return;
+      if (!widget.visible || _areas.online == _wasOnline) return;
+      _wasOnline = _areas.online;
       _redraw();
       // From now on it matters.
-      if (!_areas.online) unawaited(_areas.refresh());
+      if (!_wasOnline) unawaited(_areas.refresh());
     });
     if (widget.visible) _look();
   }
