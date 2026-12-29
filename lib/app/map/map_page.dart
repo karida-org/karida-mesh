@@ -50,7 +50,7 @@ class _MapPageState extends State<MapPage> {
   /// The map is made only when somebody looks at it for the first time.
   late bool _made = widget.visible;
   late final Timer _clock, _net;
-  bool _online = true;
+  bool _online = true, _wasOnline = true;
   Size _size = Size.zero;
 
   MapCamera? _start;
@@ -89,10 +89,11 @@ class _MapPageState extends State<MapPage> {
     });
     _areas.addListener(_redraw);
     _net = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (!widget.visible || _areas.online == _online) return;
+      if (!widget.visible || _areas.online == _wasOnline) return;
+      _wasOnline = _areas.online;
       _redraw();
       // From now on it matters.
-      if (!_areas.online) unawaited(_areas.refresh());
+      if (!_wasOnline) unawaited(_areas.refresh());
     });
     if (widget.visible) _look();
   }
@@ -282,17 +283,22 @@ class _MapPageState extends State<MapPage> {
 
   /// Without internet: what can the user expect from the map?
   Widget? _offlineNote(L10n t) {
-    if (_online || _failed) return null;
-    if (_areas.ready.isEmpty) return MapNote(t.offNone);
+    if (_online) return null;
+    // Then only a map that can be shown instead helps.
+    if (_failed && _settings.kind == MapKind.karida) return null;
+    if (_areas.ready.isEmpty) return _failed ? null : MapNote(t.offNone);
     final here = _areas.ready.any(
       (a) => inSquare(_camera.at, a.plan.centre, a.plan.km * 1000),
     );
-    if (!here) return MapNote(t.offBeyond);
+    if (!here) return _failed ? null : MapNote(t.offBeyond);
     if (_settings.kind == MapKind.karida) return MapNote(t.offSaved);
     return MapNote(
       t.offOther,
       action: t.offShow,
-      onTap: () => _settings.kind = MapKind.karida,
+      onTap: () {
+        _failed = false;
+        _settings.kind = MapKind.karida;
+      },
     );
   }
 

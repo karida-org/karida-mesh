@@ -149,6 +149,21 @@ void main() {
       expect((a.megabytes, a.share), (9, 0.9));
     });
 
+    test('the second language does not keep "No internet"', () async {
+      Future<void> wait(int ms) => Future.delayed(Duration(milliseconds: ms));
+      areas = SavedAreas(phone, patience: const Duration(milliseconds: 1500))
+        ..save(plan('A'), language: 'ja');
+      final a = areas.all.single;
+      await wait(20);
+      phone.online = false;
+      await wait(150);
+      expect(a.state, AreaState.noInternet);
+      await phone.arrives(1);
+      phone.online = true;
+      await wait(150);
+      expect(a.state, AreaState.saving);
+    });
+
     test('a full phone says nothing, so the app looks at the clock', () async {
       Future<void> wait(int ms) => Future.delayed(Duration(milliseconds: ms));
       areas = SavedAreas(phone, patience: const Duration(milliseconds: 450))
@@ -160,10 +175,16 @@ void main() {
       await wait(250);
       expect(a.state, AreaState.saving);
       phone.online = false;
-      await wait(900);
-      expect(a.state, AreaState.saving);
+      await wait(450);
+      expect(a.state, AreaState.noInternet);
+      // A late report does not hide it.
+      await phone.arrives(0.6);
+      expect(a.state, AreaState.noInternet);
+      await wait(450);
       phone.online = true;
-      await wait(650);
+      await wait(100);
+      expect(a.state, AreaState.saving);
+      await wait(600);
       expect(a.state, AreaState.stuck);
       expect(areas.all[0].state, AreaState.saving);
     });
@@ -490,6 +511,43 @@ void main() {
         expect(SimpleMap.last.kind, MapKind.karida);
         await close(t);
       });
+    });
+
+    testWidgets('a photo that cannot load leads to the saved map', (t) async {
+      await t.runAsync(() async {
+        final phone = SimpleAreas(whole('Tanzawa', 1))..online = false;
+        await open(t, phone);
+        await t.tap(find.byTooltip('Map type'));
+        await settle(t);
+        await t.tap(find.text('Aerial photo'));
+        await settle(t);
+        await t.tap(find.byTooltip('Close'));
+        await settle(t);
+
+        // Outside the saved area there is nothing better to show.
+        SimpleMap.last.onMoved(const MapCamera(Spot(36, 139.16), 13));
+        SimpleMap.last.onFailed();
+        await t.pump();
+        expect(find.text('The map cannot be loaded'), findsOneWidget);
+        expect(find.textContaining('No internet'), findsNothing);
+
+        SimpleMap.last.onMoved(const MapCamera(Spot(35.45, 139.16), 13));
+        await t.pump();
+        await t.tap(find.text('Show it'));
+        await settle(t);
+        expect(SimpleMap.last.kind, MapKind.karida);
+        expect(SimpleMap.last.empty, isFalse);
+        expect(find.text('The map cannot be loaded'), findsNothing);
+        expect(find.textContaining('Showing your saved map'), findsOneWidget);
+        await close(t);
+      });
+    });
+
+    test('Android may tell the app that there is no internet', () {
+      expect(
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync(),
+        contains('"android.permission.ACCESS_NETWORK_STATE"'),
+      );
     });
 
     testWidgets('says when the saved maps cannot be read', (t) async {
