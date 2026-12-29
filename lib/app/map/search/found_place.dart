@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -97,16 +96,18 @@ class FoundPlace {
 
   static bool _japanese(L10n t) => t.localeName == 'ja';
 
-  /// Close enough to recognise it, far enough to see all of it.
-  double get zoom => size > 0.02 && kind != 'town'
-      ? (log(360 / size) / ln2 - 0.3).clamp(7, 13).toDouble()
-      : switch (kind) {
-          'town' => 12,
-          'peak' => 13,
-          'hamlet' => 14,
-          'station' || 'hut' => 14.5,
-          _ => 13.5,
-        };
+  /// How long it is at most, if the map should show all of it. A town is shown
+  /// by its middle instead.
+  double? get metres => size > 0.02 && kind != 'town' ? size * 111320 : null;
+
+  /// Close enough to recognise a place without [metres].
+  double get zoom => switch (kind) {
+    'town' => 12,
+    'peak' => 13,
+    'hamlet' => 14,
+    'station' || 'hut' => 14.5,
+    _ => 13.5,
+  };
 
   @override
   String toString() => 'FoundPlace';

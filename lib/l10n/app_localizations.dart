@@ -2116,6 +2116,12 @@ abstract class L10n {
   /// **'Nothing has exactly this name. Similar names:'**
   String get searchSimilar;
 
+  /// No description provided for @searchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 place found} other{{count} places found}}'**
+  String searchCount(int count);
+
   /// No description provided for @searchFailed.
   ///
   /// In en, this message translates to:

@@ -1270,6 +1270,17 @@ class L10nEn extends L10n {
   String get searchSimilar => 'Nothing has exactly this name. Similar names:';
 
   @override
+  String searchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places found',
+      one: '1 place found',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get searchFailed => 'The search did not work. Do you have internet?';
 
   @override

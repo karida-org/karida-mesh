@@ -718,6 +718,14 @@
   "searchAbout": "Mountains, huts, stations, towns and more in Japan, but no addresses. The search needs the internet.",
   "searchNothing": "No place found. Addresses cannot be searched.",
   "searchSimilar": "Nothing has exactly this name. Similar names:",
+  "searchCount": "{count, plural, one{1 place found} other{{count} places found}}",
+  "@searchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "searchFailed": "The search did not work. Do you have internet?",
   "placeKind": "{kind, select, peak{Mountain} pass{Pass} ridge{Ridge} valley{Valley} cape{Cape} bay{Bay or strait} beach{Beach} spring{Spring} onsen{Hot spring} cave{Cave} rock{Rock} wetland{Wetland} lake{Lake or pond} waterfall{Waterfall} dam{Dam} river{River or stream} hut{Hut or shelter} camp{Campsite} viewpoint{Viewpoint} sight{Sight} island{Island} town{Town} hamlet{Small place} castle{Castle} lighthouse{Lighthouse} station{Station} ski{Ski area} park{Nature park} trail{Hiking route} cycling{Cycle route} other{Place}}",
   "@placeKind": {

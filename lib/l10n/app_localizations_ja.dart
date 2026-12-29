@@ -1173,7 +1173,12 @@ class L10nJa extends L10n {
   String get searchNothing => '見つかりませんでした。住所では検索できません。';
 
   @override
-  String get searchSimilar => '同じ名前の場所はありません。似た名前の場所：';
+  String get searchSimilar => '一致する場所は見つかりませんでした。名前が似ている場所：';
+
+  @override
+  String searchCount(int count) {
+    return '$count件見つかりました';
+  }
 
   @override
   String get searchFailed => '検索できませんでした。インターネット接続を確認してください。';
@@ -1202,7 +1207,7 @@ class L10nJa extends L10n {
       'viewpoint': '展望地',
       'sight': '名所',
       'island': '島',
-      'town': '市町村',
+      'town': '都市・町村',
       'hamlet': '集落・地名',
       'castle': '城・城跡',
       'lighthouse': '灯台',

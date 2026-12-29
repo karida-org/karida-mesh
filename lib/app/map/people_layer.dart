@@ -41,7 +41,10 @@ class PeopleLayer extends StatelessWidget {
     at,
     middle: PinView.height(large: true),
     selected: true,
-    onTap: null,
+    // Nothing more to show. But the map below must not take the touch,
+    // because it would close the place, or set a waypoint.
+    onTap: () {},
+    button: false,
     label: name,
     child: PinView.found(name: name),
   );
@@ -112,11 +115,11 @@ class PeopleLayer extends StatelessWidget {
                     translation: const Offset(-0.5, 0),
                     child: _LetMapMove(
                       child: Semantics(
-                        button: i.onTap != null,
+                        button: i.button && i.onTap != null,
                         selected: i.selected,
                         label: i.label,
                         excludeSemantics: i.label != null,
-                        onTap: i.label == null ? null : i.onTap,
+                        onTap: i.label == null || !i.button ? null : i.onTap,
                         child: _Press(onTap: i.onTap, child: i.child),
                       ),
                     ),
@@ -171,6 +174,7 @@ class _Item {
     required this.onTap,
     required this.child,
     this.label,
+    this.button = true,
   });
   final Key key;
   final Spot at;
@@ -182,6 +186,9 @@ class _Item {
   /// Read aloud instead of the texts in [child].
   final String? label;
   final VoidCallback? onTap;
+
+  /// Read aloud as something to tap.
+  final bool button;
   final Widget child;
 }
 

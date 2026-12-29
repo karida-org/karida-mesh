@@ -249,28 +249,32 @@ class _MapPageState extends State<MapPage> {
     _reveal(_spot(p), radius: p.place!.radius);
   }
 
-  /// Moves the map so that the panel does not cover [at]. With a [zoom] or a
-  /// [radius] it shows that much around it.
-  void _reveal(Spot at, {double? radius, double? zoom}) {
+  /// Moves the map so that the panel does not cover [at]. The circle with
+  /// [radius] fits above the panel, but the map does not come closer than it
+  /// was. A [found] place decides by itself how much is shown.
+  void _reveal(Spot at, {double? radius, FoundPlace? found}) {
     _waiting = null;
     // The panel covers a part of the map. Its height is known only later.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final height = _panel.currentContext?.size?.height;
       if (!mounted || height == null) return;
-      final free = max(80.0, _size.height - height);
-      final close = radius == null
-          ? zoom ?? max(12.0, _camera.zoom)
-          : zoomFor(2 * radius, at.lat, min(free, _size.width) * 0.7);
-      _placed = true;
-      _mover.go(
-        above(
-          at,
-          height / 2,
-          // Close enough to see the circle, but not closer than it was.
-          radius == null ? close : min(close, max(12, _camera.zoom)),
-          _camera,
+      final free = min(max(80.0, _size.height - height), _size.width);
+      final now = max(12.0, _camera.zoom);
+      final zoom = switch ((found?.metres, found, radius)) {
+        (final metres?, _, _) => zoomFor(
+          metres,
+          at.lat,
+          free * 0.85,
+        ).clamp(4, 13).toDouble(),
+        (_, final place?, _) => place.zoom,
+        (_, _, final radius?) => min(
+          zoomFor(2 * radius, at.lat, free * 0.7),
+          now,
         ),
-      );
+        _ => now,
+      };
+      _placed = true;
+      _mover.go(above(at, height / 2, zoom, _camera));
     });
   }
 
@@ -296,7 +300,15 @@ class _MapPageState extends State<MapPage> {
       _selected = _pin = null;
       _found = place;
     });
-    _reveal(place.at, zoom: place.zoom);
+    // The keyboard still covers a part of the page while it goes away. Only
+    // then the panel has its height.
+    FocusManager.instance.primaryFocus?.unfocus();
+    for (var i = 0; i < 120 && View.of(context).viewInsets.bottom > 0; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+    // Closed or replaced since then.
+    if (_found == place) _reveal(place.at, found: place);
   }
 
   // Waypoints.

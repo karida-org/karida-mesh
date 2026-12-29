@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/map/geo.dart';
+import 'package:karida_mesh/app/map/search/found_panel.dart';
 import 'package:karida_mesh/app/map/search/found_place.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
@@ -94,8 +95,9 @@ void main() {
     });
 
     test('a large place is shown as a whole', () {
-      expect(FoundPlace.of(lake)!.zoom, closeTo(9.2, 0.1));
+      expect(FoundPlace.of(lake)!.metres, closeTo(55660, 1));
       expect(FoundPlace.of(lake)!.large, isTrue);
+      expect(FoundPlace.of(yari)!.metres, isNull);
       expect(FoundPlace.of(yari)!.zoom, 13);
     });
 
@@ -276,6 +278,104 @@ void main() {
         final all = latin1.decode(f.readAsBytesSync());
         expect(all, isNot(contains('yari')), reason: f.path);
       }
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('the search key does not wait, and asks once', (t) async {
+      await open(t);
+      await t.enterText(find.byType(TextField), 'yari');
+      await t.testTextInput.receiveAction(TextInputAction.search);
+      await t.pump();
+      expect(asked, hasLength(1));
+      await t.pump(const Duration(seconds: 1));
+      expect(asked, hasLength(1));
+      await answer(t, 0, [yari]);
+      expect(find.textContaining('Mount Yari'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('results are announced, the source is not', (t) async {
+      final handle = t.ensureSemantics();
+      await open(t);
+      await type(t, 'yari');
+      await answer(t, 0, [yari, lake]);
+      expect(
+        t.getSemantics(find.bySemanticsLabel('2 places found')),
+        isSemantics(isLiveRegion: true),
+      );
+      expect(
+        t.getSemantics(find.text('© OpenStreetMap contributors')),
+        isSemantics(isLiveRegion: false),
+      );
+      handle.dispose();
+      await t.pumpWidget(const SizedBox());
+    });
+
+    // How far a place is from the top of the map, when the camera is [to].
+    double top(MapCamera to, double lat, double height) {
+      final metres = distance(to.at, Spot(lat, to.at.lon));
+      final up = pointsFor(metres, lat, to.zoom);
+      return height / 2 + (lat > to.at.lat ? -up : up);
+    }
+
+    for (final (size, scale) in [
+      (const Size(360, 720), 1.0),
+      (const Size(360, 720), 2.0),
+      (const Size(320, 568), 1.3),
+      (const Size(667, 375), 1.0),
+      (const Size(844, 390), 1.3),
+    ]) {
+      testWidgets('above the panel, also after the keyboard: $size, $scale', (
+        t,
+      ) async {
+        await open(t, size: size, scale: scale);
+        t.view.viewInsets = FakeViewPadding(bottom: size.height * 0.45);
+        addTearDown(t.view.resetViewInsets);
+        await type(t, 'x');
+        await answer(t, 0, [lake, yari]);
+        MapCamera? to;
+        SimpleMap.last.mover.onGo = (x) => to = x;
+        await t.tap(find.textContaining('琵琶湖'));
+        // It goes away while the page closes.
+        for (var i = 5; i >= 0; i--) {
+          await t.pump(const Duration(milliseconds: 60));
+          t.view.viewInsets = FakeViewPadding(bottom: size.height * 0.08 * i);
+        }
+        await t.pumpAndSettle();
+        final map = t.getRect(find.byType(SimpleMap));
+        final panel = t.getRect(find.byType(FoundPanel)).top - map.top;
+        // The whole lake, from its north to its south.
+        expect(top(to!, 35.55, map.height), greaterThanOrEqualTo(0));
+        expect(top(to!, 35.05, map.height), lessThanOrEqualTo(panel));
+        expect(top(to!, 35.3, map.height), closeTo(panel / 2, 2));
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('a waypoint takes the place of what was found', (t) async {
+      await open(t);
+      await type(t, 'yari');
+      await answer(t, 0, [yari]);
+      await t.tap(find.textContaining('Mount Yari'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Set a waypoint here'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Search for a place'));
+      await t.pumpAndSettle();
+      await type(t, 'biwa');
+      await answer(t, 1, [lake]);
+      await t.tap(find.textContaining('琵琶湖'));
+      await t.pumpAndSettle();
+      expect(SimpleMap.last.found, isNotNull);
+      expect(SimpleMap.last.selectedPin, isNull);
+      SimpleMap.last.onPin!(SimpleMap.last.pins.single.id);
+      await t.pumpAndSettle();
+      expect(SimpleMap.last.found, isNull);
+      expect(SimpleMap.last.selectedPin, isNotNull);
+      await t.pumpWidget(const SizedBox());
       expect(t.takeException(), isNull);
     });
 

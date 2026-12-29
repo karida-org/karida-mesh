@@ -113,7 +113,9 @@ class _SearchScreenState extends State<SearchScreen> {
           preferredSize: const Size.fromHeight(3),
           child: SizedBox(
             height: 3,
-            child: _busy ? const LinearProgressIndicator() : null,
+            child: _busy
+                ? LinearProgressIndicator(semanticsLabel: t.searching)
+                : null,
           ),
         ),
       ),
@@ -140,14 +142,22 @@ class _SearchScreenState extends State<SearchScreen> {
     if (found == null) return [_note(t.searchAbout)];
     if (found.all.isEmpty) return [_note(t.searchNothing)];
     return [
-      if (found.similar) _note(t.searchSimilar),
+      if (found.similar)
+        _note(t.searchSimilar)
+      else
+        // Only read aloud: that there is an answer now.
+        Semantics(
+          liveRegion: true,
+          label: t.searchCount(found.all.length),
+          child: const SizedBox(height: 4),
+        ),
       for (final p in found.all) _row(t, p),
-      _note('© OpenStreetMap contributors', size: 12),
+      _note('© OpenStreetMap contributors', size: 12, live: false),
     ];
   }
 
-  Widget _note(String text, {double? size}) => Semantics(
-    liveRegion: true,
+  Widget _note(String text, {double? size, bool live = true}) => Semantics(
+    liveRegion: live,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Text(
