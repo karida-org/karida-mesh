@@ -167,6 +167,7 @@ void main() {
       ..kind = MapKind.photo
       ..names = false
       ..threeD = true
+      ..seeSources(MapKind.photo)
       ..camera = const MapCamera(Spot(35, 139), 12);
     final s = MapSettings(folder);
     expect(
@@ -174,6 +175,8 @@ void main() {
       (MapKind.photo, false, true, false),
     );
     expect(s.camera!.zoom, 12);
+    expect(s.sourcesSeen(MapKind.photo), isTrue);
+    expect(s.sourcesSeen(MapKind.karida), isFalse);
     File('${folder.path}/map.json').writeAsStringSync('{"kind":');
     expect(MapSettings(folder).kind, MapKind.karida);
   });
@@ -329,6 +332,54 @@ void main() {
       await t.pumpWidget(const SizedBox());
       c.dispose();
     }
+
+    testWidgets('the sources are written out only the first time', (t) async {
+      await t.runAsync(() => open(t, 'en'));
+      // Once more, with the clock of the test.
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(
+        KaridaMesh(c, locale: const Locale('en'), map: SimpleMap.new),
+      );
+      await t.pump();
+      final line = find.textContaining('OpenStreetMap');
+      Future<void> toMap() async {
+        await t.tap(find.text('Map').last);
+        await t.pump();
+      }
+
+      await toMap();
+      expect(line, findsOneWidget);
+      await t.pump(const Duration(seconds: 4));
+      expect(line, findsOneWidget);
+      await t.pump(const Duration(seconds: 2));
+      expect(line, findsNothing);
+
+      // The photo has others. Touching the map is enough.
+      final settings = MapSettings(folder);
+      expect(settings.sourcesSeen(MapKind.karida), isTrue);
+      expect(settings.sourcesSeen(MapKind.photo), isFalse);
+
+      // The button opens the whole list.
+      await t.tap(find.byIcon(Icons.info_outline_rounded).last);
+      await t.pumpAndSettle();
+      expect(find.text('Map sources'), findsOneWidget);
+      expect(line, findsOneWidget);
+      await t.tap(find.text('Close'));
+      await t.pumpAndSettle();
+      expect(line, findsNothing);
+      await close(t);
+    });
+
+    testWidgets('a touch on the map hides the sources', (t) async {
+      await t.runAsync(() => open(t, 'en'));
+      await t.tap(find.text('Map').last);
+      await t.pump();
+      expect(find.textContaining('OpenStreetMap'), findsOneWidget);
+      await t.tapAt(t.getCenter(find.byType(SimpleMap)));
+      await t.pump();
+      expect(find.textContaining('OpenStreetMap'), findsNothing);
+      await close(t);
+    });
 
     testWidgets('people, a rough position and 3D', (t) async {
       await t.runAsync(() async {
