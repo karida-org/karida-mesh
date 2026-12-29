@@ -666,6 +666,142 @@ class L10nEn extends L10n {
   String get sendMessage => 'Send a message';
 
   @override
+  String get account => 'Account';
+
+  @override
+  String get accountNone => 'Not signed in';
+
+  @override
+  String get accountAgain => 'Please sign in again';
+
+  @override
+  String get accountIntro =>
+      'This is the same account as in Karida Cloud. You do not need one: everything in this app works without it.';
+
+  @override
+  String get accountNoSync =>
+      'For now, the app only signs you in. It does not upload or sync anything: no messages, no positions, no teams.';
+
+  @override
+  String get accountEnded =>
+      'Your login has ended. You can go on using the app, and your messages and devices are still on this phone.';
+
+  @override
+  String get emailLabel => 'Email address';
+
+  @override
+  String get codeByEmail =>
+      'We send you an email with a 6 digit code. This needs the internet.';
+
+  @override
+  String get sendCode => 'Send code';
+
+  @override
+  String get noAccountTitle => 'No account found';
+
+  @override
+  String noAccountText(String email) {
+    return 'There is no account with the address $email. Do you use another one in Karida Cloud, for example the address of your Google login?';
+  }
+
+  @override
+  String get otherAddress => 'Use another address';
+
+  @override
+  String get newAccount => 'Create a new account';
+
+  @override
+  String get terms => 'Terms of service';
+
+  @override
+  String get privacy => 'Privacy policy';
+
+  @override
+  String get agreeTerms =>
+      'I agree to the terms of service and the privacy policy';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String codeSent(String email) {
+    return 'We sent an email to $email.';
+  }
+
+  @override
+  String get codeLabel => 'Code from the email';
+
+  @override
+  String get codeNote =>
+      'The code works once, for 1 hour. Do not open the link in the email: it signs you in on the website, and then the code no longer works.';
+
+  @override
+  String get newestCode => 'Only the code in the newest email works.';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get newCode => 'Send a new code';
+
+  @override
+  String newCodeIn(int n) {
+    return 'Send a new code in $n s';
+  }
+
+  @override
+  String get badEmail => 'Please check the email address.';
+
+  @override
+  String get wrongCode =>
+      'This code is wrong, has expired or was already used. Check the digits, or send a new code.';
+
+  @override
+  String get tooManyTries =>
+      'Too many attempts. Please wait a few minutes and try again.';
+
+  @override
+  String get justSent =>
+      'This address got an email less than a minute ago. Enter the code from it, or wait a moment and send a new one.';
+
+  @override
+  String get tooManyEmails =>
+      'Too many emails were sent. Please try again later.';
+
+  @override
+  String get accountOffline =>
+      'Karida cannot be reached. Please check your internet connection and try again.';
+
+  @override
+  String get accountProblem => 'Something went wrong. Please try again later.';
+
+  @override
+  String get signedInAs => 'Signed in as';
+
+  @override
+  String get staysSignedIn => 'You stay signed in when there is no internet.';
+
+  @override
+  String get setupOpen =>
+      'Your account is not complete yet. This needs the internet. If it stays incomplete for 24 hours, a new account is deleted.';
+
+  @override
+  String get setupTerms => 'To complete your account, please accept the terms.';
+
+  @override
+  String get acceptTerms => 'Accept';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get signOutQuestion => 'Sign out on this phone?';
+
+  @override
+  String get signOutNote =>
+      'Your messages and devices stay on this phone. To sign in again, you need the internet and a new code.';
+
+  @override
   String get aboutApp => 'About this app';
 
   @override

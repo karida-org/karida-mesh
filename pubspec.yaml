@@ -50,6 +50,9 @@ dependencies:
   qr_code_scanner_plus: ^2.5.0
   url_launcher: ^6.3.3
   maplibre: ^0.5.0
+  gotrue: ^2.27.4
+  http: ^1.7.0
+  flutter_secure_storage: ^11.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

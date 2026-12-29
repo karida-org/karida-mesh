@@ -1102,6 +1102,240 @@ abstract class L10n {
   /// **'Send a message'**
   String get sendMessage;
 
+  /// No description provided for @account.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get account;
+
+  /// No description provided for @accountNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get accountNone;
+
+  /// No description provided for @accountAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in again'**
+  String get accountAgain;
+
+  /// No description provided for @accountIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the same account as in Karida Cloud. You do not need one: everything in this app works without it.'**
+  String get accountIntro;
+
+  /// No description provided for @accountNoSync.
+  ///
+  /// In en, this message translates to:
+  /// **'For now, the app only signs you in. It does not upload or sync anything: no messages, no positions, no teams.'**
+  String get accountNoSync;
+
+  /// No description provided for @accountEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your login has ended. You can go on using the app, and your messages and devices are still on this phone.'**
+  String get accountEnded;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get emailLabel;
+
+  /// No description provided for @codeByEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'We send you an email with a 6 digit code. This needs the internet.'**
+  String get codeByEmail;
+
+  /// No description provided for @sendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get sendCode;
+
+  /// No description provided for @noAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No account found'**
+  String get noAccountTitle;
+
+  /// No description provided for @noAccountText.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no account with the address {email}. Do you use another one in Karida Cloud, for example the address of your Google login?'**
+  String noAccountText(String email);
+
+  /// No description provided for @otherAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another address'**
+  String get otherAddress;
+
+  /// No description provided for @newAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new account'**
+  String get newAccount;
+
+  /// No description provided for @terms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of service'**
+  String get terms;
+
+  /// No description provided for @privacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacy;
+
+  /// No description provided for @agreeTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the terms of service and the privacy policy'**
+  String get agreeTerms;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @codeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent an email to {email}.'**
+  String codeSent(String email);
+
+  /// No description provided for @codeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from the email'**
+  String get codeLabel;
+
+  /// No description provided for @codeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The code works once, for 1 hour. Do not open the link in the email: it signs you in on the website, and then the code no longer works.'**
+  String get codeNote;
+
+  /// No description provided for @newestCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the code in the newest email works.'**
+  String get newestCode;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @newCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get newCode;
+
+  /// No description provided for @newCodeIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code in {n} s'**
+  String newCodeIn(int n);
+
+  /// No description provided for @badEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check the email address.'**
+  String get badEmail;
+
+  /// No description provided for @wrongCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is wrong, has expired or was already used. Check the digits, or send a new code.'**
+  String get wrongCode;
+
+  /// No description provided for @tooManyTries.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a few minutes and try again.'**
+  String get tooManyTries;
+
+  /// No description provided for @justSent.
+  ///
+  /// In en, this message translates to:
+  /// **'This address got an email less than a minute ago. Enter the code from it, or wait a moment and send a new one.'**
+  String get justSent;
+
+  /// No description provided for @tooManyEmails.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many emails were sent. Please try again later.'**
+  String get tooManyEmails;
+
+  /// No description provided for @accountOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida cannot be reached. Please check your internet connection and try again.'**
+  String get accountOffline;
+
+  /// No description provided for @accountProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again later.'**
+  String get accountProblem;
+
+  /// No description provided for @signedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as'**
+  String get signedInAs;
+
+  /// No description provided for @staysSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You stay signed in when there is no internet.'**
+  String get staysSignedIn;
+
+  /// No description provided for @setupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is not complete yet. This needs the internet. If it stays incomplete for 24 hours, a new account is deleted.'**
+  String get setupOpen;
+
+  /// No description provided for @setupTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'To complete your account, please accept the terms.'**
+  String get setupTerms;
+
+  /// No description provided for @acceptTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get acceptTerms;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @signOutQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out on this phone?'**
+  String get signOutQuestion;
+
+  /// No description provided for @signOutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your messages and devices stay on this phone. To sign in again, you need the internet and a new code.'**
+  String get signOutNote;
+
   /// No description provided for @aboutApp.
   ///
   /// In en, this message translates to:
