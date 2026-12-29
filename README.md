@@ -53,7 +53,7 @@ Start without a device: `flutter run` in a simulator, then "Find a device" and "
 
 ## Start screen and icons
 
-Copied from `icons/app/` in the `brand` repository. The start screen is `splash-1152.png` and `splash-dark-1152.png` on the colour `ground`: `android/app/src/main/res/` (`drawable*/`, `values*/`) and `ios/Runner/Assets.xcassets/` (`LaunchImage`, `Ground`).
+Copied from `icons/app/` in the `brand` repository. The still start screen shows only the three seeds of the logo on the colour `ground`, because the app then draws the rest (`lib/app/start/`). So its pictures are made for this app and are not the `splash-*.png` files from `brand`: `android/app/src/main/res/` (`drawable*/`, `values*/`) and `ios/Runner/Assets.xcassets/` (`LaunchImage`, `Ground`).
 
 ## Releases
 
@@ -66,6 +66,7 @@ The app as a whole is under [GPL-3.0](LICENSE). Our own code may also be used un
 - `third_party/protobufs` (v2.8.4) and the code made from it in `lib/proto/` come from the [Meshtastic project](https://github.com/meshtastic/protobufs), GPL-3.0.
 - The app has no closed libraries. The QR scanner uses ZXing on Android and the reader of the system on iPhone.
 - The app shows all licences under "About this app". Those of the Android libraries, which Flutter does not know, are in `third_party/LICENCES.txt`.
+- The name on the start screen is set in M PLUS Rounded 1c, [SIL Open Font License 1.1](assets/fonts/OFL.txt).
 - The licence gives no right to use the name Karida or the logo as a trademark. If you publish your own version, please give it another name and logo.
 
 Meshtastic® is a registered trademark of Meshtastic LLC. Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.
