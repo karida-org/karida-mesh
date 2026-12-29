@@ -69,7 +69,10 @@ class WaypointsScreen extends StatelessWidget {
         color: Theme.of(context).colorScheme.primary,
         semanticLabel: w.kindWord(t),
       ),
-      title: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+      title: Text(
+        w.title(t),
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
       subtitle: away == null && w.note.isEmpty
           ? null
           : Text(

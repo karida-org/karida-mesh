@@ -6,9 +6,11 @@ import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/map/geo.dart';
 import 'package:karida_mesh/app/map/map_input.dart';
 import 'package:karida_mesh/app/map/own_place.dart';
+import 'package:karida_mesh/app/map/waypoints/waypoint_kinds.dart';
 import 'package:karida_mesh/app/map/waypoints/waypoints.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
 import 'package:karida_mesh/data/waypoint.dart';
+import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -209,8 +211,7 @@ void main() {
       await tap(t, find.text('Water'));
       await tap(t, find.text('Save'));
       final changed = c.store.waypoints.all().single;
-      // Without a name it is called like its icon.
-      expect((changed.id, changed.lat, changed.name), (w.id, 35.5, 'Water'));
+      expect((changed.id, changed.lat, changed.name), (w.id, 35.5, ''));
       expect(changed.made, w.made);
 
       await tap(t, find.text('Delete'));
@@ -413,6 +414,49 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Leave without saving?'), findsNothing);
       expect(find.text('New waypoint'), findsNothing);
+      await close(t);
+    });
+
+    test('the words of a pin follow the icon and the language', () {
+      Pin pin(String? name) => Pin(
+        1,
+        const Spot(35.45, 139.16),
+        name: name,
+        kind: WaypointKind.water,
+      );
+      final en = lookupL10n(const Locale('en'));
+      final ja = lookupL10n(const Locale('ja'));
+      expect((pin('').title(en), pin('').label(en)), ('Water', 'Water'));
+      expect(pin('').title(ja), ja.kindWater);
+      expect(
+        (pin('Cedar').title(en), pin('Cedar').label(en)),
+        ('Cedar', 'Water, Cedar'),
+      );
+      expect((pin(null).title(en), pin(null).label(en)), (null, 'Water'));
+    });
+
+    testWidgets('without a name it is always called like its icon', (t) async {
+      await open(t);
+      await hold(t, const Spot(35.45, 139.16));
+      await tap(t, find.text('Use this place'));
+      await tap(t, find.text('Water'));
+      await tap(t, find.text('Save'));
+      expect(find.text('Water'), findsOneWidget);
+
+      await tap(t, find.text('Edit'));
+      await tap(t, find.text('Danger'));
+      await tap(t, find.text('Save'));
+      expect(find.text('Water'), findsNothing);
+      expect(find.text('Danger'), findsOneWidget);
+      expect(c.store.waypoints.all().single.name, '');
+
+      await tap(t, find.text('Delete'));
+      expect(find.text('Delete "Danger"?'), findsOneWidget);
+      await tap(t, find.text('Cancel'));
+      await tap(t, find.byTooltip('Close'));
+      await tap(t, find.text('Records'));
+      await tap(t, find.text('Waypoints'));
+      expect(find.text('Danger'), findsOneWidget);
       await close(t);
     });
 

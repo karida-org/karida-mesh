@@ -19,7 +19,7 @@ class SimpleMap extends StatelessWidget {
           TextButton(onPressed: () => input.onMark(m.num), child: Text(m.text)),
         for (final p in input.pins)
           if (input.onPin case final onPin?)
-            TextButton(onPressed: () => onPin(p.id), child: Text(p.name)),
+            TextButton(onPressed: () => onPin(p.id), child: Text(p.name ?? '')),
       ],
     );
   }

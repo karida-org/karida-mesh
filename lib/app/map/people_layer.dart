@@ -41,20 +41,22 @@ class PeopleLayer extends StatelessWidget {
     child: MarkView(m),
   );
 
-  _Item _pin(L10n t, Pin p, {required bool named, required bool selected}) =>
-      _Item(
-        ValueKey('pin ${p.id}'),
-        p.at,
-        middle: PinView.height(large: selected),
-        selected: selected,
-        label: {p.kind.word(t), p.name}.join(', '),
-        onTap: input.onPin == null ? null : () => input.onPin!(p.id),
-        child: PinView(
-          p.kind,
-          name: (named || selected) && p.name.isNotEmpty ? p.name : null,
-          large: selected,
-        ),
-      );
+  _Item _pin(L10n t, Pin p, {required bool named, required bool selected}) {
+    final title = p.title(t);
+    return _Item(
+      ValueKey('pin ${p.id}'),
+      p.at,
+      middle: PinView.height(large: selected),
+      selected: selected,
+      label: p.label(t),
+      onTap: input.onPin == null ? null : () => input.onPin!(p.id),
+      child: PinView(
+        p.kind,
+        name: named || selected ? title : null,
+        large: selected,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

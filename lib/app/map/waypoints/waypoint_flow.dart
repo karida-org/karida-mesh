@@ -7,6 +7,7 @@ import '../map_input.dart';
 import '../map_settings.dart';
 import 'place_screen.dart';
 import 'waypoint_form.dart';
+import 'waypoint_kinds.dart';
 import 'waypoints.dart';
 import 'waypoints_screen.dart';
 
@@ -91,7 +92,7 @@ class WaypointFlow {
     final yes = await showDialog<bool>(
       context: context,
       builder: (x) => AlertDialog(
-        title: Text(t.deleteAreaAsk(w.name)),
+        title: Text(t.deleteAreaAsk(w.title(t))),
         content: Text(t.deleteWaypointNote),
         actions: [
           TextButton(onPressed: () => Navigator.pop(x), child: Text(t.cancel)),

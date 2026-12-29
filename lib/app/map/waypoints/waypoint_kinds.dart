@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
+import '../map_input.dart';
 
 extension WaypointKindView on WaypointKind {
   IconData get icon => switch (this) {
@@ -15,6 +16,9 @@ extension WaypointKindView on WaypointKind {
     WaypointKind.trap => Icons.track_changes_rounded,
     WaypointKind.animal => Icons.pets_rounded,
   };
+
+  /// The name of a waypoint of this kind, or the word of the icon.
+  String title(L10n t, String name) => name.isEmpty ? word(t) : name;
 
   String word(L10n t) => switch (this) {
     WaypointKind.place => t.kindPlace,
@@ -29,11 +33,24 @@ extension WaypointKindView on WaypointKind {
 }
 
 extension WaypointWords on Waypoint {
-  /// What the icon means, unless the name says the same.
+  String title(L10n t) => kind.title(t, name);
+
+  /// What the icon means, unless the title says the same.
   String? kindWord(L10n t) => switch (kind.word(t)) {
-    final word when word != name => word,
+    final word when word != title(t) => word,
     _ => null,
   };
+}
+
+extension PinWords on Pin {
+  /// Written below the pin.
+  String? title(L10n t) => switch (name) {
+    final name? => kind.title(t, name),
+    null => null,
+  };
+
+  /// Read aloud, no word twice.
+  String label(L10n t) => {kind.word(t), ?title(t)}.join(', ');
 }
 
 /// Four in a row, fewer with large letters.

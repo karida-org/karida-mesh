@@ -17,7 +17,11 @@ class Waypoint {
   /// 0 as long as it is not stored.
   final int id;
   final double lat, lon;
-  final String name, note;
+
+  /// Empty if the user gave none. Then the word of the icon is shown, in the
+  /// language of the phone.
+  final String name;
+  final String note;
   final WaypointKind kind;
   final DateTime made;
 
