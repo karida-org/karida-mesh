@@ -190,8 +190,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _wanted = false;
     _demo!.close();
     _demo = null;
+    notifyListeners(); // First, also if the phone has no space to save.
     _save();
-    notifyListeners();
   }
 
   Future<void> _closeSession() async {

@@ -1329,7 +1329,7 @@ class L10nEn extends L10n {
       'A demo with made-up people. Nothing is sent by radio.';
 
   @override
-  String get demoLine => 'Demo: nothing is sent';
+  String get demoLine => 'Demo: nothing sent by radio';
 
   @override
   String get demoDevice => 'Made-up device';

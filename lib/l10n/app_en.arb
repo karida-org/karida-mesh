@@ -737,7 +737,7 @@
   },
   "tryDemo": "Try without a device",
   "tryDemoNote": "A demo with made-up people. Nothing is sent by radio.",
-  "demoLine": "Demo: nothing is sent",
+  "demoLine": "Demo: nothing sent by radio",
   "demoDevice": "Made-up device",
   "endDemo": "End demo",
   "endDemoNote": "Messages and teams of the demo are deleted when you end it or the app closes. Your waypoints and saved map areas stay.",

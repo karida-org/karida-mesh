@@ -148,17 +148,20 @@ void main() {
     late AppController c;
     final links = <String, SimulatedLink>{};
     final calls = <Object?>[];
+    final answers = <Object?, Completer<void>>{};
 
     setUp(() async {
       closing = Completer<void>();
       links.clear();
       calls.clear();
+      answers.clear();
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       const phone = MethodChannel('mesh/phone');
       messenger.setMockMethodCallHandler(phone, (m) async {
         if (m.method != 'keepAlive') throw MissingPluginException();
         calls.add(m.arguments);
+        await answers[m.arguments]?.future;
         return null;
       });
       addTearDown(() => messenger.setMockMethodCallHandler(phone, null));
@@ -238,6 +241,27 @@ void main() {
       await expectOnlyReal();
     });
 
+    test('the demo while the phone still answers for a real device', () async {
+      closing.complete();
+      final on = answers[true] = Completer<void>();
+      final off = answers[false] = Completer<void>();
+      final connect = c.connect(real);
+      await pause();
+      final demo = c.startDemo();
+      await pause();
+      on.complete();
+      await pause();
+      expect((links[real.id]! as _SlowLink).opened, 0);
+      off.complete();
+      await Future.wait([demo, connect]);
+      await until(() => c.isReady);
+      expect(c.isDemo, isTrue);
+      expect((links[real.id]! as _SlowLink).opened, 0);
+      c.dispose();
+    });
+
+    // Only about the notification of Android. That the device gets ready is
+    // not checked: a session that starts while it still closes can hang.
     test('the same device again keeps the app running for it', () async {
       await failed();
       links['broken']!.refusePairing = false;
@@ -253,11 +277,21 @@ void main() {
     });
   });
 
+  test('the screen leaves the demo even if saving fails', () async {
+    final c = await demo();
+    Directory('${folder.path}/devices.json.new').createSync();
+    bool? shown;
+    c.addListener(() => shown = c.isDemo);
+    await expectLater(c.endDemo(), throwsA(isA<FileSystemException>()));
+    expect(shown, isFalse);
+    c.dispose();
+  });
+
   test('the log says that it was a demo', () async {
     final c = await demo();
     await c.endDemo();
     final events = c.log.entries.map((e) => e.event).toList();
-    expect(events.indexOf('demo_start'), lessThan(events.indexOf('ready')));
+    expect(events, containsAllInOrder(['demo_start', 'ready', 'demo_end']));
     expect(events.last, 'demo_end');
     c.dispose();
   });
@@ -455,6 +489,13 @@ class _SlowLink extends SimulatedLink {
   _SlowLink(String id, this.closed)
     : super(deviceId: id, delay: const Duration(milliseconds: 1));
   final Future<void> closed;
+  int opened = 0;
+
+  @override
+  void open({required bool standing}) {
+    opened++;
+    super.open(standing: standing);
+  }
 
   @override
   Future<void> close() => closed.then((_) => super.close());

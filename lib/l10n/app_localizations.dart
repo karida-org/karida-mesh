@@ -2149,7 +2149,7 @@ abstract class L10n {
   /// No description provided for @demoLine.
   ///
   /// In en, this message translates to:
-  /// **'Demo: nothing is sent'**
+  /// **'Demo: nothing sent by radio'**
   String get demoLine;
 
   /// No description provided for @demoDevice.

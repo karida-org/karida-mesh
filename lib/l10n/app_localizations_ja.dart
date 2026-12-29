@@ -1227,7 +1227,7 @@ class L10nJa extends L10n {
   String get tryDemoNote => '架空の仲間が登場するデモです。無線での送信は行いません。';
 
   @override
-  String get demoLine => 'デモ中：何も送信されません';
+  String get demoLine => 'デモ中：無線では何も送信されません';
 
   @override
   String get demoDevice => '架空のデバイス';
