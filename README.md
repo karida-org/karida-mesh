@@ -2,7 +2,9 @@
 
 A simple phone app for the Meshtastic devices Karida sells (today the SenseCAP T1000-E). Flutter, iPhone and Android, Japanese and English. App id `jp.karida.mesh`.
 
-Private and not published. The message definitions in `third_party/protobufs` (v2.8.4) are GPL-3.0, so the licence has to be decided before the app is given to anybody.
+In development, not in the app stores yet. What changed: [CHANGELOG.md](CHANGELOG.md).
+
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SECURITY.md](SECURITY.md).
 
 ## What works
 
@@ -44,7 +46,7 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 - "Received" only when the person's own device confirmed it. Never "read".
 - Without a person's key the app does not send them a private message, because the firmware would then use the channel key.
 
-Check: `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`
+Check: `dart format` (see [CONTRIBUTING.md](CONTRIBUTING.md)), `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`
 
 Start without a device: `flutter run` in a simulator, then "Find a device" and "Simulated device".
 
@@ -52,24 +54,16 @@ Start without a device: `flutter run` in a simulator, then "Find a device" and "
 
 Copied from `icons/app/` in the `brand` repository. The start screen is `splash-1152.png` and `splash-dark-1152.png` on the colour `ground`: `android/app/src/main/res/` (`drawable*/`, `values*/`) and `ios/Runner/Assets.xcassets/` (`LaunchImage`, `Ground`).
 
-## Build for Google Play
+## Releases
 
-`flutter build appbundle --release` works for everybody. Without the upload key the bundle is signed with the debug key, and Google Play does not accept it.
+Versions, tags and the build for Google Play: [docs/releasing.md](docs/releasing.md).
 
-With the upload key, set up once per computer:
+## Licence
 
-1. Keep the key outside of this repository and name it in `android/key.properties` (never committed, no password in it):
+The app as a whole is under [GPL-3.0](LICENSE). Our own code may also be used under any later version. Copyright 2026 Karida.
 
-   ```properties
-   storeFile=/absolute/path/to/karida-mesh-upload.jks
-   keyAlias=upload
-   ```
+- `third_party/protobufs` (v2.8.4) and the code made from it in `lib/proto/` come from the [Meshtastic project](https://github.com/meshtastic/protobufs), GPL-3.0.
+- **Known open point:** on Android the QR scanner (`mobile_scanner`) contains ML Kit, a closed library of Google. It will be replaced with an open one before the first version is given out.
+- The licence gives no right to use the name Karida or the logo as a trademark. If you publish your own version, please give it another name and logo.
 
-2. Set `KARIDA_MESH_UPLOAD_PASSWORD_REF` to the address of the password in 1Password, `op://<vault>/<item>/<field>`. The key and its password are the same item there.
-
-Then for every upload:
-
-1. Raise the number after the `+` in `version` of `pubspec.yaml`. Google Play takes each number only once.
-2. Commit, and run `tool/build_android_release.sh`. It stops if the bundle is not signed or has the debug key, shows the fingerprint of the key, and uploads nothing.
-
-Google keeps the key the phones check (Play App Signing). The upload key only proves that a bundle comes from us, and Google can replace it if it gets lost.
+Meshtastic® is a registered trademark of Meshtastic LLC. Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.

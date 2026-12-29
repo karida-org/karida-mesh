@@ -1,0 +1,38 @@
+name: Release
+
+# A tag like v0.2.0 makes a release on GitHub with the notes from CHANGELOG.md.
+# It builds nothing: builds are signed and uploaded by hand, see docs/releasing.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release on GitHub
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Only released code
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::The tag is not on main."
+            exit 1
+          }
+      - name: Notes of this version
+        run: tool/release_notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Karida Mesh $GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md"
