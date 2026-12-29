@@ -150,15 +150,31 @@ class ErrorReports extends ChangeNotifier {
     for (final f in all.take(max(0, all.length - _most + 1))) {
       f.deleteSync();
     }
-    File(
-      '${_folder.path}/${_clock().microsecondsSinceEpoch}-'
-      '${newReportId().substring(0, 6)}.json',
-    ).writeAsStringSync(report, flush: true);
+    final name =
+        '${_folder.path}/${_clock().microsecondsSinceEpoch}-'
+        '${newReportId().substring(0, 6)}';
+    // On a full phone it may stay half written, and then it does not count.
+    File('$name.part')
+      ..writeAsStringSync(report, flush: true)
+      ..renameSync('$name.json');
+  }
+
+  /// Deletes what is damaged, so that it does not hold up the others.
+  static bool _whole(File f) {
+    try {
+      if (f.path.endsWith('.json') && jsonDecode(f.readAsStringSync()) is Map) {
+        return true;
+      }
+    } catch (_) {
+      // Not whole.
+    }
+    _quietly(f.deleteSync);
+    return false;
   }
 
   /// The oldest first.
   List<File> _files() => _folder.existsSync()
-      ? (_folder.listSync().whereType<File>().toList()
+      ? (_folder.listSync().whereType<File>().where(_whole).toList()
           ..sort((a, b) => a.path.compareTo(b.path)))
       : [];
 

@@ -268,6 +268,56 @@ void main() {
     expect((sent.length, kept().length), (2, 0));
   });
 
+  test('a damaged report does not hold up the others', () async {
+    trouble = const SocketException('no internet');
+    final r = start();
+    await r.answer(send: true);
+    await r.add(StateError('x'), stack);
+    for (final name in ['1-a.json', '2-b.json', '3-c.part']) {
+      File('${folder.path}/reports/$name').writeAsStringSync('');
+    }
+    trouble = null;
+    await r.send();
+    expect((sent.length, kept().length), (1, 0));
+  });
+
+  test('what really goes out, and nothing after a no', () async {
+    final before = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = before);
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final bodies = <String>[];
+    final headers = <String>[];
+    server.listen((q) async {
+      bodies.add(await utf8.decodeStream(q));
+      q.headers.forEach((name, _) => headers.add(name));
+      q.response.statusCode = 429;
+      await q.response.close();
+    });
+    final a = ReportAddress(
+      Uri.parse('http://127.0.0.1:${server.port}/api/1/envelope/'),
+      'abc',
+    );
+    const report = '{"event_id":"1f"}';
+    expect(await a.post(report, () => false), 0);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(bodies, isEmpty);
+    expect(await a.post(report, () => true), 429);
+    expect(bodies.single, endsWith(report));
+    expect(
+      headers,
+      unorderedEquals([
+        'user-agent',
+        'content-type',
+        'x-sentry-auth',
+        'accept-encoding',
+        'host',
+        'transfer-encoding',
+      ]),
+    );
+    await server.close(force: true);
+  });
+
   test('a phone that does not tell its model', () async {
     final r = start(info: () async => throw StateError('no'));
     await r.answer(send: true);
@@ -392,13 +442,15 @@ void main() {
         await r.add(StateError('x'), stack);
         await frames();
         expect(find.text(l.errorAskTitle), findsNothing);
-        c.changing = true;
+        c.changing = yes;
         Navigator.of(home).pop();
         await frames();
-        expect(find.text(l.errorAskTitle), findsNothing);
-        c.changing = false;
-        c.notifyListeners();
-        await frames();
+        if (yes) {
+          expect(find.text(l.errorAskTitle), findsNothing);
+          c.changing = false;
+          c.notifyListeners();
+          await frames();
+        }
         expect(find.text(l.errorAskTitle), findsOneWidget);
         // A tapped notification closes everything. The question comes back.
         Navigator.of(home).popUntil((x) => x.isFirst);

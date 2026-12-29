@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:stack_trace/stack_trace.dart';
 
 /// What a report about one error holds, in the form Sentry reads.
@@ -88,7 +89,8 @@ String newReportId() {
 /// Where the reports go. Only Karida's own builds have such an address, see
 /// docs/releasing.md. It allows sending, not reading.
 class ReportAddress {
-  const ReportAddress._(this.url, this.key);
+  @visibleForTesting
+  const ReportAddress(this.url, this.key);
 
   /// From `https://key@host/project`. Null if there is none.
   static ReportAddress? from(String dsn) {
@@ -100,7 +102,7 @@ class ReportAddress {
         u.pathSegments.single.isEmpty) {
       return null;
     }
-    return ReportAddress._(
+    return ReportAddress(
       Uri.https(
         u.authority.split('@').last,
         '/api/${u.pathSegments.single}/envelope/',
