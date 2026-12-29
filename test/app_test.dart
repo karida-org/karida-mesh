@@ -12,6 +12,7 @@ import 'package:karida_mesh/app/qr_view.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
+import 'package:karida_mesh/proto/meshtastic/mesh.pbenum.dart';
 import 'package:karida_mesh/radio/device_settings.dart';
 import 'package:karida_mesh/radio/settings_writer.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
@@ -127,12 +128,13 @@ void main() {
     });
   });
 
-  test('a real device is not changed', () async {
+  test('another model is not changed', () async {
     final a = AppController(
       folder,
       makeLink: (id) => link = SimulatedLink(
         deviceId: id,
         delay: const Duration(milliseconds: 1),
+        model: HardwareModel.HELTEC_V3,
       ),
     );
     await a.begin();

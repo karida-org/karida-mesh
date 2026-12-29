@@ -12,6 +12,7 @@ import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/proto/meshtastic/admin.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/config.pb.dart';
+import 'package:karida_mesh/proto/meshtastic/mesh.pbenum.dart';
 import 'package:karida_mesh/radio/device_settings.dart';
 import 'package:karida_mesh/radio/frequency_slot.dart';
 import 'package:karida_mesh/radio/settings_writer.dart';
@@ -170,19 +171,19 @@ void main() {
     Future<void> open(
       WidgetTester t,
       L10n l, {
-      String id = SimulatedLink.id,
+      HardwareModel model = HardwareModel.TRACKER_T1000_E,
     }) async {
       c = AppController(
         folder,
-        makeLink: (id) => link = SimulatedLink(
-          deviceId: id,
+        makeLink: (_) => link = SimulatedLink(
           delay: const Duration(milliseconds: 1),
+          model: model,
         ),
         makeWriter: (s) =>
             SettingsWriter(s, quietTime: const Duration(milliseconds: 100)),
       );
       await c.begin();
-      await c.connect(MyDevice(id, 'Simulated'));
+      await c.connect(const MyDevice(SimulatedLink.id, 'Simulated'));
       await until(() => c.isReady);
       await t.pumpWidget(
         KaridaMesh(
@@ -534,13 +535,13 @@ void main() {
       });
     });
 
-    testWidgets('a real device is not changed', (t) async {
+    testWidgets('another model is not changed', (t) async {
       final l = lookupL10n(const Locale('en'));
       await t.runAsync(() async {
-        await open(t, l, id: 'AA:BB');
+        await open(t, l, model: HardwareModel.HELTEC_V3);
         await name(t, l, 'New');
         await press(t, l.next);
-        expect(find.text(l.notForRealDevices), findsOneWidget);
+        expect(find.text(l.onlyT1000), findsOneWidget);
         final create = find.widgetWithText(FilledButton, l.create);
         expect(t.widget<FilledButton>(create).onPressed, isNull);
         await close(t);

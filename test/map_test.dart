@@ -84,6 +84,24 @@ void main() {
       expect('$a', 'Place');
     });
 
+    test('the newest time counts, not the one the device saved', () {
+      final old = now.subtract(const Duration(days: 192));
+      final late = DateTime.now().add(const Duration(days: 1));
+      DateTime? heard(DateTime? known, DateTime? told) =>
+          Peer(2, lastHeard: told).after(Peer(2, lastHeard: known)).lastHeard;
+      expect(heard(now, old), now);
+      expect(heard(old, now), now);
+      expect(heard(now, null), now);
+      expect(heard(null, old), old);
+      expect(heard(late, now), now, reason: 'a wrong clock');
+
+      final db = MeshStore('${folder.path}/mesh.db')
+        ..savePeers(1, [Peer(2, name: 'Hana', lastHeard: now)])
+        ..savePeers(1, [Peer(2, name: 'Hana', lastHeard: old)]);
+      expect(db.peers(1)[2]!.lastHeard, now);
+      db.close();
+    });
+
     test('is kept when the device forgets it', () {
       final db = MeshStore('${folder.path}/mesh.db');
       final p = Place(35.4561, 139.1647, time: now, precision: 15);

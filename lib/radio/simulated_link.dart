@@ -19,7 +19,10 @@ class SimulatedLink implements MeshLink {
     this.deviceId = id,
     this.delay = const Duration(milliseconds: 5),
     this.answerAfter,
+    this.model = HardwareModel.TRACKER_T1000_E,
   });
+
+  final HardwareModel model;
 
   /// Hana answers each of our messages after this time.
   final Duration? answerAfter;
@@ -372,10 +375,7 @@ class SimulatedLink implements MeshLink {
       FromRadio(myInfo: MyNodeInfo(myNodeNum: own)),
       FromRadio(nodeInfo: node(own, 'Simulated T1000-E', 82)),
       FromRadio(
-        metadata: DeviceMetadata(
-          firmwareVersion: '2.7.26',
-          hwModel: HardwareModel.TRACKER_T1000_E,
-        ),
+        metadata: DeviceMetadata(firmwareVersion: '2.7.26', hwModel: model),
       ),
       for (final c in current.channels) FromRadio(channel: c),
       if (!answerIncomplete) FromRadio(config: Config(lora: current.lora)),

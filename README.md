@@ -18,10 +18,10 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
 - Waypoints of the user, with name, icon and note, on the map and in a list. Not sent to anybody yet. On an iPhone they are part of the user's own backup, like the messages
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
-- Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only with the simulated device so far**
-- Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device. **Only with the simulated device so far**
+- Join a team with the QR code or link of an invitation, switch between the teams on the device, remove one, undo, and invite others. Standard Meshtastic links, only radio settings for Japan.
+- Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device.
 
-It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, sending and receiving waypoints, recording tracks, using data from Karida Cloud.
+It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, sending and receiving waypoints, recording tracks, using data from Karida Cloud.
 
 ## Code
 

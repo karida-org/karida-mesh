@@ -9,11 +9,11 @@ import '../data/message.dart';
 import '../data/messenger.dart';
 import '../log/app_log.dart';
 import '../notify/notifier.dart';
+import '../proto/meshtastic/mesh.pbenum.dart';
 import '../report/error_reports.dart';
 import '../radio/ble_mesh_link.dart';
 import '../radio/device_settings.dart';
 import '../radio/mesh_link.dart';
-import '../radio/place.dart';
 import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
 import '../radio/settings_writer.dart';
@@ -269,8 +269,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       for (final num in store.partners(own)) num: Peer(num),
       for (final p in known.values) p.num: isReady ? p.with_(hasKey: false) : p,
       if (isReady)
-        for (final p in data!.nodes.values)
-          p.num: p.with_(place: Place.newer(known[p.num]?.place, p.place)),
+        for (final p in data!.nodes.values) p.num: p.after(known[p.num]),
     };
   }
 
@@ -292,8 +291,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       ? const []
       : store.messages(Talk.person(current!.num!, peer));
 
-  /// Real devices are read only until Daniel has agreed to the first test.
-  bool get mayChange => session?.link.deviceId == SimulatedLink.id;
+  /// Only the model this was tested with. Others are read only.
+  bool get mayChange => data?.hardware == HardwareModel.TRACKER_T1000_E.name;
 
   /// The device reports settings it may not have saved.
   bool get unsaved => session?.unsaved ?? false;
@@ -303,7 +302,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Writes [target] to the connected device and reads it back.
   Future<WriteResult> change(DeviceSettings target) async {
-    if (!mayChange) throw StateError('Not for real devices yet');
+    if (!mayChange) throw StateError('Not for this model');
     if (changing) throw StateError('Already changing');
     final s = session!;
     changing = true;

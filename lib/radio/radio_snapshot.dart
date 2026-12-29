@@ -31,6 +31,23 @@ class Peer {
 
   String get label => name.isEmpty ? RadioSnapshot.idOf(num) : name;
 
+  /// This one, with a newer time and place from [old]. A device saves its list
+  /// only now and then, so after a restart it reports old ones.
+  Peer after(Peer? old) => old == null
+      ? this
+      : with_(
+          lastHeard: _newer(old.lastHeard, lastHeard),
+          place: Place.newer(old.place, place),
+        );
+
+  /// A time from the future comes from a wrong clock and must not stay.
+  static DateTime? _newer(DateTime? old, DateTime? fresh) =>
+      old == null || old.isAfter(DateTime.now().add(const Duration(minutes: 5)))
+      ? fresh
+      : fresh == null || old.isAfter(fresh)
+      ? old
+      : fresh;
+
   Peer with_({
     String? name,
     DateTime? lastHeard,

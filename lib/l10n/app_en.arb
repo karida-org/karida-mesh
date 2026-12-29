@@ -271,7 +271,34 @@
       }
     }
   },
-  "notForRealDevices": "This version does not change real devices yet. You can try it with the simulated device.",
+  "onlyT1000": "This app can only change the settings of a SenseCAP T1000-E.",
+  "removeTeam": "Remove a team",
+  "removeQuestion": "Remove \"{team}\"?",
+  "@removeQuestion": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "remove": "Remove",
+  "removed": "\"{team}\" is removed",
+  "@removed": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "teamGone": "\"{team}\" is not on your device any more.",
+  "@teamGone": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesStay": "Its messages stay saved on this phone, but the app does not show them.",
   "addedToo": "Also added: {names}",
   "@addedToo": {
     "placeholders": {

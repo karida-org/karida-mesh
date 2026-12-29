@@ -469,8 +469,33 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get notForRealDevices =>
-      'This version does not change real devices yet. You can try it with the simulated device.';
+  String get onlyT1000 =>
+      'This app can only change the settings of a SenseCAP T1000-E.';
+
+  @override
+  String get removeTeam => 'Remove a team';
+
+  @override
+  String removeQuestion(String team) {
+    return 'Remove \"$team\"?';
+  }
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String removed(String team) {
+    return '\"$team\" is removed';
+  }
+
+  @override
+  String teamGone(String team) {
+    return '\"$team\" is not on your device any more.';
+  }
+
+  @override
+  String get messagesStay =>
+      'Its messages stay saved on this phone, but the app does not show them.';
 
   @override
   String addedToo(String names) {
