@@ -11,8 +11,10 @@ class SceneDelegate: FlutterSceneDelegate {
       let app = UIApplication.shared.delegate as? AppDelegate
     else { return }
     let window = UIWindow(windowScene: windowScene)
-    window.rootViewController = FlutterViewController(
-      engine: app.engine, nibName: nil, bundle: nil)
+    let screen = FlutterViewController(engine: app.engine, nibName: nil, bundle: nil)
+    // Keep the start screen until Flutter draws. Otherwise the screen is black for a moment.
+    screen.loadDefaultSplashScreenView()
+    window.rootViewController = screen
     self.window = window
     window.makeKeyAndVisible()
     super.scene(scene, willConnectTo: session, options: connectionOptions)
