@@ -77,25 +77,45 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
       skip.value = 'team';
       await t.pump();
-      await t.pump(const Duration(milliseconds: 350));
-      await t.pump();
       expect(name, findsNothing);
+      await t.tap(find.text('x'));
+      expect(taps, 1);
     });
 
-    testWidgets('no motion when the phone asks for that', (t) async {
-      t.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(t.platformDispatcher.clearAllTestValues);
+    for (final (what, asked) in const [
+      ('no animations', FakeAccessibilityFeatures(disableAnimations: true)),
+      ('less motion', FakeAccessibilityFeatures(reduceMotion: true)),
+      ('screen reader', FakeAccessibilityFeatures(accessibleNavigation: true)),
+    ]) {
+      testWidgets('left out with $what', (t) async {
+        final phone = t.platformDispatcher;
+        addTearDown(phone.clearAllTestValues);
+        phone.accessibilityFeaturesTestValue = asked;
+        await open(t);
+        expect(name, findsNothing);
+
+        // Android can tell it a little later.
+        phone.clearAccessibilityFeaturesTestValue();
+        await open(t);
+        await t.pump(const Duration(milliseconds: 20));
+        expect(name, findsOneWidget);
+        phone.accessibilityFeaturesTestValue = asked;
+        await t.pump();
+        await t.pump();
+        expect(name, findsNothing);
+        expect(t.hasRunningAnimations, isFalse);
+        await t.tap(find.text('x'));
+        expect(taps, 1);
+      });
+    }
+
+    testWidgets('the app behind it is hidden from helpers', (t) async {
+      final semantics = t.ensureSemantics();
       await open(t);
-      final painter = t
-          .widgetList<CustomPaint>(find.byType(CustomPaint))
-          .map((p) => p.painter)
-          .whereType<MarkPainter>()
-          .single;
-      expect((painter.bean, painter.signal), (1, 1));
-      expect(painter.seeds, [1, 1, 1]);
+      expect(find.semantics.byLabel('x'), findsNothing);
       await t.pumpAndSettle();
-      expect(name, findsNothing);
+      expect(find.semantics.byLabel('x'), findsOne);
+      semantics.dispose();
     });
   });
 }

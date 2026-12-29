@@ -10,6 +10,9 @@ import 'mark_painter.dart';
 ///
 /// It begins with the three seeds, exactly like the still picture of the phone
 /// before it (`splash.png`).
+///
+/// It is left out for people who asked their phone for less motion, and with a
+/// screen reader, which would otherwise start on something that goes away.
 class Opening extends StatefulWidget {
   const Opening({required this.skip, required this.child, super.key});
 
@@ -36,24 +39,36 @@ class _OpeningState extends State<Opening> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     _over = widget.skip.value != null;
-    widget.skip.addListener(_leave);
+    widget.skip.addListener(_end);
     _run.addStatusListener((s) {
       if (s.isCompleted) setState(() => _over = true);
     });
   }
 
-  bool _begun = false;
-
+  /// The phone can tell its settings after the first picture, so this looks at
+  /// them each time.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_begun || _over) return;
-    _begun = true;
-    // Without motion: the finished mark for a moment.
-    if (MediaQuery.disableAnimationsOf(context)) _run.value = 0.65;
-    _run.forward();
+    if (_over) return;
+    if (MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.reduceMotionOf(context) ||
+        MediaQuery.accessibleNavigationOf(context)) {
+      _over = true;
+      _run.stop();
+    } else if (!_run.isAnimating) {
+      _run.forward();
+    }
   }
 
+  /// At once: somebody wants to read a message.
+  void _end() {
+    if (_over) return;
+    _run.stop();
+    setState(() => _over = true);
+  }
+
+  /// After a tap: fades out.
   void _leave() {
     const last = (_all - _leaving) / _all;
     if (_over || _run.value >= last) return;
@@ -64,7 +79,7 @@ class _OpeningState extends State<Opening> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
-    widget.skip.removeListener(_leave);
+    widget.skip.removeListener(_end);
     _run.dispose();
     super.dispose();
   }
@@ -85,13 +100,17 @@ class _OpeningState extends State<Opening> with SingleTickerProviderStateMixin {
       Positioned.fill(key: const ValueKey('app'), child: widget.child),
       if (!_over)
         Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _leave,
-            child: Semantics(
-              label: 'Karida Mesh',
-              child: ExcludeSemantics(
-                child: AnimatedBuilder(animation: _run, builder: _picture),
+          // The app behind it cannot be reached by other helpers either.
+          child: BlockSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: _leave,
+              child: Semantics(
+                label: 'Karida Mesh',
+                child: ExcludeSemantics(
+                  child: AnimatedBuilder(animation: _run, builder: _picture),
+                ),
               ),
             ),
           ),
@@ -101,8 +120,7 @@ class _OpeningState extends State<Opening> with SingleTickerProviderStateMixin {
 
   Widget _picture(BuildContext context, _) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final still = MediaQuery.disableAnimationsOf(context);
-    final name = still ? 1.0 : _from(1500, 1950, Curves.easeOut);
+    final name = _from(1500, 1950, Curves.easeOut);
     // The size of the mark in the phone's still picture.
     const mark = 208.3;
     return Opacity(
@@ -114,16 +132,11 @@ class _OpeningState extends State<Opening> with SingleTickerProviderStateMixin {
           children: [
             Transform.translate(
               // Makes room for the name.
-              offset: Offset(
-                0,
-                still ? -26 : -26 * _from(1350, 1900, Curves.easeInOut),
-              ),
+              offset: Offset(0, -26 * _from(1350, 1900, Curves.easeInOut)),
               child: CustomPaint(
                 size: const Size.square(mark),
                 painter: MarkPainter(
-                  seeds: still
-                      ? const [1, 1, 1]
-                      : [_seed(50), _seed(200), _seed(350)],
+                  seeds: [_seed(50), _seed(200), _seed(350)],
                   line: _from(350, 750, Curves.easeOut),
                   lineShown: 1 - _from(1350, 1650),
                   bean: _from(600, 1300, Curves.easeInOut),
