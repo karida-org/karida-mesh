@@ -532,10 +532,13 @@ class L10nEn extends L10n {
   String get photoNamesNote => 'Also shows contour lines';
 
   @override
-  String get view3d => 'View in 3D';
+  String get view3d => 'Show in 3D';
 
   @override
-  String get view3dNote => 'Opens in your browser';
+  String get view2d => 'Show flat';
+
+  @override
+  String get northUp => 'Turn north up';
 
   @override
   String get mapSources => 'Map sources';

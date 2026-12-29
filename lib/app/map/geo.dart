@@ -6,11 +6,15 @@ class Spot {
   final double lat, lon;
 }
 
-/// What the map shows. North is always up.
+/// What the map shows. [bearing] is the direction at the top, and [pitch]
+/// how much the map is tilted. Both are 0 without 3D.
 class MapCamera {
-  const MapCamera(this.at, this.zoom);
+  const MapCamera(this.at, this.zoom, {this.bearing = 0, this.pitch = 0});
   final Spot at;
-  final double zoom;
+  final double zoom, bearing, pitch;
+
+  /// How much the map is tilted when 3D begins.
+  static const tilt = 60.0;
 
   /// All of Japan, as long as nothing better is known.
   static const japan = MapCamera(Spot(37.2, 137.5), 4.3);
@@ -60,11 +64,19 @@ double _yOf(double lat) =>
 double _latOf(double y) =>
     (2 * atan(exp((0.5 - y) * 2 * pi)) - pi / 2) * 180 / pi;
 
-/// The camera that shows [spot] this many points above the middle.
-MapCamera above(Spot spot, double points, double zoom) => MapCamera(
-  Spot(_latOf(_yOf(spot.lat) + points / _world(zoom)), spot.lon),
-  zoom,
-);
+/// The camera that shows [spot] this many points above the middle, with the
+/// direction and tilt of [now]. In 3D that is only about right.
+MapCamera above(Spot spot, double points, double zoom, MapCamera now) {
+  final far = points / cos(_rad(min(now.pitch, 65))) / _world(zoom);
+  final turned = _rad(now.bearing);
+  return MapCamera(
+    Spot(
+      _latOf(_yOf(spot.lat) + far * cos(turned)),
+      spot.lon - far * sin(turned) * 360,
+    ),
+    zoom,
+  );
+}
 
 /// How close the map can be so that [metres] are not longer than [points].
 double zoomFor(double metres, double lat, double points) =>

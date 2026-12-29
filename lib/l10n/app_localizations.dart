@@ -931,14 +931,20 @@ abstract class L10n {
   /// No description provided for @view3d.
   ///
   /// In en, this message translates to:
-  /// **'View in 3D'**
+  /// **'Show in 3D'**
   String get view3d;
 
-  /// No description provided for @view3dNote.
+  /// No description provided for @view2d.
   ///
   /// In en, this message translates to:
-  /// **'Opens in your browser'**
-  String get view3dNote;
+  /// **'Show flat'**
+  String get view2d;
+
+  /// No description provided for @northUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn north up'**
+  String get northUp;
 
   /// No description provided for @mapSources.
   ///

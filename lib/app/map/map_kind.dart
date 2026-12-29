@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'geo.dart';
-
 /// The maps to choose from. Karida Maps has made the first two for the app,
 /// in Japanese and English. Their addresses never change.
 enum MapKind { karida, photo, gsi }
@@ -17,6 +15,9 @@ const _server = String.fromEnvironment(
   defaultValue: 'https://maps.karida.jp',
 );
 
+/// The heights for 3D. Every map has a source with this name.
+const relief = 'relief';
+
 final _gsi = jsonEncode({
   'version': 8,
   'sources': {
@@ -26,6 +27,13 @@ final _gsi = jsonEncode({
       'tileSize': 256,
       'minzoom': 5,
       'maxzoom': 18,
+    },
+    relief: {
+      'type': 'raster-dem',
+      'tiles': ['$_server/tiles/relief/live/{z}/{x}/{y}.webp'],
+      'encoding': 'terrarium',
+      'tileSize': 512,
+      'maxzoom': 14,
     },
   },
   'layers': [
@@ -48,7 +56,11 @@ const _ground = {
 };
 
 /// Where the map comes from, with the page that explains it.
-List<(String, String)> sourcesOf(MapKind kind, String language) => [
+List<(String, String)> sourcesOf(
+  MapKind kind,
+  String language, {
+  required bool threeD,
+}) => [
   if (kind != MapKind.gsi) ...[
     ('Karida Maps', _site(language)),
     ('© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'),
@@ -58,19 +70,12 @@ List<(String, String)> sourcesOf(MapKind kind, String language) => [
       'https://github.com/gsi-cyberjapan/optimal_bvmap',
     ),
     ('現存植生図2024（環境省生物多様性センター） (加工して作成)', 'https://www.biodic.go.jp'),
-    ('© Mapterhorn', 'https://mapterhorn.com/attribution'),
   ],
+  if (kind != MapKind.gsi || threeD)
+    ('© Mapterhorn', 'https://mapterhorn.com/attribution'),
   if (kind != MapKind.karida)
     ('地理院タイル', 'https://maps.gsi.go.jp/development/ichiran.html'),
 ];
 
 String _site(String language) =>
     language == 'ja' ? 'https://maps.karida.jp/' : 'https://maps.karida.info/';
-
-/// The same place in 3D, in the browser. What follows # stays in the browser,
-/// so the place is not sent to anybody.
-Uri threeD(MapCamera c, String language) => Uri.parse(
-  '${_site(language)}?map=summer&3d=1#at='
-  '${c.zoom.clamp(9, 16).toStringAsFixed(1)}/'
-  '${c.at.lat.toStringAsFixed(4)}/${c.at.lon.toStringAsFixed(4)}/0/60',
-);

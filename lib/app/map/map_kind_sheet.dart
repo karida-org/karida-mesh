@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/mesh_theme.dart';
-import 'geo.dart';
-import 'map_buttons.dart';
 import 'map_kind.dart';
 import 'map_settings.dart';
 
@@ -11,8 +9,6 @@ import 'map_settings.dart';
 Future<void> showMapKinds(
   BuildContext context,
   MapSettings settings, {
-  required MapCamera Function() camera,
-  required String language,
   required VoidCallback onChosen,
 }) => showModalBottomSheet<void>(
   context: context,
@@ -22,25 +18,13 @@ Future<void> showMapKinds(
   backgroundColor: Theme.of(context).cardTheme.color,
   builder: (context) => ListenableBuilder(
     listenable: settings,
-    builder: (context, _) => _Kinds(
-      settings,
-      camera: camera,
-      language: language,
-      onChosen: onChosen,
-    ),
+    builder: (context, _) => _Kinds(settings, onChosen: onChosen),
   ),
 );
 
 class _Kinds extends StatelessWidget {
-  const _Kinds(
-    this.settings, {
-    required this.camera,
-    required this.language,
-    required this.onChosen,
-  });
+  const _Kinds(this.settings, {required this.onChosen});
   final MapSettings settings;
-  final MapCamera Function() camera;
-  final String language;
   final VoidCallback onChosen;
 
   @override
@@ -100,21 +84,6 @@ class _Kinds extends StatelessWidget {
                 value: settings.names,
                 onChanged: (v) => settings.names = v,
               ),
-            Divider(height: 1, color: m.line),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.view_in_ar_rounded,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              title: Text(
-                t.view3d,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(t.view3dNote),
-              trailing: const Icon(Icons.open_in_new_rounded, size: 20),
-              onTap: () => openPage(threeD(camera(), language)),
-            ),
           ],
         ),
       ),

@@ -185,6 +185,7 @@ class _MapPageState extends State<MapPage> {
           height / 2,
           // Close enough to see the circle, but not closer than it was.
           radius == null ? zoom : min(zoom, max(12, _camera.zoom)),
+          _camera,
         ),
       );
     });
@@ -194,13 +195,11 @@ class _MapPageState extends State<MapPage> {
     if (_selected != null) setState(() => _selected = null);
   }
 
-  Future<void> _chooseKind(String language) async {
+  Future<void> _chooseKind() async {
     _choosing = true;
     await showMapKinds(
       context,
       _settings,
-      camera: () => _camera,
-      language: language,
       onChosen: () => setState(() => _failed = false),
     );
     _choosing = false;
@@ -212,7 +211,9 @@ class _MapPageState extends State<MapPage> {
         (now.zoom - _start!.zoom).abs() > 0.2 ||
         (now.at.lat - _start!.at.lat).abs() > 0.2 ||
         (now.at.lon - _start!.at.lon).abs() > 0.2;
+    final turned = now.bearing != _camera.bearing;
     _camera = now;
+    if (turned) setState(() {});
     if (moved) _placed = true;
     // The first view of all of Japan is not worth keeping.
     if (_placed) _settings.camera = now;
@@ -240,6 +241,8 @@ class _MapPageState extends State<MapPage> {
       }
       final chosen = people.where((p) => p.num == _selected).firstOrNull;
       final radius = chosen?.place!.radius;
+      final threeD = _settings.threeD && !_failed;
+      final shown = widget.visible || _choosing;
       final language = t.localeName == 'ja' ? 'ja' : 'en';
       return PopScope(
         canPop: chosen == null || !widget.visible,
@@ -253,13 +256,15 @@ class _MapPageState extends State<MapPage> {
                 MapInput(
                   kind: _settings.kind,
                   names: _settings.names,
+                  threeD: threeD,
                   language: language,
                   empty: _failed,
                   start: _start!,
                   marks: [for (final p in people) _mark(t, p)],
                   selected: chosen?.num,
                   area: radius == null ? null : circle(_spot(chosen!), radius),
-                  showOwn: _allowed && (widget.visible || _choosing),
+                  shown: shown,
+                  showOwn: _allowed && shown,
                   mover: _mover,
                   onMark: (who) {
                     final p = _people.where((p) => p.num == who).firstOrNull;
@@ -268,7 +273,10 @@ class _MapPageState extends State<MapPage> {
                   onGround: _close,
                   onOwn: _onOwn,
                   onMoved: _onMoved,
+                  plainOwn: _settings.plainOwn,
+                  onPlainOwn: () => _settings.plainOwn = true,
                   onFailed: () => setState(() => _failed = true),
+                  onAgain: () => setState(() => _failed = false),
                 ),
               ),
             ),
@@ -299,21 +307,27 @@ class _MapPageState extends State<MapPage> {
                   if (chosen == null)
                     MapButtons(
                       searching: _searching != null,
-                      onKinds: () => _chooseKind(language),
+                      threeD: _failed ? null : threeD,
+                      bearing: _camera.bearing,
+                      onNorth: _mover.north,
+                      on3d: () => _settings.threeD = !threeD,
+                      onKinds: _chooseKind,
                       onOwn: _showOwn,
                     ),
-                  MapCredit(_settings.kind, language),
+                  MapCredit(_settings.kind, language, threeD: threeD),
                   if (chosen != null)
-                    ConstrainedBox(
-                      key: _panel,
-                      constraints: BoxConstraints(
-                        maxHeight: max(120, _size.height * 0.75),
-                      ),
-                      child: PersonPanel(
-                        chosen,
-                        own: _allowed ? _own : null,
-                        onClose: _close,
-                        onMessage: () => tapPerson(context, widget.c, chosen),
+                    Flexible(
+                      child: ConstrainedBox(
+                        key: _panel,
+                        constraints: BoxConstraints(
+                          maxHeight: max(120, _size.height * 0.75),
+                        ),
+                        child: PersonPanel(
+                          chosen,
+                          own: _allowed ? _own : null,
+                          onClose: _close,
+                          onMessage: () => tapPerson(context, widget.c, chosen),
+                        ),
                       ),
                     ),
                 ],

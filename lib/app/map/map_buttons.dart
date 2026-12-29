@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -11,10 +13,14 @@ Future<void> openPage(Uri page) async {
   await launchUrl(page, mode: LaunchMode.externalApplication);
 }
 
-/// The two round buttons at the bottom right.
+/// The round buttons at the bottom right.
 class MapButtons extends StatelessWidget {
   const MapButtons({
     required this.searching,
+    required this.threeD,
+    required this.bearing,
+    required this.onNorth,
+    required this.on3d,
     required this.onKinds,
     required this.onOwn,
     super.key,
@@ -22,7 +28,13 @@ class MapButtons extends StatelessWidget {
 
   /// Still looking for the own place.
   final bool searching;
-  final VoidCallback onKinds, onOwn;
+
+  /// Null while there is no map that could be shown in 3D.
+  final bool? threeD;
+
+  /// The direction at the top, in degrees.
+  final double bearing;
+  final VoidCallback onNorth, on3d, onKinds, onOwn;
 
   @override
   Widget build(BuildContext context) {
@@ -34,13 +46,48 @@ class MapButtons extends StatelessWidget {
         child: Column(
           spacing: 12,
           children: [
-            _button(context, t.mapType, onKinds, Icons.layers_outlined),
+            if (threeD == true && (bearing % 360 - 180).abs() < 179)
+              _button(
+                context,
+                t.northUp,
+                onNorth,
+                Transform.rotate(
+                  angle: -bearing * pi / 180,
+                  child: const Icon(Icons.navigation_rounded, size: 26),
+                ),
+              ),
+            if (threeD case final on?)
+              _button(
+                context,
+                on ? t.view2d : t.view3d,
+                on3d,
+                ExcludeSemantics(
+                  child: Text(
+                    on ? '2D' : '3D',
+                    textScaler: TextScaler.noScaling,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            _button(
+              context,
+              t.mapType,
+              onKinds,
+              const Icon(Icons.layers_outlined, size: 26),
+            ),
             _button(
               context,
               t.showOwn,
               onOwn,
-              Icons.my_location_rounded,
-              waiting: searching,
+              searching
+                  ? const SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                  : const Icon(Icons.my_location_rounded, size: 26),
             ),
           ],
         ),
@@ -52,9 +99,8 @@ class MapButtons extends StatelessWidget {
     BuildContext context,
     String name,
     VoidCallback onTap,
-    IconData icon, {
-    bool waiting = false,
-  }) {
+    Widget icon,
+  ) {
     final m = MeshColors.of(context);
     return IconButton(
       onPressed: onTap,
@@ -65,21 +111,17 @@ class MapButtons extends StatelessWidget {
         foregroundColor: m.heading,
         side: BorderSide(color: m.line),
       ),
-      icon: waiting
-          ? const SizedBox.square(
-              dimension: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            )
-          : Icon(icon, size: 26),
+      icon: icon,
     );
   }
 }
 
 /// Where the map comes from. The licences want it to be always visible.
 class MapCredit extends StatelessWidget {
-  const MapCredit(this.kind, this.language, {super.key});
+  const MapCredit(this.kind, this.language, {required this.threeD, super.key});
   final MapKind kind;
   final String language;
+  final bool threeD;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +176,11 @@ class MapCredit extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (name, page) in sourcesOf(kind, language))
+            for (final (name, page) in sourcesOf(
+              kind,
+              language,
+              threeD: threeD,
+            ))
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                 title: Text(name),

@@ -1,15 +1,15 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
-import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:maplibre/maplibre.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/karida_colors.dart';
 import 'geo.dart';
 import 'map_input.dart';
 import 'map_kind.dart';
-import 'mark_picture.dart';
+import 'own_place.dart';
+import 'people_layer.dart';
 
 /// The real map, drawn by MapLibre.
 class PhoneMap extends StatefulWidget {
@@ -21,229 +21,225 @@ class PhoneMap extends StatefulWidget {
 }
 
 class _PhoneMapState extends State<PhoneMap> {
-  static const _people = 'mesh-people', _area = 'mesh-area';
+  static const _area = 'mesh-area';
   static const _patience = Duration(seconds: 12);
+  static const _slow = CameraAnimation.ease(
+    duration: Duration(milliseconds: 700),
+  );
 
-  MapLibreMapController? _map;
+  MapController? _map;
 
-  /// Goes up with every new style. The style takes our pictures and layers
-  /// with it, so they have to be added again.
-  int _round = 0;
-  bool _loaded = false;
+  /// Only while the style of [_in] is on the map.
+  StyleController? _style;
   Timer? _tooLong;
 
-  /// The pictures this style already has.
-  final _looks = <int, Object>{};
-  List<String> _overPhoto = const [];
+  /// Only while the map could not be loaded.
+  Timer? _offline;
 
-  bool _working = false, _again = false;
+  /// Names, trails and contour lines, if this style has a photo.
+  List<StyleLayer> _overPhoto = const [];
+
+  late final _own = OwnPlace(
+    plain: _in.plainOwn,
+    onNo: () {
+      if (mounted) _in.onPlainOwn();
+    },
+  );
+  late final StreamSubscription<UserLocation> _ownPlaces;
 
   MapInput get _in => widget.input;
 
   @override
   void initState() {
     super.initState();
-    _in.mover.onGo = _go;
+    _connect(_in.mover);
+    _ownPlaces = _own.places.listen((l) {
+      if (mounted) _in.onOwn(Spot(l.position.lat, l.position.lon));
+    });
+    _own.wanted = _in.showOwn;
     _startWaiting();
   }
 
   @override
   void didUpdateWidget(PhoneMap old) {
     super.didUpdateWidget(old);
+    _own.wanted = _in.showOwn;
     if (old.input.style != _in.style) {
-      _round++;
-      _loaded = false;
+      _style = null;
       _startWaiting();
+      _watch();
     }
-    unawaited(_update());
+    if (old.input.names != _in.names) _showNames();
+    if (old.input.threeD != _in.threeD) {
+      _showRelief();
+      _move(
+        CameraUpdate.position(
+          pitch: _in.threeD ? MapCamera.tilt : 0,
+          bearing: 0,
+        ),
+      );
+    }
   }
 
   @override
   void dispose() {
-    _round++;
     _tooLong?.cancel();
-    if (_in.mover.onGo == _go) _in.mover.onGo = null;
+    _offline?.cancel();
+    unawaited(_ownPlaces.cancel());
+    _own.dispose();
+    _in.mover
+      ..onGo = null
+      ..onNorth = null;
     super.dispose();
   }
+
+  void _connect(MapMover mover) => mover
+    ..onGo = ((c) => _move(
+      CameraUpdate.position(
+        center: Geographic(lon: c.at.lon, lat: c.at.lat),
+        zoom: c.zoom,
+      ),
+    ))
+    ..onNorth = (() => _move(const CameraUpdate.position(bearing: 0)));
+
+  void _move(CameraUpdate to) =>
+      unawaited(_map?.animateCamera(to, animation: _slow));
 
   void _startWaiting() {
     _tooLong?.cancel();
     _tooLong = Timer(_patience, () {
-      if (mounted && !_loaded && !_in.empty) _in.onFailed();
+      // A hidden map does not load anything.
+      if (!_in.shown) return _startWaiting();
+      _failed();
     });
   }
 
-  void _go(MapCamera c) => _map?.animateCamera(
-    CameraUpdate.newLatLngZoom(LatLng(c.at.lat, c.at.lon), c.zoom),
-  );
-
-  void _onCreated(MapLibreMapController map) {
-    _map = map;
-    map.onFeatureTapped.add((_, _, id, layer, _) {
-      final num = double.tryParse(id)?.toInt();
-      if (mounted && layer == _people && num != null) _in.onMark(num);
+  void _watch() {
+    _offline?.cancel();
+    if (!_in.empty) return;
+    var was = MapLibreNetwork.deviceOnline ?? true;
+    _offline = Timer.periodic(const Duration(seconds: 3), (_) {
+      final online = MapLibreNetwork.deviceOnline ?? true;
+      if (online && !was) _in.onAgain();
+      was = online;
     });
   }
 
-  Future<void> _onStyle() async {
+  void _failed() {
+    _tooLong?.cancel();
+    if (mounted && _style == null && !_in.empty) _in.onFailed();
+  }
+
+  void _onStyle(StyleController style) {
     if (!mounted) return;
     _tooLong?.cancel();
-    final round = ++_round;
-    _looks.clear();
-    final map = _map!;
-    try {
-      _overPhoto = const [];
-      if (_in.kind == MapKind.photo && !_in.empty) {
-        final all = (await map.getLayerIds()).cast<String>();
-        // Everything above the photo: names, trails and contour lines.
-        _overPhoto = all.sublist(all.indexOf('photo') + 1);
-      }
-      if (round != _round) return;
-      await map.addGeoJsonSource(_area, _collection(const []));
-      await map.addFillLayer(
-        _area,
-        '$_area-fill',
-        const FillLayerProperties(fillColor: '#5065a8', fillOpacity: 0.2),
-        enableInteraction: false,
-      );
-      await map.addLineLayer(
-        _area,
-        '$_area-line',
-        const LineLayerProperties(
-          lineColor: '#3b4d8f',
-          lineWidth: 2,
-          lineDasharray: [3, 2],
-        ),
-        enableInteraction: false,
-      );
-      await map.addGeoJsonSource(_people, _collection(const []));
-      await map.addSymbolLayer(
-        _people,
-        _people,
-        const SymbolLayerProperties(
-          iconImage: ['get', 'picture'],
-          iconAnchor: 'top',
-          iconOffset: [0, -MarkPicture.middle],
-          iconAllowOverlap: true,
-          iconIgnorePlacement: true,
-          symbolSortKey: ['get', 'order'],
-        ),
-      );
-    } on PlatformException {
-      return; // The next style is already on its way.
-    }
-    if (round != _round || !mounted) return;
-    _loaded = true;
-    await _update();
+    _style = style;
+    final all = style.layers.toList();
+    final photo = all.indexWhere((l) => l.id == 'photo');
+    _overPhoto = photo < 0
+        ? const []
+        : [
+            for (final l in all.skip(photo + 1))
+              if (l.visible && !l.id.startsWith(_area)) l,
+          ];
+    _showNames();
+    style.sky
+      ..skyColor = const .literal(Color(0xFF8FC1EA))
+      ..horizonColor = const .literal(Color(0xFFE6EEF5))
+      ..fogColor = const .literal(Color(0xFFE6EEF5))
+      ..fogGroundBlend = const .literal(0.8);
+    _showRelief();
   }
 
-  /// Brings the map to what [_in] says. One at a time, the newest wins.
-  Future<void> _update() async {
-    _again = true;
-    if (_working) return;
-    _working = true;
-    try {
-      while (_again && _loaded && mounted) {
-        _again = false;
-        await _show(_map!, _round, _in);
-      }
-    } on PlatformException {
-      // The style was exchanged in the meantime.
-    } finally {
-      _working = false;
+  void _showNames() {
+    if (_style == null) return;
+    for (final l in _overPhoto) {
+      l.visible = _in.names;
     }
-    if (_again && _loaded && mounted) unawaited(_update());
   }
 
-  Future<void> _show(MapLibreMapController map, int round, MapInput now) async {
-    final pixels = MediaQuery.devicePixelRatioOf(context);
-    final scaler = MediaQuery.textScalerOf(context);
-    if (_overPhoto.isNotEmpty) {
-      await map.setLayersVisibility(_overPhoto, now.names);
-    }
-    for (final m in now.marks) {
-      final look = (m.look, pixels, scaler);
-      if (_looks[m.num] == look) continue;
-      final png = await MarkPicture.draw(m, pixels: pixels, scaler: scaler);
-      if (round != _round) return;
-      await map.addImage('$_people-${m.num}', png, false, pixels);
-      _looks[m.num] = look;
-    }
-    if (round != _round) return;
-    await map.setGeoJsonSource(
-      _area,
-      _collection([
-        if (now.area case final a?)
-          {
-            'type': 'Feature',
-            'properties': <String, Object>{},
-            'geometry': {
-              'type': 'Polygon',
-              'coordinates': [
-                [for (final s in a) _point(s)],
-              ],
-            },
-          },
-      ]),
-    );
-    await map.setGeoJsonSource(
-      _people,
-      _collection([
-        for (final (i, m) in now.marks.indexed)
-          {
-            'type': 'Feature',
-            'id': m.num,
-            'properties': {
-              'picture': '$_people-${m.num}',
-              // The newest positions, and the chosen one, are on top.
-              'order': m.num == now.selected ? 1 : -i,
-            },
-            'geometry': {'type': 'Point', 'coordinates': _point(m.at)},
-          },
-      ]),
-    );
+  void _showRelief() {
+    final style = _style;
+    if (style == null || _in.empty) return;
+    style.setTerrain(_in.threeD ? const StyleTerrain(sourceId: relief) : null);
   }
-
-  static List<double> _point(Spot s) => [s.lon, s.lat];
-  static Map<String, Object> _collection(List<Object> features) => {
-    'type': 'FeatureCollection',
-    'features': features,
-  };
 
   @override
   Widget build(BuildContext context) => MapLibreMap(
-    styleString: _in.style,
-    initialCameraPosition: CameraPosition(
-      target: LatLng(_in.start.at.lat, _in.start.at.lon),
-      zoom: _in.start.zoom,
+    paused: !_in.shown,
+    options: MapOptions(
+      style: _in.style.startsWith('{')
+          ? MapStyle.json(_in.style)
+          : MapStyle.url(_in.style),
+      initCamera: CameraUpdate.position(
+        center: Geographic(lon: _in.start.at.lon, lat: _in.start.at.lat),
+        zoom: _in.start.zoom,
+        pitch: _in.threeD ? MapCamera.tilt : 0,
+      ),
+      minZoom: 4,
+      maxZoom: 18,
+      maxPitch: const PitchLimit.fixed(75),
+      // Without 3D, north is always up, so that nobody gets lost by a wrong
+      // touch.
+      movements: MapMovements(rotate: _in.threeD, pitch: _in.threeD),
     ),
-    minMaxZoomPreference: const MinMaxZoomPreference(4, 18),
-    // North is always up, so that nobody gets lost by a wrong touch.
-    rotateGesturesEnabled: false,
-    tiltGesturesEnabled: false,
-    compassEnabled: false,
-    // The page shows the sources itself.
-    attributionEnabled: false,
-    trackCameraPosition: true,
-    annotationOrder: const [],
-    myLocationEnabled: _in.showOwn,
-    myLocationStyle: const MyLocationStyle(
-      fillColor: KaridaLightColors.action,
-      bearingColor: KaridaLightColors.action,
-      accuracyColor: KaridaLightColors.action,
-    ),
-    onMapCreated: _onCreated,
-    onStyleLoadedCallback: _onStyle,
-    onMapClick: (_, _) => _in.onGround(),
-    onUserLocationUpdated: (l) {
-      if (mounted) _in.onOwn(Spot(l.position.latitude, l.position.longitude));
+    onMapCreated: (map) => _map = map,
+    onStyleLoaded: _onStyle,
+    onError: (e) {
+      if (e.kind == MapErrorKind.style || e.kind == MapErrorKind.styleParse) {
+        _failed();
+      }
     },
-    onCameraIdle: () {
-      final c = _map?.cameraPosition;
-      if (!mounted || c == null) return;
+    onClick: (_) => _in.onGround(),
+    onCameraMoveEnd: (e) {
+      if (!mounted) return;
+      final c = e.camera;
       _in.onMoved(
-        MapCamera(Spot(c.target.latitude, c.target.longitude), max(0, c.zoom)),
+        MapCamera(
+          Spot(c.center.lat, c.center.lon),
+          max(0, c.zoom),
+          bearing: c.bearing,
+          pitch: c.pitch,
+        ),
       );
     },
+    layers: [
+      if (_in.area case final a?) ...[
+        PolygonLayer(
+          id: '$_area-fill',
+          polygons: [
+            Feature(
+              geometry: Polygon.from([
+                [for (final s in a) Geographic(lon: s.lon, lat: s.lat)],
+              ]),
+            ),
+          ],
+          color: const .literal(KaridaLightColors.sky),
+          opacity: const .literal(0.2),
+          outlineColor: const .literal(Color(0x00000000)),
+        ),
+        PolylineLayer(
+          id: '$_area-line',
+          polylines: [
+            Feature(
+              geometry: LineString.from([
+                for (final s in a) Geographic(lon: s.lon, lat: s.lat),
+              ]),
+            ),
+          ],
+          color: const .literal(Color(0xFF3B4D8F)),
+          width: const .literal(2),
+          dashArray: const .literal([3, 2]),
+        ),
+      ],
+    ],
+    children: [
+      if (_in.showOwn)
+        UserLocationLayer(
+          locations: _own.places,
+          style: const UserLocationStyle(color: KaridaLightColors.action),
+        ),
+      PeopleLayer(_in.marks, selected: _in.selected, onMark: _in.onMark),
+    ],
   );
 }

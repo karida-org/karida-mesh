@@ -379,7 +379,7 @@ class L10nJa extends L10n {
   String get writeUnsure => '設定できたかどうかを確認できませんでした。デバイスを近くに置いて、もう一度お試しください。';
 
   @override
-  String get tryAgain => 'もう一度';
+  String get tryAgain => 'もう一度試す';
 
   @override
   String get done => '完了';
@@ -485,10 +485,13 @@ class L10nJa extends L10n {
   String get photoNamesNote => '等高線も表示します';
 
   @override
-  String get view3d => '立体で見る';
+  String get view3d => '立体で表示';
 
   @override
-  String get view3dNote => 'ブラウザーで開きます';
+  String get view2d => '平面で表示';
+
+  @override
+  String get northUp => '北を上にする';
 
   @override
   String get mapSources => '地図の出典';
