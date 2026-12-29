@@ -6,9 +6,11 @@ import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/map/geo.dart';
 import 'package:karida_mesh/app/map/map_input.dart';
 import 'package:karida_mesh/app/map/own_place.dart';
+import 'package:karida_mesh/app/map/waypoints/waypoint_kinds.dart';
 import 'package:karida_mesh/app/map/waypoints/waypoints.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
 import 'package:karida_mesh/data/waypoint.dart';
+import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -415,6 +417,24 @@ void main() {
       await close(t);
     });
 
+    test('the words of a pin follow the icon and the language', () {
+      Pin pin(String? name) => Pin(
+        1,
+        const Spot(35.45, 139.16),
+        name: name,
+        kind: WaypointKind.water,
+      );
+      final en = lookupL10n(const Locale('en'));
+      final ja = lookupL10n(const Locale('ja'));
+      expect((pin('').title(en), pin('').label(en)), ('Water', 'Water'));
+      expect(pin('').title(ja), ja.kindWater);
+      expect(
+        (pin('Cedar').title(en), pin('Cedar').label(en)),
+        ('Cedar', 'Water, Cedar'),
+      );
+      expect((pin(null).title(en), pin(null).label(en)), (null, 'Water'));
+    });
+
     testWidgets('without a name it is always called like its icon', (t) async {
       await open(t);
       await hold(t, const Spot(35.45, 139.16));
@@ -431,7 +451,7 @@ void main() {
       expect(c.store.waypoints.all().single.name, '');
 
       await tap(t, find.text('Delete'));
-      expect(find.textContaining('Danger'), findsWidgets);
+      expect(find.text('Delete "Danger"?'), findsOneWidget);
       await tap(t, find.text('Cancel'));
       await tap(t, find.byTooltip('Close'));
       await tap(t, find.text('Records'));

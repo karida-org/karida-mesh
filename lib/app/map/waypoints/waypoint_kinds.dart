@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
+import '../map_input.dart';
 
 extension WaypointKindView on WaypointKind {
   IconData get icon => switch (this) {
@@ -39,6 +40,17 @@ extension WaypointWords on Waypoint {
     final word when word != title(t) => word,
     _ => null,
   };
+}
+
+extension PinWords on Pin {
+  /// Written below the pin.
+  String? title(L10n t) => switch (name) {
+    final name? => kind.title(t, name),
+    null => null,
+  };
+
+  /// Read aloud, no word twice.
+  String label(L10n t) => {kind.word(t), ?title(t)}.join(', ');
 }
 
 /// Four in a row, fewer with large letters.
