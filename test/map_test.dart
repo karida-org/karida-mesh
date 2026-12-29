@@ -168,6 +168,7 @@ void main() {
       ..kind = MapKind.photo
       ..names = false
       ..threeD = true
+      ..seeSources(MapKind.photo)
       ..camera = const MapCamera(Spot(35, 139), 12);
     final s = MapSettings(folder);
     expect(
@@ -175,6 +176,8 @@ void main() {
       (MapKind.photo, false, true, false),
     );
     expect(s.camera!.zoom, 12);
+    expect(s.sourcesSeen(MapKind.photo), isTrue);
+    expect(s.sourcesSeen(MapKind.karida), isFalse);
     File('${folder.path}/map.json').writeAsStringSync('{"kind":');
     expect(MapSettings(folder).kind, MapKind.karida);
   });
@@ -335,6 +338,79 @@ void main() {
       await t.pumpWidget(const SizedBox());
       c.dispose();
     }
+
+    testWidgets('the sources are written out only the first time', (t) async {
+      await t.runAsync(() => open(t, 'en'));
+      // Once more, with the clock of the test.
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(
+        KaridaMesh(
+          c,
+          locale: const Locale('en'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
+      );
+      await t.pump();
+      final line = find.textContaining('OpenStreetMap');
+      Future<void> toMap() async {
+        await t.tap(find.text('Map').last);
+        await t.pump();
+      }
+
+      // Not while nobody looks at the map, and not without a map.
+      await toMap();
+      await t.tap(find.text('Messages').last);
+      await t.pump();
+      await t.pump(const Duration(seconds: 9));
+      await toMap();
+      expect(line, findsOneWidget);
+      SimpleMap.last.onFailed();
+      await t.pump();
+      expect(line, findsNothing);
+      await t.pump(const Duration(seconds: 9));
+      SimpleMap.last.onAgain();
+      await t.pump();
+      expect(line, findsOneWidget);
+      await t.pump(const Duration(seconds: 7));
+      expect(line, findsOneWidget);
+      await t.pump(const Duration(seconds: 2));
+      expect(line, findsNothing);
+
+      // The photo has others.
+      final photo = find.textContaining('GSI Tiles,');
+      await t.tap(find.byTooltip('Map type'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Aerial photo'));
+      await t.pump();
+      await t.tap(find.byTooltip('Close'));
+      await t.pumpAndSettle();
+      expect(photo, findsOneWidget);
+      await t.pump(const Duration(seconds: 9));
+      expect(photo, findsNothing);
+
+      // The button has a name and opens the whole list.
+      expect(find.bySemanticsLabel('Map sources'), findsOneWidget);
+      await t.tap(find.byIcon(Icons.info_outline_rounded).last);
+      await t.pumpAndSettle();
+      expect(find.text('Map sources'), findsOneWidget);
+      expect(line, findsOneWidget);
+      await t.tap(find.text('Close'));
+      await t.pumpAndSettle();
+      expect(line, findsNothing);
+      await close(t);
+    });
+
+    testWidgets('a touch on the map hides the sources', (t) async {
+      await t.runAsync(() => open(t, 'en'));
+      await t.tap(find.text('Map').last);
+      await t.pump();
+      expect(find.textContaining('OpenStreetMap'), findsOneWidget);
+      await t.tapAt(t.getCenter(find.byType(SimpleMap)));
+      await t.pump();
+      expect(find.textContaining('OpenStreetMap'), findsNothing);
+      await close(t);
+    });
 
     testWidgets('people, a rough position and 3D', (t) async {
       await t.runAsync(() async {

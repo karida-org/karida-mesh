@@ -350,34 +350,42 @@ class _MapPageState extends State<MapPage> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: widget.map(
-                MapInput(
-                  kind: _settings.kind,
-                  names: _settings.names,
-                  threeD: threeD,
-                  language: language,
-                  empty: _failed,
-                  start: _start!,
-                  marks: [for (final p in people) _mark(t, p)],
-                  selected: chosen?.num,
-                  area: radius == null ? null : circle(_spot(chosen!), radius),
-                  saved: [
-                    if (!_online && _settings.kind == MapKind.karida)
-                      for (final a in _areas.ready)
-                        square(a.plan.centre, a.plan.km * 1000),
-                  ],
-                  shown: shown,
-                  showOwn: _allowed && shown,
-                  mover: _mover,
-                  onMark: (who) {
-                    final p = _people.where((p) => p.num == who).firstOrNull;
-                    if (p != null) _select(p);
-                  },
-                  onGround: _close,
-                  onOwn: _onOwn,
-                  onMoved: _onMoved,
-                  onFailed: () => setState(() => _failed = true),
-                  onAgain: () => setState(() => _failed = false),
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (_) {
+                  if (!_failed) _settings.seeSources(_settings.kind);
+                },
+                child: widget.map(
+                  MapInput(
+                    kind: _settings.kind,
+                    names: _settings.names,
+                    threeD: threeD,
+                    language: language,
+                    empty: _failed,
+                    start: _start!,
+                    marks: [for (final p in people) _mark(t, p)],
+                    selected: chosen?.num,
+                    area: radius == null
+                        ? null
+                        : circle(_spot(chosen!), radius),
+                    saved: [
+                      if (!_online && _settings.kind == MapKind.karida)
+                        for (final a in _areas.ready)
+                          square(a.plan.centre, a.plan.km * 1000),
+                    ],
+                    shown: shown,
+                    showOwn: _allowed && shown,
+                    mover: _mover,
+                    onMark: (who) {
+                      final p = _people.where((p) => p.num == who).firstOrNull;
+                      if (p != null) _select(p);
+                    },
+                    onGround: _close,
+                    onOwn: _onOwn,
+                    onMoved: _onMoved,
+                    onFailed: () => setState(() => _failed = true),
+                    onAgain: () => setState(() => _failed = false),
+                  ),
                 ),
               ),
             ),
@@ -417,7 +425,16 @@ class _MapPageState extends State<MapPage> {
                       onKinds: _chooseKind,
                       onOwn: _showOwn,
                     ),
-                  MapCredit(_settings.kind, language, threeD: threeD),
+                  MapCredit(
+                    _settings.kind,
+                    language,
+                    threeD: threeD,
+                    full:
+                        widget.visible &&
+                        !_failed &&
+                        !_settings.sourcesSeen(_settings.kind),
+                    onSeen: () => _settings.seeSources(_settings.kind),
+                  ),
                   if (chosen != null)
                     Flexible(
                       child: ConstrainedBox(

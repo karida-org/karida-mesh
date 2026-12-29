@@ -21,6 +21,7 @@ import 'package:karida_mesh/team/new_team.dart';
 import 'package:karida_mesh/team/team_link.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'simple_areas.dart';
 import 'simple_map.dart';
 import 'team_test.dart' show device, radio, team;
 
@@ -184,7 +185,12 @@ void main() {
       await c.connect(MyDevice(id, 'Simulated'));
       await until(() => c.isReady);
       await t.pumpWidget(
-        KaridaMesh(c, locale: Locale(l.localeName), map: SimpleMap.new),
+        KaridaMesh(
+          c,
+          locale: Locale(l.localeName),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
       );
       await t.pump();
       await t.tap(find.text(l.tabTeam).last);
