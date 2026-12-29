@@ -8,8 +8,8 @@ import 'device_settings.dart';
 /// is at its new place before something else takes the old one. If two only
 /// change places, one waits at a free place meanwhile.
 ///
-/// With all places in use there is no free one. Then a channel can be missing
-/// for one step.
+/// With all places in use before, there may be no free one. Then a channel can
+/// be missing for one step.
 List<Channel> writeOrder(DeviceSettings before, DeviceSettings target) {
   final now = [...before.channels];
   final writes = <Channel>[];
@@ -34,31 +34,44 @@ List<Channel> writeOrder(DeviceSettings before, DeviceSettings target) {
   bool isNew(int i) =>
       used(target.channels[i]) &&
       !now.any((c) => used(c) && id(c) == id(target.channels[i]));
+
+  /// Channels that only change places among themselves, starting at [i]: each
+  /// waits for the next one to go away.
+  bool inCircle(int i) {
+    var at = i;
+    for (var steps = 0; steps < now.length; steps++) {
+      if (!open(at) || isSafe(at)) return false;
+      at = target.channels.indexWhere((c) => used(c) && id(c) == id(now[at]));
+      if (at == i) return true;
+    }
+    return false;
+  }
+
   while (true) {
     final left = [
       for (var i = last; i >= 0; i--)
         if (open(i)) i,
     ];
     if (left.isEmpty) return writes;
-    // New channels come last: a free place may still be needed.
+    final circle = left.where(inCircle).firstOrNull;
+    final free =
+        now.skip(1).where((c) => !used(c)).firstOrNull?.index ??
+        left.where((i) => i > 0 && isSafe(i)).firstOrNull;
+    if (circle != null && free != null) {
+      // First of all, as long as there is a free place.
+      write(
+        free,
+        now[circle].deepCopy()
+          ..index = free
+          ..role = Channel_Role.SECONDARY,
+      );
+      write(circle, target.channels[circle]);
+      continue;
+    }
     final next =
         left.where((i) => isSafe(i) && !isNew(i)).firstOrNull ??
-        left.where((i) => !isSafe(i)).firstOrNull ??
+        left.where(isSafe).firstOrNull ??
         left.first;
-    if (!isSafe(next)) {
-      final free = [
-        for (var i = 1; i < now.length; i++)
-          if (!used(now[i]) || (open(i) && isSafe(i))) i,
-      ].firstOrNull;
-      if (free != null) {
-        write(
-          free,
-          now[next].deepCopy()
-            ..index = free
-            ..role = Channel_Role.SECONDARY,
-        );
-      }
-    }
     write(next, target.channels[next]);
   }
 }

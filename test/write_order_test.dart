@@ -51,6 +51,10 @@ void main() {
     check(at([3, 1, 2, 4]), at([1, 2, 3, 4]));
   });
 
+  test('a swap goes first when the free place is needed later', () {
+    check(at([1, 2, 3, 4, 5, 6, 7]), at([9, 4, 1, 2, 3, 5, 6, 7]));
+  });
+
   test('nothing to do', () {
     expect(writeOrder(at([1, 2]), at([1, 2])), isEmpty);
   });
@@ -61,6 +65,17 @@ void main() {
       9,
       (i) => i + 1,
     )..shuffle(random)).sublist(0, 1 + random.nextInt(most));
+    for (var i = 0; i < 10000; i++) {
+      final before = some(7);
+      check(at(before), at([...before]..shuffle(random)));
+      check(
+        at(before),
+        at(
+          [...before, for (var k = before.length; k < 8; k++) 20 + k]
+            ..shuffle(random),
+        ),
+      );
+    }
     for (var i = 0; i < 3000; i++) {
       check(at(some(7)), at(some(8)));
       check(at(some(8)), at(some(8)), full: true);

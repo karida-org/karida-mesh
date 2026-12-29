@@ -79,25 +79,54 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
             DeviceSettings.idOf(widget.link.channels.first);
   }
 
-  /// Another app has added a team or changed the radio since our first try.
-  /// Trying again or undo would take that away without a word.
+  /// Another app has changed something since our last try. Trying again or
+  /// undo would take that back without a word.
   bool get _changedElsewhere {
-    if (!_canWrite || _before == null) return false;
+    if (!_canWrite || _target == null) return false;
     final now = c.data!.settings;
-    final ours = [_before!, ?_from, ?_wanted];
-    final known = {
-      for (final d in ours)
-        for (final s in d.inUse) DeviceSettings.idOf(s),
-    };
-    return !now.inUse.every((s) => known.contains(DeviceSettings.idOf(s))) ||
-        ![...ours, ?_read].any(now.sameRadio);
+    // Or it restarted and is back at the start.
+    if ([?_read, ?_before, ?_wanted].any(now.sameAs)) return false;
+    return !_isBetween(now, _from!, _target!);
+  }
+
+  /// [now] is [a], or [b], or what is there when the way from [a] to [b] was
+  /// cut off.
+  static bool _isBetween(
+    DeviceSettings now,
+    DeviceSettings a,
+    DeviceSettings b,
+  ) {
+    if (now.sameAs(a) || now.sameAs(b)) return true;
+    bool same(ChannelSettings x, ChannelSettings y) =>
+        DeviceSettings.sameChannel(
+          Channel(settings: x, role: _any),
+          Channel(settings: y, role: _any),
+        );
+    final main = now.main?.settings;
+    return main != null &&
+        [a, b].any((d) => d.main != null && same(d.main!.settings, main)) &&
+        [a, b].any(now.sameRadio) &&
+        now.inUse.every((s) => [...a.inUse, ...b.inUse].any((o) => same(o, s)));
+  }
+
+  static const _any = Channel_Role.SECONDARY;
+
+  /// What undo goes back to. The one of the page before only counts if nothing
+  /// else has changed since then.
+  DeviceSettings _firstBefore() {
+    final now = c.data!.settings;
+    final old = widget.before;
+    return old != null && _isBetween(now, old, JoinPlan(old, widget.link).after)
+        ? old
+        : now;
   }
 
   bool get _canWrite => c.isReady && c.current?.id == _device;
 
   Future<void> _write(DeviceSettings target) async {
     if (!_canWrite || _busy || _changedElsewhere) return;
-    _before ??= widget.before ?? c.data!.settings;
+    if (widget.remove && !identical(target, _before) && _isInUse) return;
+    _before ??= _firstBefore();
     setState(() {
       _busy = true;
       _from = c.data!.settings;
