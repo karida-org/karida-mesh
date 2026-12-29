@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../proto/meshtastic/channel.pb.dart';
+import '../proto/meshtastic/config.pbenum.dart';
 import '../radio/device_settings.dart';
 import '../radio/settings_writer.dart';
 import '../team/join_plan.dart';
 import '../team/team_link.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'invite_screen.dart';
 import 'team_text.dart';
 
 /// Says what joining changes on the device, does it after a yes, and tells
@@ -17,6 +19,7 @@ class JoinConfirmScreen extends StatefulWidget {
     this.c,
     this.link, {
     this.alreadyThere = false,
+    this.created = false,
     super.key,
   });
   final AppController c;
@@ -24,6 +27,10 @@ class JoinConfirmScreen extends StatefulWidget {
 
   /// The team is on the device and only becomes the one in use.
   final bool alreadyThere;
+
+  /// The team is new and nobody else has the key yet. Opens the invitation
+  /// when it is on the device.
+  final bool created;
 
   @override
   State<JoinConfirmScreen> createState() => _JoinConfirmScreenState();
@@ -63,14 +70,29 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       _busy = false;
       _result = result;
     });
+    final front = ModalRoute.of(context)?.isCurrent ?? false;
+    if (_isNewTeam && front) _invite();
   }
+
+  bool get _isNewTeam =>
+      widget.created && _result == WriteResult.done && !_isUndo;
+
+  /// The pages before this one are done with.
+  void _invite() => Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute<void>(builder: (_) => InviteScreen(c, created: true)),
+    (r) => r.isFirst,
+  );
 
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
       appBar: AppBar(
-        title: Text(L10n.of(context).joinTeam),
+        title: Text(
+          widget.created
+              ? L10n.of(context).createTeam
+              : L10n.of(context).joinTeam,
+        ),
         automaticallyImplyLeading: !_busy,
       ),
       body: SafeArea(
@@ -153,8 +175,17 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
     final public = joining.where(DeviceSettings.isPublic);
     final online = joining.where((s) => s.uplinkEnabled);
     final radio = radioText(t, p.after);
+    final noRadioBefore =
+        p.before.lora.region == Config_LoRaConfig_RegionCode.UNSET;
     return [
-      _title(widget.alreadyThere ? t.useQuestion(team) : t.joinQuestion(team)),
+      _title(
+        widget.created
+            ? t.createQuestion(team)
+            : widget.alreadyThere
+            ? t.useQuestion(team)
+            : t.joinQuestion(team),
+      ),
+      if (widget.created) _point(Icons.key_rounded, t.newKeyNote),
       if (public.isNotEmpty)
         _point(Icons.public_rounded, t.publicToo(names(public)), warn: true),
       if (p.removed.isNotEmpty)
@@ -166,9 +197,11 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       if (p.changesRadio)
         _point(
           Icons.settings_input_antenna_rounded,
-          t.radioChanges(radio!),
-          warn: true,
-        ),
+          noRadioBefore ? t.radioFirst(radio!) : t.radioChanges(radio!),
+          warn: !noRadioBefore,
+        )
+      else if (widget.created && radio != null)
+        _point(Icons.settings_input_antenna_rounded, t.radioStays(radio)),
       if (p.startsSending)
         _point(Icons.cell_tower_rounded, t.startsSending, warn: true),
       if (widget.link.lora == null && !widget.alreadyThere && radio != null)
@@ -177,6 +210,8 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         _point(Icons.add_rounded, t.addedToo(names(p.added))),
       if (p.kept.isNotEmpty)
         _point(Icons.layers_outlined, t.staysOn(names(p.kept))),
+      if (widget.created && p.kept.isNotEmpty)
+        _point(Icons.swap_horiz_rounded, t.switchBack),
       _point(Icons.place_outlined, _position(t, p)),
       if (online.isNotEmpty)
         _point(Icons.cloud_outlined, t.toInternet(names(online))),
@@ -188,7 +223,13 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       ],
       FilledButton(
         onPressed: c.mayChange ? () => _write(p.after) : null,
-        child: Text(widget.alreadyThere ? t.useTeam : t.join),
+        child: Text(
+          widget.created
+              ? t.create
+              : widget.alreadyThere
+              ? t.useTeam
+              : t.join,
+        ),
       ),
       const SizedBox(height: 8),
       OutlinedButton(
@@ -221,20 +262,27 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         const SizedBox(height: 12),
         Text(_isUndo ? t.undoneNote : t.joinedNote),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.done),
-        ),
+        if (_isNewTeam)
+          FilledButton(onPressed: _invite, child: Text(t.invite))
+        else
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(t.done),
+          ),
         if (!_isUndo) ..._undo(t),
       ];
     }
     return [
       Semantics(
         liveRegion: true,
-        child: Text(
-          r == WriteResult.unchanged ? t.writeUnchanged : t.writeUnsure,
-        ),
+        child: Text(switch (r) {
+          WriteResult.unchanged => t.writeUnchanged,
+          WriteResult.different => t.writePartly,
+          _ => t.writeUnsure,
+        }),
       ),
+      const SizedBox(height: 12),
+      Text(_now(t)),
       const SizedBox(height: 24),
       FilledButton(
         onPressed: _canWrite ? () => _write(_target!) : null,
@@ -243,6 +291,14 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       if (r != WriteResult.unchanged && !_isUndo) ..._undo(t),
       ..._close(context),
     ];
+  }
+
+  /// What the device says about itself at this moment.
+  String _now(L10n t) {
+    final main = _canWrite ? c.data!.settings.main : null;
+    if (main == null) return t.nowUnknown;
+    final name = teamName(t, main.settings);
+    return c.unsaved ? t.nowUnsaved(name) : t.nowInUse(name);
   }
 
   List<Widget> _undo(L10n t) => [

@@ -505,6 +505,91 @@ class L10nEn extends L10n {
   String get unnamedTeam => 'Team without a name';
 
   @override
+  String get createTeam => 'Create a team';
+
+  @override
+  String get createHint =>
+      'Give your new team a name. After that you can invite others with a QR code or a link.';
+
+  @override
+  String get teamNameLabel => 'Name of the team';
+
+  @override
+  String get teamNameRoom =>
+      'Up to 11 letters or numbers. A Japanese character takes the room of 3, so 3 of them fit.';
+
+  @override
+  String teamNameUsed(int used, int max) {
+    return '$used of $max used';
+  }
+
+  @override
+  String get teamNameTooLong =>
+      'This name is too long. The devices have only little room for it.';
+
+  @override
+  String get teamNameReserved =>
+      'The devices use this name for something else. Please choose another one.';
+
+  @override
+  String get deviceOtherCountry =>
+      'Your device is set to another country. This app only sets up devices for Japan, so nothing was changed.';
+
+  @override
+  String get deviceUnusualRadio =>
+      'Your device has radio settings this app does not support, so it cannot create a team with them. Nothing was changed.';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String createQuestion(String team) {
+    return 'Create \"$team\"?';
+  }
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get newKeyNote =>
+      'The team gets its own new key. Only people you invite can read its messages and positions.';
+
+  @override
+  String radioStays(String radio) {
+    return 'The radio setting stays as it is: $radio';
+  }
+
+  @override
+  String radioFirst(String radio) {
+    return 'Your device has no radio setting yet. It gets this one: $radio';
+  }
+
+  @override
+  String get switchBack => 'You can switch back at any time, on the team page.';
+
+  @override
+  String get createdNote =>
+      'The new team is saved on your device and in use now.';
+
+  @override
+  String get writePartly =>
+      'Something went wrong on the way. Your device has neither the old nor the complete new settings. Please try again.';
+
+  @override
+  String nowInUse(String team) {
+    return 'Your device now uses \"$team\".';
+  }
+
+  @override
+  String nowUnsaved(String team) {
+    return 'Your device now uses \"$team\", but may not have saved this. After a restart it can be different.';
+  }
+
+  @override
+  String get nowUnknown =>
+      'The app is not connected to your device now, so it cannot see what is set on it.';
+
+  @override
   String get tabMap => 'Map';
 
   @override

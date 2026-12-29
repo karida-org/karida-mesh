@@ -321,6 +321,72 @@
     }
   },
   "unnamedTeam": "Team without a name",
+  "createTeam": "Create a team",
+  "createHint": "Give your new team a name. After that you can invite others with a QR code or a link.",
+  "teamNameLabel": "Name of the team",
+  "teamNameRoom": "Up to 11 letters or numbers. A Japanese character takes the room of 3, so 3 of them fit.",
+  "teamNameUsed": "{used} of {max} used",
+  "@teamNameUsed": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "teamNameTooLong": "This name is too long. The devices have only little room for it.",
+  "teamNameReserved": "The devices use this name for something else. Please choose another one.",
+  "deviceOtherCountry": "Your device is set to another country. This app only sets up devices for Japan, so nothing was changed.",
+  "deviceUnusualRadio": "Your device has radio settings this app does not support, so it cannot create a team with them. Nothing was changed.",
+  "next": "Next",
+  "createQuestion": "Create \"{team}\"?",
+  "@createQuestion": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "create": "Create",
+  "newKeyNote": "The team gets its own new key. Only people you invite can read its messages and positions.",
+  "radioStays": "The radio setting stays as it is: {radio}",
+  "@radioStays": {
+    "placeholders": {
+      "radio": {
+        "type": "String"
+      }
+    }
+  },
+  "radioFirst": "Your device has no radio setting yet. It gets this one: {radio}",
+  "@radioFirst": {
+    "placeholders": {
+      "radio": {
+        "type": "String"
+      }
+    }
+  },
+  "switchBack": "You can switch back at any time, on the team page.",
+  "createdNote": "The new team is saved on your device and in use now.",
+  "writePartly": "Something went wrong on the way. Your device has neither the old nor the complete new settings. Please try again.",
+  "nowInUse": "Your device now uses \"{team}\".",
+  "@nowInUse": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "nowUnsaved": "Your device now uses \"{team}\", but may not have saved this. After a restart it can be different.",
+  "@nowUnsaved": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "nowUnknown": "The app is not connected to your device now, so it cannot see what is set on it.",
   "tabMap": "Map",
   "mapPeople": "No positions from others yet",
   "mapFailed": "The map cannot be loaded",

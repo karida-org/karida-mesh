@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'create_team_screen.dart';
 import 'invite_screen.dart';
 import 'join_screen.dart';
 import 'other_teams_screen.dart';
@@ -28,6 +29,11 @@ class TeamPage extends StatelessWidget {
             onPressed: c.isReady ? () => open(JoinScreen(c)) : null,
             icon: const Icon(Icons.qr_code_scanner_rounded),
             label: Text(t.joinTeam),
+          ),
+          OutlinedButton.icon(
+            onPressed: c.isReady ? () => open(CreateTeamScreen(c)) : null,
+            icon: const Icon(Icons.group_add_outlined),
+            label: Text(t.createTeam),
           ),
           OutlinedButton.icon(
             onPressed: c.isReady ? () => open(InviteScreen(c)) : null,

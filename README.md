@@ -15,13 +15,14 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Messages and people stay on the phone without a connection
 - A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too. Needs the internet, except for what was looked at before
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only with the simulated device so far**
+- Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device. **Only with the simulated device so far**
 
-It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: saving map areas, messages of other channels, opening links from other apps, creating a team, ping, sending the own place, waypoints, recording, everything with Karida Cloud.
+It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: saving map areas, messages of other channels, opening links from other apps, ping, sending the own place, waypoints, recording, everything with Karida Cloud.
 
 ## Code
 
 - `lib/radio/`: Bluetooth, reading and sending, simulated device (only in test builds)
-- `lib/team/`: invitations, and what joining would change
+- `lib/team/`: invitations, new teams, and what joining would change. A new team is an invitation with a new key, so it takes the same way as joining
 - `lib/data/`: messages, delivery status, database on the phone
 - `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
