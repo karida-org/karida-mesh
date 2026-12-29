@@ -57,6 +57,8 @@ class MapInput {
     this.selectedPin,
     required this.area,
     this.saved = const [],
+    this.lines = const [],
+    this.gaps = const [],
     this.frame,
     required this.shown,
     required this.showOwn,
@@ -92,6 +94,9 @@ class MapInput {
 
   /// The corners of the areas that are on the phone.
   final List<List<Spot>> saved;
+
+  /// TEST: a recorded track, and where nothing was recorded.
+  final List<List<Spot>> lines, gaps;
 
   /// Shows a square in the middle with sides of this many metres.
   final double? frame;

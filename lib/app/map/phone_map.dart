@@ -204,6 +204,14 @@ class _PhoneMapState extends State<PhoneMap> {
     _showRelief();
   }
 
+  /// A line needs two points.
+  static Feature<LineString> _line(List<Spot> spots) => Feature(
+    geometry: LineString.from([
+      for (final s in [...spots, if (spots.length == 1) spots.first])
+        Geographic(lon: s.lon, lat: s.lat),
+    ]),
+  );
+
   void _showNames() {
     if (_style == null) return;
     for (final l in _overPhoto) {
@@ -271,6 +279,28 @@ class _PhoneMapState extends State<PhoneMap> {
           color: const .literal(KaridaLightColors.action),
           width: const .literal(3),
         ),
+      if (_in.gaps.isNotEmpty)
+        PolylineLayer(
+          id: '$_area-gaps',
+          polylines: [for (final g in _in.gaps) _line(g)],
+          color: const .literal(Color(0xFF5B6478)),
+          width: const .literal(3),
+          dashArray: const .literal([1, 2]),
+        ),
+      if (_in.lines.isNotEmpty) ...[
+        PolylineLayer(
+          id: '$_area-track-edge',
+          polylines: [for (final l in _in.lines) _line(l)],
+          color: const .literal(Color(0xFFFFFFFF)),
+          width: const .literal(8),
+        ),
+        PolylineLayer(
+          id: '$_area-track',
+          polylines: [for (final l in _in.lines) _line(l)],
+          color: const .literal(KaridaLightColors.action),
+          width: const .literal(5),
+        ),
+      ],
       if (_in.area case final a?) ...[
         PolygonLayer(
           id: '$_area-fill',

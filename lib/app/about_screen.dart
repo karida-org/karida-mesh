@@ -6,6 +6,8 @@ import '../l10n/app_localizations.dart';
 import '../report/error_reports.dart';
 import '../theme/mesh_theme.dart';
 import 'phone.dart';
+import 'track_test/track_page.dart';
+import 'track_test/track_recorder.dart';
 
 /// Version, licences and the notices we owe to others.
 class AboutScreen extends StatefulWidget {
@@ -58,6 +60,17 @@ class _AboutScreenState extends State<AboutScreen> {
                     subtitle: Text(t.errorReportsNote),
                     value: widget.reports.allowed ?? false,
                     onChanged: (v) => widget.reports.answer(send: v),
+                  ),
+                ),
+              if (TrackRecorder.instance case final r?)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Track test'),
+                  subtitle: const Text('Only in this test version'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(builder: (_) => TrackPage(r)),
                   ),
                 ),
               const SizedBox(height: 20),

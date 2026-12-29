@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,8 @@ import 'app/map/phone_map.dart';
 import 'app/map/saved_areas.dart';
 import 'app/phone.dart';
 import 'app/start/opening.dart';
+import 'app/track_test/track_log.dart';
+import 'app/track_test/track_recorder.dart';
 import 'l10n/app_localizations.dart';
 import 'notify/local_notifier.dart';
 import 'report/error_report.dart';
@@ -38,6 +41,12 @@ Future<void> main() async {
     ..listen();
   unawaited(reports.send());
   final c = AppController(folder, reports: reports, notifier: LocalNotifier());
+  if (Platform.isAndroid) {
+    // Before the connection: positions must not wait for it.
+    final tracks = TrackRecorder(TrackLog('${folder.path}/track-test.db'));
+    TrackRecorder.instance = tracks;
+    unawaited(tracks.begin());
+  }
   await c.begin();
   final cloud = CloudSettings.fromBuild();
   final account = cloud == null
