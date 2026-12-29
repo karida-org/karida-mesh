@@ -10,9 +10,11 @@ import '../data/messenger.dart';
 import '../log/app_log.dart';
 import '../notify/notifier.dart';
 import '../radio/ble_mesh_link.dart';
+import '../radio/device_settings.dart';
 import '../radio/mesh_link.dart';
 import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
+import '../radio/settings_writer.dart';
 import '../radio/simulated_link.dart';
 import 'my_device.dart';
 import 'phone.dart';
@@ -92,11 +94,15 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// A new device joins the list only after it was read completely.
   MyDevice? _candidate;
 
+  /// Devices that may report settings they have not saved. Kept on the phone.
+  final _unsaved = <String>{};
+
   Future<void> connect(MyDevice d) async {
     if (session == null || session!.link.deviceId != d.id) {
       await _closeSession();
       final known = devices.any((x) => x.id == d.id);
-      final s = RadioSession(_makeLink(d.id), log, knownDevice: known);
+      final s = RadioSession(_makeLink(d.id), log, knownDevice: known)
+        ..unsaved = _unsaved.contains(d.id);
       session = s;
       messenger = Messenger(s, store, notifyListeners, onReceived: _onReceived);
       s.addListener(_onSession);
@@ -157,6 +163,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       num: data.nodeNum,
       channelId: data.main?.id,
       channelName: data.main?.name ?? '',
+      isPublic: data.main?.isPublic ?? false,
     );
     final at = devices.indexWhere((d) => d.id == id);
     at < 0 ? devices.add(fresh) : devices[at] = fresh;
@@ -276,6 +283,37 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       ? const []
       : store.messages(Talk.person(current!.num!, peer));
 
+  /// Real devices are read only until Daniel has agreed to the first test.
+  bool get mayChange => session?.link.deviceId == SimulatedLink.id;
+
+  /// The device reports settings it may not have saved.
+  bool get unsaved => session?.unsaved ?? false;
+
+  /// True while the settings of the device are being written.
+  bool changing = false;
+
+  /// Writes [target] to the connected device and reads it back.
+  Future<WriteResult> change(DeviceSettings target) async {
+    if (!mayChange) throw StateError('Not for real devices yet');
+    if (changing) throw StateError('Already changing');
+    final s = session!;
+    changing = true;
+    try {
+      _unsaved.add(s.link.deviceId);
+      _save();
+      return await SettingsWriter(s).write(target);
+    } finally {
+      changing = false;
+      if (!s.unsaved) _unsaved.remove(s.link.deviceId);
+      try {
+        if (!_disposed) _save();
+      } catch (e) {
+        // The phone is full, for example. The result counts more.
+        log.add('save_failed', {'reason': '${e.runtimeType}'});
+      }
+    }
+  }
+
   Future<void> send(String text, {Peer? to}) => to == null
       ? messenger!.sendToTeam(text)
       : messenger!.sendToPerson(to, text);
@@ -306,6 +344,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       }
       _wanted = m['wanted'] == true;
       _currentId = m['current'] as String?;
+      _unsaved.addAll((m['unsaved'] as List? ?? const []).cast<String>());
     } catch (_) {
       // First start.
     }
@@ -319,6 +358,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
           'wanted': _wanted,
           'current': _currentId,
           'devices': devices,
+          'unsaved': [..._unsaved],
         }),
         flush: true,
       );

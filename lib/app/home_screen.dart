@@ -43,6 +43,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final talk = c.openTalk.value;
     if (talk == null || !mounted) return;
     c.openTalk.value = null;
+    // Do not take the page away that shows whether the change worked.
+    if (c.changing) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
     final peer = Talk.peerOf(talk);
     final person = peer != null && talk == c.personTalk(peer);

@@ -46,6 +46,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_local_notifications: ^23.2.0
+  qr: ^4.0.1
+  mobile_scanner: ^7.5.1
 
 dev_dependencies:
   flutter_test:

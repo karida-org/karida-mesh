@@ -3,10 +3,10 @@
 Org-wide rules: [Karida agent policy](https://github.com/karida-org/.github/blob/main/docs/agent-policy.md). What the app does and how the code is ordered: [README.md](README.md).
 
 - Work on a branch from `next`. Merging deploys nothing.
-- Checks: `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/theme lib/main.dart test` and `flutter test`. Both must be clean.
-- Never let a key from the device reach the screen, the log or the disk. The log holds no message texts and no places. Tests check this.
+- Checks: `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`. Both must be clean.
+- Never let a key from the device reach the log or the disk. The only way out is the invitation the user opens. The log holds no message texts and no places. Tests check this.
 - The app says only what the radio really knows. "Received" only after the person's own device confirmed it, never "read".
-- The app writes no settings to a device yet. Adding that needs Daniel's OK.
+- The app changes settings only on the simulated device. Do not remove that lock (`mayChange`) without Daniel's OK.
 - Tests with real radios: only with the devices Daniel names. Messages really go out to other people.
 - Signing with an Apple account and anything in Google Play or the App Store: only Daniel decides.
 - `lib/proto/` is generated, `lib/theme/karida_colors.dart` and the icons are copied from `karida-org/brand`. Do not edit them here.

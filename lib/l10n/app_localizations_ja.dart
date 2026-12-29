@@ -237,4 +237,223 @@ class L10nJa extends L10n {
 
   @override
   String get noKeyNow => 'この人の鍵がデバイスにないため、いまは送れません。';
+
+  @override
+  String get joinTeam => 'チームに参加';
+
+  @override
+  String get invite => '招待する';
+
+  @override
+  String get joinHint => '招待のQRコードを読み取るか、リンクを貼り付けてください。';
+
+  @override
+  String get noCamera => 'カメラを使えません。代わりにリンクを貼り付けてください。';
+
+  @override
+  String get cameraRefused =>
+      'カメラの使用が許可されていません。スマートフォンの設定で許可するか、リンクを貼り付けてください。';
+
+  @override
+  String get pasteLink => 'リンクを貼り付ける';
+
+  @override
+  String get nothingToPaste => '招待のリンクが見つかりません。先にリンクをコピーしてください。';
+
+  @override
+  String get notAnInvitation => 'これはチームへの招待ではありません。';
+
+  @override
+  String get linkDamaged => 'この招待は正しく読み取れません。もう一度送ってもらってください。';
+
+  @override
+  String get otherCountry =>
+      'この招待には、外国向けの無線設定が入っています。このアプリで設定できるのは日本向けだけなので、何も変更していません。';
+
+  @override
+  String get unusualRadio => 'この招待の無線設定には、このアプリが対応していません。何も変更していません。';
+
+  @override
+  String get deviceNeeded => '先にデバイスとつないでください。';
+
+  @override
+  String joinQuestion(String team) {
+    return '「$team」に参加しますか？';
+  }
+
+  @override
+  String useQuestion(String team) {
+    return '「$team」に切り替えますか？';
+  }
+
+  @override
+  String alreadyIn(String team) {
+    return 'デバイスはすでに「$team」になっています。';
+  }
+
+  @override
+  String staysOn(String names) {
+    return 'デバイスに残るチーム：$names。このアプリに表示・通知されるのは、使用中のチームのメッセージだけです。';
+  }
+
+  @override
+  String goesAway(String names) {
+    return 'デバイスから削除されるチーム：$names。もう一度参加するには、新しい招待が必要です。';
+  }
+
+  @override
+  String radioChanges(String radio) {
+    return '無線の設定が「$radio」に変わります。前の設定を使っている人とは、つながらなくなります。';
+  }
+
+  @override
+  String positionExact(String team) {
+    return '正確な位置を送る相手：$team';
+  }
+
+  @override
+  String positionRough(String team, String distance) {
+    return '位置を送る相手：$team（精度は約$distance）';
+  }
+
+  @override
+  String get positionNone => '位置はどのチームにも送られません。';
+
+  @override
+  String toInternet(String names) {
+    return 'メンバーがメッセージや位置をインターネットに中継できるチーム：$names';
+  }
+
+  @override
+  String get restartNote => 'このあとデバイスが再起動します。1分ほどかかります。';
+
+  @override
+  String get join => '参加する';
+
+  @override
+  String get useTeam => '使う';
+
+  @override
+  String get cancel => 'キャンセル';
+
+  @override
+  String get noRadioYet =>
+      'このデバイスにはまだ無線の設定がなく、この招待にも入っていません。「新しいデバイス用」の招待を送ってもらってください。';
+
+  @override
+  String get noPlace => 'デバイスに、これ以上チームを追加できません。';
+
+  @override
+  String get unknownRadio => 'デバイスの無線設定が特殊なため、参加すると何が変わるかを確認できません。何も変更していません。';
+
+  @override
+  String get changing => 'デバイスを設定しています';
+
+  @override
+  String get changingNote => 'デバイスをスマートフォンの近くに置き、アプリを開いたままにしてください。';
+
+  @override
+  String joined(String team) {
+    return '「$team」に参加しました';
+  }
+
+  @override
+  String get joinedNote => '新しい設定がデバイスに保存されました。';
+
+  @override
+  String get undone => '元の設定に戻しました。';
+
+  @override
+  String get undoneNote => 'デバイスの設定を読み取って確認しました。';
+
+  @override
+  String get undo => '元に戻す';
+
+  @override
+  String get undoNote => 'このページを開いている間は、元に戻せます。';
+
+  @override
+  String get writeUnchanged => '設定できませんでした。デバイスは元の設定のままです。';
+
+  @override
+  String get writeUnsure => '設定できたかどうかを確認できませんでした。デバイスを近くに置いて、もう一度お試しください。';
+
+  @override
+  String get tryAgain => 'もう一度試す';
+
+  @override
+  String get done => '完了';
+
+  @override
+  String inviteTo(String team) {
+    return '「$team」への招待';
+  }
+
+  @override
+  String get inviteWarning =>
+      'このコードを持っている人は、チームのメッセージと位置を見ることができます。チームに入れたい人にだけ見せてください。';
+
+  @override
+  String inviteRadio(String radio) {
+    return 'チーム全員が同じ無線設定にする必要があります：$radio';
+  }
+
+  @override
+  String get forNewDevice => '新しいデバイス用';
+
+  @override
+  String get forNewDeviceNote =>
+      '公式のMeshtasticアプリでも無線設定が反映されます。相手のデバイスにあるほかのチームは、すべて削除されます。';
+
+  @override
+  String get shareLink => 'リンクを送る';
+
+  @override
+  String get cannotInvite => '公開チャンネルに招待は必要ありません。近くの人なら誰でも読めます。';
+
+  @override
+  String get qrLabel => '招待のQRコード';
+
+  @override
+  String get otherTeams => 'デバイスにあるほかのチーム';
+
+  @override
+  String slotOnly(String preset, int slot) {
+    return '日本・$preset・スロット$slot';
+  }
+
+  @override
+  String get notForRealDevices =>
+      'このバージョンでは、実際のデバイスの設定はまだ変更できません。シミュレーション用のデバイスで試せます。';
+
+  @override
+  String addedToo(String names) {
+    return '一緒に追加されるチーム：$names';
+  }
+
+  @override
+  String publicToo(String names) {
+    return '近くの人なら誰でもメッセージを読めるチーム：$names';
+  }
+
+  @override
+  String get startsSending => 'デバイスの送信が現在オフになっています。参加すると、オンに変わります。';
+
+  @override
+  String noRadioInLink(String radio) {
+    return 'この招待には、チームの無線設定が入っていません。デバイスの設定は「$radio」のままです。誰ともつながらないときは、チームの無線設定を確認してください。';
+  }
+
+  @override
+  String newOne(String name) {
+    return '$name（新しいチーム）';
+  }
+
+  @override
+  String oldOne(String name) {
+    return '$name（デバイスにあるチーム）';
+  }
+
+  @override
+  String get unnamedTeam => '名前のないチーム';
 }

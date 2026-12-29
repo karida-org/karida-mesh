@@ -11,12 +11,14 @@ Private and not published. The message definitions in `third_party/protobufs` (v
 - People the device has heard, with the time and battery
 - A notification for new messages while the app is not on the screen, and a number at what is new
 - Messages and people stay on the phone without a connection
+- Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only with the simulated device so far**
 
-It never writes a setting to a device. Not there yet: map, other channels, link and QR code, ping, last location, waypoints, recording, everything with Karida Cloud.
+It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: map, messages of other channels, opening links from other apps, creating a team, ping, last location, waypoints, recording, everything with Karida Cloud.
 
 ## Code
 
 - `lib/radio/`: Bluetooth, reading and sending, simulated device (only in test builds)
+- `lib/team/`: invitations, and what joining would change
 - `lib/data/`: messages, delivery status, database on the phone
 - `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
@@ -26,10 +28,11 @@ It never writes a setting to a device. Not there yet: map, other channels, link 
 
 ## Rules
 
-- Keys from the device never reach the screen, the log or the disk. The log holds no message texts and no places.
+- Settings are changed only by `SettingsWriter`. Before a restart the device reports values it has not saved, so equal values alone are no proof. Transmit power is never changed.
+- Keys from the device never reach the log or the disk. They are only in memory (`DeviceSettings`) and leave the app only as an invitation, when the user opens it. The log holds no message texts and no places.
 - "Received" only when the person's own device confirmed it. Never "read".
 - Without a person's key the app does not send them a private message, because the firmware would then use the channel key.
 
-Check: `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/theme lib/main.dart test` and `flutter test`
+Check: `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`
 
 Start without a device: `flutter run` in a simulator, then "Find a device" and "Simulated device".

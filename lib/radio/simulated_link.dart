@@ -3,17 +3,20 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../proto/meshtastic/admin.pb.dart';
 import '../proto/meshtastic/channel.pb.dart';
 import '../proto/meshtastic/config.pb.dart';
 import '../proto/meshtastic/mesh.pb.dart';
 import '../proto/meshtastic/portnums.pbenum.dart';
 import '../proto/meshtastic/telemetry.pb.dart';
+import 'device_settings.dart';
 import 'mesh_link.dart';
 
 /// A made-up radio without Bluetooth. It answers like the firmware does, so
 /// the app can be tried and tested without a device.
 class SimulatedLink implements MeshLink {
   SimulatedLink({
+    this.deviceId = id,
     this.delay = const Duration(milliseconds: 5),
     this.answerAfter,
   });
@@ -45,7 +48,7 @@ class SimulatedLink implements MeshLink {
   final _data = StreamController<void>.broadcast();
 
   @override
-  String get deviceId => id;
+  final String deviceId;
   @override
   Stream<LinkEvent> get events => _events.stream;
   @override
@@ -175,7 +178,120 @@ class SimulatedLink implements MeshLink {
   Routing_Error result = Routing_Error.NONE;
   bool silent = false;
 
+  // Settings, as the firmware handles them: saved only by the commit.
+  static List<Channel> get _firstChannels => [
+    Channel(
+      index: 0,
+      role: Channel_Role.PRIMARY,
+      settings: ChannelSettings(name: 'Trial', psk: secretKey),
+    ),
+    Channel(index: 1, role: Channel_Role.DISABLED),
+  ];
+  static Config_LoRaConfig get _firstLora => Config_LoRaConfig(
+    region: Config_LoRaConfig_RegionCode.JP,
+    usePreset: true,
+    modemPreset: Config_LoRaConfig_ModemPreset.LONG_FAST,
+    channelNum: 12,
+    txEnabled: true,
+    txPower: 13,
+    hopLimit: 3,
+  );
+
+  /// Saved, and what is used at the moment.
+  late DeviceSettings saved = DeviceSettings(_firstChannels, _firstLora);
+  late DeviceSettings current = saved;
+  bool _editing = false;
+
+  /// Lose the connection after this many changes.
+  int? loseAfterChanges;
+
+  /// This many commits get lost, or none of them leads to a restart.
+  int ignoreCommits = 0;
+  bool restarts = true;
+
+  /// The connection ends before the phone knows that the commit arrived.
+  bool commitCutsAnswer = false;
+
+  /// The answer to the question how long it has been running.
+  Duration uptimeDelay = Duration.zero;
+
+  DateTime _started = DateTime.now().subtract(const Duration(hours: 1));
+
+  void _tellUptime(MeshPacket p) => receive(
+    FromRadio(
+      packet: MeshPacket(
+        from: own,
+        to: own,
+        decoded: Data(
+          portnum: PortNum.TELEMETRY_APP,
+          requestId: p.id,
+          payload: Telemetry(
+            deviceMetrics: DeviceMetrics(
+              batteryLevel: 82,
+              uptimeSeconds: DateTime.now().difference(_started).inSeconds,
+            ),
+          ).writeToBuffer(),
+        ),
+      ),
+    ),
+  );
+
+  void restart() {
+    _started = DateTime.now();
+    current = saved;
+    _editing = false;
+    if (_up) _drop('restart');
+    _tryConnect();
+  }
+
+  void _change(AdminMessage a) {
+    final left = loseAfterChanges;
+    if (left != null) loseAfterChanges = left - 1;
+    if (left == 0) {
+      loseAfterChanges = null;
+      _drop('connectionTimeout');
+      _tryConnect();
+      throw const LinkError('write: deviceDisconnected');
+    }
+    if (a.hasBeginEditSettings()) _editing = true;
+    if (a.hasSetChannel()) {
+      current = DeviceSettings([
+        for (final c in current.channels)
+          if (c.index == a.setChannel.index)
+            a.setChannel
+          else if (a.setChannel.role == Channel_Role.PRIMARY &&
+              c.role == Channel_Role.PRIMARY)
+            c.deepCopy()..role = Channel_Role.SECONDARY
+          else
+            c,
+      ], current.lora);
+    }
+    if (a.hasSetConfig()) {
+      current = DeviceSettings(current.channels, a.setConfig.lora);
+    }
+    if (a.hasCommitEditSettings() && ignoreCommits > 0) {
+      ignoreCommits--;
+      return;
+    }
+    if (a.hasCommitEditSettings() && _editing) {
+      saved = current;
+      _editing = false;
+      if (restarts) Timer(delay, restart);
+      if (commitCutsAnswer) throw const LinkError('write: deviceDisconnected');
+    }
+  }
+
   void _deliver(MeshPacket p) {
+    if (p.decoded.portnum == PortNum.ADMIN_APP) {
+      _change(AdminMessage.fromBuffer(p.decoded.payload));
+      return;
+    }
+    if (p.decoded.portnum == PortNum.TELEMETRY_APP) {
+      Timer(uptimeDelay, () {
+        if (!_events.isClosed) _tellUptime(p);
+      });
+      return;
+    }
     receive(FromRadio(queueStatus: QueueStatus(meshPacketId: p.id)));
     _answerLater(p);
     if (silent) return;
@@ -217,6 +333,7 @@ class SimulatedLink implements MeshLink {
 
   /// Secrets a real device sends too. Tests check that they appear nowhere.
   static const secretBytes = [83, 69, 67, 82, 69, 84, 75, 69, 89, 33];
+  static const secretKey = [...secretBytes, 1, 2, 3, 4, 5, 6];
 
   void _answer(int number) {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -235,26 +352,8 @@ class SimulatedLink implements MeshLink {
           hwModel: HardwareModel.TRACKER_T1000_E,
         ),
       ),
-      FromRadio(
-        channel: Channel(
-          index: 0,
-          role: Channel_Role.PRIMARY,
-          settings: ChannelSettings(name: 'Trial', psk: secretBytes),
-        ),
-      ),
-      FromRadio(channel: Channel(index: 1, role: Channel_Role.DISABLED)),
-      if (!answerIncomplete)
-        FromRadio(
-          config: Config(
-            lora: Config_LoRaConfig(
-              region: Config_LoRaConfig_RegionCode.JP,
-              usePreset: true,
-              modemPreset: Config_LoRaConfig_ModemPreset.LONG_FAST,
-              channelNum: 12,
-              txEnabled: true,
-            ),
-          ),
-        ),
+      for (final c in current.channels) FromRadio(channel: c),
+      if (!answerIncomplete) FromRadio(config: Config(lora: current.lora)),
       FromRadio(
         config: Config(
           security: Config_SecurityConfig(

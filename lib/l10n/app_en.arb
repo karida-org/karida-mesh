@@ -129,5 +129,196 @@
       }
     }
   },
-  "noKeyNow": "You cannot write to this person now: your device does not have their key."
+  "noKeyNow": "You cannot write to this person now: your device does not have their key.",
+  "joinTeam": "Join a team",
+  "invite": "Invite",
+  "joinHint": "Scan the QR code of the invitation, or paste the link.",
+  "noCamera": "The camera is not available. You can paste the link instead.",
+  "cameraRefused": "The app may not use the camera. You can allow it in the settings of your phone, or paste the link.",
+  "pasteLink": "Paste link",
+  "nothingToPaste": "There is no invitation in the clipboard. Copy the link first.",
+  "notAnInvitation": "This is not an invitation to a team.",
+  "linkDamaged": "This invitation is damaged. Ask for a new one.",
+  "otherCountry": "This invitation has radio settings for another country. This app only sets up devices for Japan, so nothing was changed.",
+  "unusualRadio": "This invitation has radio settings this app does not support. Nothing was changed.",
+  "deviceNeeded": "Connect your device first.",
+  "joinQuestion": "Join \"{team}\"?",
+  "@joinQuestion": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "useQuestion": "Switch to \"{team}\"?",
+  "@useQuestion": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyIn": "Your device is already set to \"{team}\".",
+  "@alreadyIn": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "staysOn": "Stays on your device: {names}. This app shows and announces only messages of the team in use.",
+  "@staysOn": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "goesAway": "Will be removed from your device: {names}. To get back in later, you need a new invitation.",
+  "@goesAway": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "radioChanges": "The radio setting changes to {radio}. You will no longer hear people who use the old setting.",
+  "@radioChanges": {
+    "placeholders": {
+      "radio": {
+        "type": "String"
+      }
+    }
+  },
+  "positionExact": "Your exact position is sent to: {team}",
+  "@positionExact": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "positionRough": "Your position is sent to {team}, accurate to about {distance}.",
+  "@positionRough": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "positionNone": "Your position is not sent to any team.",
+  "toInternet": "Members can pass messages and positions on to the internet: {names}",
+  "restartNote": "Your device then restarts. This takes about a minute.",
+  "join": "Join",
+  "useTeam": "Use",
+  "cancel": "Cancel",
+  "noRadioYet": "Your device has no radio setting yet, and this invitation does not contain one. Ask for an invitation for a new device.",
+  "noPlace": "There is no room for another team on your device.",
+  "unknownRadio": "Your device has unusual radio settings. This app cannot tell what joining would change, so it changes nothing.",
+  "changing": "Setting up your device",
+  "changingNote": "Keep the device near your phone and leave the app open.",
+  "joined": "You are in \"{team}\"",
+  "@joined": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "joinedNote": "The new settings are saved on your device.",
+  "undone": "The old settings are back.",
+  "undoneNote": "The app has read them back from your device.",
+  "undo": "Undo",
+  "undoNote": "Undo is possible as long as this page is open.",
+  "writeUnchanged": "That did not work. Your device still has the old settings.",
+  "writeUnsure": "The app could not confirm the change. Keep the device near your phone and try again.",
+  "tryAgain": "Try again",
+  "done": "Done",
+  "inviteTo": "Invitation to \"{team}\"",
+  "@inviteTo": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteWarning": "Whoever has this code can read the messages and positions of the team. Show it only to people you want in the team.",
+  "inviteRadio": "Everybody in the team needs the same radio setting: {radio}",
+  "@inviteRadio": {
+    "placeholders": {
+      "radio": {
+        "type": "String"
+      }
+    }
+  },
+  "forNewDevice": "For a new device",
+  "forNewDeviceNote": "Also sets the radio setting in the official Meshtastic app. Removes all other teams from the other device.",
+  "shareLink": "Send the link",
+  "cannotInvite": "The public channel needs no invitation: everybody nearby can read it.",
+  "qrLabel": "QR code of the invitation",
+  "otherTeams": "Other teams on your device",
+  "slotOnly": "Japan, {preset}, slot {slot}",
+  "@slotOnly": {
+    "placeholders": {
+      "preset": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "int"
+      }
+    }
+  },
+  "notForRealDevices": "This version does not change real devices yet. You can try it with the simulated device.",
+  "addedToo": "Also added: {names}",
+  "@addedToo": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "publicToo": "Everybody nearby can read the messages of: {names}",
+  "@publicToo": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "@toInternet": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "startsSending": "Sending is switched off on your device. It will be switched on.",
+  "noRadioInLink": "This invitation does not say which radio setting the team uses. Your device stays on {radio}. If you cannot reach anybody, ask the team for theirs.",
+  "@noRadioInLink": {
+    "placeholders": {
+      "radio": {
+        "type": "String"
+      }
+    }
+  },
+  "newOne": "{name} (new)",
+  "@newOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "oldOne": "{name} (already on your device)",
+  "@oldOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unnamedTeam": "Team without a name"
 }
