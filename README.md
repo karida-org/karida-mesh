@@ -46,7 +46,7 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 - Every style needs a height source with the name `relief`, and the aerial photo a layer with the name `photo`. What lies above it can be switched off.
 - People and waypoints are always shown, also behind a mountain in 3D.
 - The own place is read only while the map is on the screen (`PlaceStream` in the Kotlin and Swift code). It uses what the phone itself offers, without a closed library of Google. It is not sent to anybody. All maps share one stream, because the channel serves one listener only.
-- The compass (`CompassStream` in the Kotlin and Swift code) runs only together with the own place. It gives true north, not magnetic north. Turns under 2 degrees are left out, so a phone that lies still draws nothing.
+- The compass (`CompassStream` in the Kotlin and Swift code) runs only together with the own place. It gives true north, not magnetic north. On Android it also compares the measured field with the field of the earth, because phones may call a direction good next to a magnet. Turns under 2 degrees are left out, so a phone that lies still draws nothing.
 - Fingers come first: while somebody touches the map, it does not turn (`touch_hold.dart`).
 - While the map turns, its place is saved only every 20 seconds and not with every move.
 - The search asks `https://maps.karida.jp/search`. It sends the words, and the middle of the map rounded to about 10 km, so that close places come first. Never the own place, and nothing about the user or the device. The server keeps no record of searches from the app.

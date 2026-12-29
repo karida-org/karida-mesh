@@ -12,7 +12,10 @@ import android.os.SystemClock
 import android.view.Display
 import android.view.Surface
 import io.flutter.plugin.common.EventChannel
+import kotlin.math.asin
 import kotlin.math.atan2
+import kotlin.math.hypot
+import kotlin.math.sqrt
 
 /**
  * Where the phone points, from the sensors of the phone.
@@ -31,9 +34,16 @@ class CompassStream(context: Context) : EventChannel.StreamHandler, SensorEventL
     private var magnet = UNKNOWN
     private var sent = 0L
 
-    /** From magnetic to true north here, once a place is known. */
-    private var toTrueNorth: Float? = null
+    /** The magnetic field of the earth here, once a place is known. */
+    private var earth: GeomagneticField? = null
     private var lookedUp = 0L
+
+    /** Which way is up, seen from the phone. */
+    private var up: FloatArray? = null
+
+    /** What the phone measures: along the ground and downwards, in microtesla. */
+    private var along: Float? = null
+    private var down = 0f
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
         val rotation = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
@@ -46,10 +56,12 @@ class CompassStream(context: Context) : EventChannel.StreamHandler, SensorEventL
         turning = UNKNOWN
         magnet = UNKNOWN
         sent = 0
-        toTrueNorth = null
+        earth = null
         lookedUp = 0
+        up = null
+        along = null
         sensors.registerListener(this, rotation, EVERY_MS * 1000)
-        // Only for its accuracy.
+        // Only to know how good the direction is.
         sensors.registerListener(this, field, SensorManager.SENSOR_DELAY_NORMAL)
     }
 
@@ -66,14 +78,14 @@ class CompassStream(context: Context) : EventChannel.StreamHandler, SensorEventL
 
     override fun onSensorChanged(event: SensorEvent) {
         remember(event.sensor, event.accuracy)
-        if (event.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return
+        if (event.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return measure(event.values)
         val now = SystemClock.elapsedRealtime()
         // Phones may send more often than asked.
         if (now - sent < EVERY_MS * 8 / 10) return
-        val north = trueNorth(now) ?: return
+        val field = earth(now) ?: return
         sent = now
-        val degrees = (heading(event.values) + north + 360) % 360
-        sink?.success(listOf(degrees.toDouble(), error(event.values)))
+        val degrees = (heading(event.values) + field.declination + 360) % 360
+        sink?.success(listOf(degrees.toDouble(), maxOf(error(event.values), disturbed(field))))
     }
 
     /**
@@ -85,6 +97,7 @@ class CompassStream(context: Context) : EventChannel.StreamHandler, SensorEventL
         val r = FloatArray(9)
         // Some phones send more values than this function takes.
         SensorManager.getRotationMatrixFromVector(r, if (values.size > 4) values.copyOf(4) else values)
+        up = floatArrayOf(r[6], r[7], r[8])
         // The edge of the phone that is the upper one on the screen.
         val (x, y) = when (screens.getDisplay(Display.DEFAULT_DISPLAY)?.rotation) {
             Surface.ROTATION_90 -> 1f to 0f
@@ -111,25 +124,49 @@ class CompassStream(context: Context) : EventChannel.StreamHandler, SensorEventL
         }
     }
 
+    private fun measure(m: FloatArray) {
+        val up = up ?: return
+        val rising = m[0] * up[0] + m[1] * up[1] + m[2] * up[2]
+        val level = sqrt(maxOf(0f, m[0] * m[0] + m[1] * m[1] + m[2] * m[2] - rising * rising))
+        val before = along
+        // Without the jitter of single values.
+        along = if (before == null) level else before + (level - before) * CALM
+        down = if (before == null) -rising else down + (-rising - down) * CALM
+    }
+
+    /**
+     * How far the direction can be off, in degrees, because of a magnet or
+     * steel close by, or a sensor that has to be calibrated. The phone itself
+     * may still say that all is well. The field of the earth is known, so what
+     * is measured beyond it comes from something else.
+     */
+    private fun disturbed(earth: GeomagneticField): Double {
+        val level = along ?: return 0.0
+        val north = earth.horizontalStrength / 1000
+        val other = hypot(level - north, down - earth.z / 1000)
+        return if (other >= north) 180.0 else Math.toDegrees(asin(other / north).toDouble())
+    }
+
     /** Null as long as the phone does not know where it is. */
-    private fun trueNorth(now: Long): Float? {
-        val wait = if (toTrueNorth == null) 1000 else 600_000
-        if (lookedUp != 0L && now - lookedUp < wait) return toTrueNorth
+    private fun earth(now: Long): GeomagneticField? {
+        val wait = if (earth == null) 1000 else 600_000
+        if (lookedUp != 0L && now - lookedUp < wait) return earth
         lookedUp = now
         try {
             places.getProviders(true).mapNotNull { places.getLastKnownLocation(it) }.maxByOrNull { it.time }?.let {
-                toTrueNorth = GeomagneticField(
+                earth = GeomagneticField(
                     it.latitude.toFloat(), it.longitude.toFloat(), it.altitude.toFloat(), System.currentTimeMillis(),
-                ).declination
+                )
             }
         } catch (_: SecurityException) {
             // The user has withdrawn the permission.
         }
-        return toTrueNorth
+        return earth
     }
 
     private companion object {
         const val EVERY_MS = 100
         const val UNKNOWN = -1
+        const val CALM = 0.2f
     }
 }
