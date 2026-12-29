@@ -17,5 +17,5 @@ notes="$(awk -v head="## ${tag#v} " '
   index($0, "## ") == 1 { on = index($0, head) == 1; next }
   on { print }
 ' CHANGELOG.md)"
-[[ "$notes" =~ [^[:space:]] ]] || fail "CHANGELOG.md has nothing for ${tag#v}."
+[[ "$notes" =~ [^[:space:]] ]] || fail "CHANGELOG.md has nothing under a line like \"## ${tag#v} (2027-01-31)\"."
 echo "$notes"

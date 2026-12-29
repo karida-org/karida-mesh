@@ -28,4 +28,4 @@ The rules for the code are in the [README](README.md#rules).
 
 ## Licence
 
-Your contribution is under the licence of the app, [GPL-3.0](LICENSE) or later.
+Your contribution is under [GPL-3.0](LICENSE) or later, like the rest of our own code.

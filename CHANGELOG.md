@@ -1,6 +1,6 @@
 # Changelog
 
-What changes for people who use the app. Newest first. Versions follow [Semantic Versioning](https://semver.org), the format follows [Keep a Changelog](https://keepachangelog.com).
+What changes for people who use the app. Newest first. Versions follow [Semantic Versioning](https://semver.org). A version starts with a line like `## 0.2.0 (2027-01-31)`.
 
 ## Unreleased
 

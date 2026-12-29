@@ -74,7 +74,7 @@ void main() {
       expect(l.replace, isFalse);
     });
 
-    test('reads the sample link of the tests in karida-org/cloud', () {
+    test('reads a sample link made by Karida Cloud', () {
       final l = TeamLink.parse(
         'https://meshtastic.org/e/?add=true#CjgIARIgK1jwwHvszYDpwzlmCC32mTNx'
         'JfHEKHsAGgnoB4iCkUkaCUhpa2UgY2hhdCUVzVsHKAEwAQ',

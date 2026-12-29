@@ -2,6 +2,8 @@
 
 `next` holds the work, `main` the released versions. Every released version has a tag and a release on GitHub. A build for testers or a store is always made from such a tag, so that everybody who gets the app also finds its exact source code.
 
+**No build may be given to anybody while a closed library is in the app.** Open today: ML Kit in `mobile_scanner` on Android.
+
 ## Version
 
 `version` in `pubspec.yaml`, for example `0.2.0+5`:
@@ -21,6 +23,8 @@
 
    GitHub then makes the release with the notes from the changelog. It stops if tag, version and changelog do not belong together.
 4. Check out the tag and build, see below. The maintainer uploads the bundle.
+
+Dependabot makes its weekly updates into `next`, but security updates into `main`, because GitHub always uses the default branch for them. Change the base of such a pull request to `next` before merging.
 
 A released tag is never moved. If something is wrong, make a new version.
 
