@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
+import '../report/error_reports.dart';
 import '../theme/mesh_theme.dart';
 import 'phone.dart';
 
 /// Version, licences and the notices we owe to others.
 class AboutScreen extends StatefulWidget {
-  const AboutScreen({super.key});
+  const AboutScreen(this.reports, {super.key});
+  final ErrorReports reports;
 
   @override
   State<AboutScreen> createState() => _AboutScreenState();
@@ -47,6 +49,17 @@ class _AboutScreenState extends State<AboutScreen> {
                   applicationLegalese: '© 2026 Karida, GPL-3.0',
                 ),
               ),
+              if (widget.reports.available)
+                ListenableBuilder(
+                  listenable: widget.reports,
+                  builder: (_, _) => SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(t.errorReports),
+                    subtitle: Text(t.errorReportsNote),
+                    value: widget.reports.allowed ?? false,
+                    onChanged: (v) => widget.reports.answer(send: v),
+                  ),
+                ),
               const SizedBox(height: 20),
               _heading('Meshtastic'),
               Text(t.aboutMeshtastic),

@@ -30,8 +30,8 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
       # Generated code (lib/proto, lib/l10n) is left out, as in CONTRIBUTING.md.
-      - run: dart format --output=none --set-exit-if-changed lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test
-      - run: flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test
+      - run: dart format --output=none --set-exit-if-changed lib/app lib/data lib/log lib/notify lib/radio lib/report lib/team lib/theme lib/main.dart test
+      - run: flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/report lib/team lib/theme lib/main.dart test
       - run: flutter test
 
   # Analyze and tests never touch Kotlin, Gradle and the Android side of the packages.
