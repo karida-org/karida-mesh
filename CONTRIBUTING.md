@@ -10,7 +10,7 @@ You need [Flutter](https://docs.flutter.dev/get-started/install), the version in
 
 ## Rules
 
-- Branch from `next`, and make the pull request into `next`. `main` holds the released versions.
+- Branch from `main`, and make the pull request into `main`. Released versions have a tag.
 - These have to be clean. GitHub runs them for every pull request:
 
   ```sh

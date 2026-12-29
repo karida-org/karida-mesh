@@ -1,6 +1,6 @@
 # Releasing
 
-`next` holds the work, `main` the released versions. Every released version has a tag and a release on GitHub. A build for testers or a store is always made from such a tag, so that everybody who gets the app also finds its exact source code.
+The work goes into `main`. Every released version has a tag and a release on GitHub. A build for testers or a store is always made from such a tag, so that everybody who gets the app also finds its exact source code.
 
 **No build may be given to anybody while a closed library is in the app.** Open today: ML Kit in `mobile_scanner` on Android.
 
@@ -13,18 +13,15 @@
 
 ## Steps
 
-1. Branch from `next`: raise `version`, and in `CHANGELOG.md` turn "Unreleased" into `## 0.2.0 (2027-01-31)` with an empty "Unreleased" above it. Check with `tool/release_notes.sh v0.2.0`. Pull request into `next`.
-2. Pull request from `next` to `main`, merged with a **merge commit**, not squashed. The maintainer decides. Check that `next` still exists afterwards.
-3. Tag the merge commit:
+1. Branch from `main`: raise `version`, and in `CHANGELOG.md` turn "Unreleased" into `## 0.2.0 (2027-01-31)` with an empty "Unreleased" above it. Check with `tool/release_notes.sh v0.2.0`. Pull request into `main`; the maintainer decides when to release.
+2. Tag the commit of that pull request on `main`:
 
    ```sh
    git fetch origin && git tag -s v0.2.0 origin/main -m "Karida Mesh 0.2.0" && git push origin v0.2.0
    ```
 
    GitHub then makes the release with the notes from the changelog. It stops if tag, version and changelog do not belong together.
-4. Check out the tag and build, see below. The maintainer uploads the bundle.
-
-Dependabot makes its weekly updates into `next`, but security updates into `main`, because GitHub always uses the default branch for them. Change the base of such a pull request to `next` before merging.
+3. Check out the tag and build, see below. The maintainer uploads the bundle.
 
 A released tag is never moved. If something is wrong, make a new version.
 
