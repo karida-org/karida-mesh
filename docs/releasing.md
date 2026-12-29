@@ -40,7 +40,7 @@ With the upload key, set up once per computer:
 
 2. Set `KARIDA_MESH_UPLOAD_PASSWORD_REF` to the address of the password in 1Password, `op://<vault>/<item>/<field>`. The key and its password are the same item there.
 
-3. Set `KARIDA_MESH_REPORTS` to the address (DSN) of the Sentry project, `https://<key>@<host>/<project>`. It is not a secret, because it is in every build and allows only sending. It stays out of this repository, so that builds made by others send nothing to Karida. In the Sentry project "Prevent Storing of IP Addresses" has to be on.
+3. Set `KARIDA_MESH_REPORTS` to the address (DSN) of the Sentry project, `https://<key>@<host>/<project>`. It is not a secret, because it is in every build and allows only sending. It stays out of this repository, so that builds made by others send nothing to Karida. In the Sentry project, under "Security & Privacy", "Prevent Storing of IP Addresses" has to be on, and there has to be the rule "[Remove] [Anything] from [$user.geo.**]". Without the rule Sentry saves the city it guesses from the connection. Check with a test report that "Geography" is not there.
 
 Then for every upload:
 
