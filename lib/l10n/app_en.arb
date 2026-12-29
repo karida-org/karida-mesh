@@ -336,7 +336,7 @@
       }
     }
   },
-  "teamNameTooLong": "This name is too long. The devices have only little room for it.",
+  "teamNameTooLong": "This name is too long. Up to 11 letters or numbers fit, or 3 Japanese characters.",
   "teamNameReserved": "The devices use this name for something else. Please choose another one.",
   "deviceOtherCountry": "Your device is set to another country. This app only sets up devices for Japan, so nothing was changed.",
   "deviceUnusualRadio": "Your device has radio settings this app does not support, so it cannot create a team with them. Nothing was changed.",

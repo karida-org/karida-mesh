@@ -907,7 +907,7 @@ abstract class L10n {
   /// No description provided for @teamNameTooLong.
   ///
   /// In en, this message translates to:
-  /// **'This name is too long. The devices have only little room for it.'**
+  /// **'This name is too long. Up to 11 letters or numbers fit, or 3 Japanese characters.'**
   String get teamNameTooLong;
 
   /// No description provided for @teamNameReserved.

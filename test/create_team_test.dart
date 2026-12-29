@@ -354,6 +354,33 @@ void main() {
       });
     });
 
+    testWidgets('kana that will become kanji are not too long yet', (t) async {
+      final l = lookupL10n(const Locale('ja'));
+      await t.runAsync(() async {
+        await open(t, l);
+        await name(t, l, 'x');
+        final next = find.widgetWithText(FilledButton, l.next);
+        for (final composing in [true, false]) {
+          t.testTextInput.updateEditingValue(
+            TextEditingValue(
+              text: 'やまなか',
+              selection: const TextSelection.collapsed(offset: 4),
+              composing: composing
+                  ? const TextRange(start: 0, end: 4)
+                  : TextRange.empty,
+            ),
+          );
+          await t.pump();
+          expect(
+            find.text(l.teamNameTooLong),
+            composing ? findsNothing : findsOneWidget,
+          );
+          expect(t.widget<FilledButton>(next).onPressed, isNull);
+        }
+        await close(t);
+      });
+    });
+
     testWidgets('the team page has room on its side', (t) async {
       t.view.physicalSize = const Size(667, 375);
       t.view.devicePixelRatio = 1;

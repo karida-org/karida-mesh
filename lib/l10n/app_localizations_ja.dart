@@ -475,7 +475,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get teamNameTooLong => '名前が長すぎます。デバイスに保存できるのは、短い名前だけです。';
+  String get teamNameTooLong => '名前が長すぎます。全角は3文字まで、半角の英数字は11文字までです。';
 
   @override
   String get teamNameReserved => 'この名前は、デバイスが別の用途に使っています。ほかの名前にしてください。';

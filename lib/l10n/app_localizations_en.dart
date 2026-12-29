@@ -525,7 +525,7 @@ class L10nEn extends L10n {
 
   @override
   String get teamNameTooLong =>
-      'This name is too long. The devices have only little room for it.';
+      'This name is too long. Up to 11 letters or numbers fit, or 3 Japanese characters.';
 
   @override
   String get teamNameReserved =>

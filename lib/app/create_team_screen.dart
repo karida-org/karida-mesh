@@ -26,6 +26,11 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
   AppController get c => widget.c;
   String get _name => _field.text.trim();
 
+  /// Not while a Japanese keyboard still turns kana into kanji: the name is
+  /// often shorter after that.
+  NameProblem? get _nameProblem =>
+      _field.value.isComposingRangeValid ? null : NewTeam.checkName(_name);
+
   @override
   void dispose() {
     _field.dispose();
@@ -89,7 +94,7 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
                     labelText: t.teamNameLabel,
                     helperText: t.teamNameRoom,
                     helperMaxLines: 5,
-                    errorText: switch (NewTeam.checkName(_name)) {
+                    errorText: switch (_nameProblem) {
                       NameProblem.tooLong => t.teamNameTooLong,
                       NameProblem.reserved => t.teamNameReserved,
                       null => null,
