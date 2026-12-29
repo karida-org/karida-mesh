@@ -258,7 +258,7 @@ class _MapPageState extends State<MapPage> {
             ? MapCamera(_start!.at, _start!.zoom, pitch: MapCamera.tilt)
             : _start!;
         _placed = _settings.camera != null || people.isNotEmpty;
-      } else if (!_placed && people.isNotEmpty) {
+      } else if (!_placed && _waiting == null && people.isNotEmpty) {
         _placed = true;
         final everybody = _everybody(people);
         WidgetsBinding.instance.addPostFrameCallback(

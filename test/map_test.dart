@@ -204,6 +204,8 @@ void main() {
     // The own place can be wrong by 2 km: nothing exact to say.
     const own = Spot(35, 139, accuracy: 2000);
     expect(awayText(l, own, Place(35.01, 139)), isNull);
+    expect(awayText(l, own, Place(35.01, 139, precision: 14)), isNull);
+    expect(awayText(l, own, rough), l.insideToo);
     expect(awayText(l, own, Place(35.5, 139)), startsWith('About 56 km'));
   });
 

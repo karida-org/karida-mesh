@@ -33,7 +33,9 @@ String? awayText(L10n t, Spot from, Place to) {
   final there = Spot(to.lat, to.lon);
   final metres = distance(from, there);
   // Inside a circle, distance and direction would only be a guess.
-  if (to.radius case final r? when metres < r) return t.insideToo;
+  final r = to.radius ?? 0;
+  if (metres + from.accuracy < r) return t.insideToo;
+  if (metres < r) return null;
   if (from.accuracy > 100 && metres < 2 * from.accuracy) return null;
   if (metres < 30) return t.nearYou;
   return t.away(_length(metres), direction(from, there));
