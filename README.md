@@ -59,6 +59,6 @@ With the upload key, set up once per computer:
 Then for every upload:
 
 1. Raise the number after the `+` in `version` of `pubspec.yaml`. Google Play takes each number only once.
-2. Commit, and run `tool/build_android_release.sh`. It stops if the bundle is not signed with a key of ours, and it uploads nothing.
+2. Commit, and run `tool/build_android_release.sh`. It stops if the bundle is not signed or has the debug key, shows the fingerprint of the key, and uploads nothing.
 
 Google keeps the key the phones check (Play App Signing). The upload key only proves that a bundle comes from us, and Google can replace it if it gets lost.

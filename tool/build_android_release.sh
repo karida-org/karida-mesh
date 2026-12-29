@@ -18,10 +18,13 @@ esac
 if grep -q 'Password' android/key.properties; then
   fail "Take the password out of android/key.properties. It comes from 1Password."
 fi
-for tool in op flutter keytool; do
+for tool in op flutter; do
   command -v "$tool" >/dev/null || fail "$tool is missing."
 done
-[ -z "$(git status --porcelain)" ] || fail "There are changes that are not committed. Google Play should only get what is in git."
+# macOS has a keytool that does nothing without Java, so it has to run.
+keytool -help >/dev/null 2>&1 || fail "keytool is missing. It comes with Java."
+changes="$(git status --porcelain)" || fail "Cannot ask git for changes."
+[ -z "$changes" ] || fail "There are changes that are not committed. Google Play should only get what is in git."
 
 version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
 built=build/app/outputs/bundle/release/app-release.aab
