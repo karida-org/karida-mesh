@@ -29,13 +29,18 @@ int? slotsFor(ModemPreset preset) => switch (presets[preset]) {
   final p => _japanKhz ~/ p.khz,
 };
 
+/// A newer firmware may have a preset or region this app does not know. The
+/// field then reads as if it were LongFast, or not set.
+bool hasUnknownRadio(Config_LoRaConfig lora) =>
+    lora.unknownFields.hasField(2) || lora.unknownFields.hasField(7);
+
 /// The slot from 1 on. With 0 in the settings the firmware takes it from the
 /// name of the main channel. Null if this app does not know the settings.
 int? slotOf(Config_LoRaConfig lora, String mainName) {
   if (lora.region != Config_LoRaConfig_RegionCode.JP || !lora.usePreset) {
     return null;
   }
-  if (lora.overrideFrequency != 0) return null;
+  if (lora.overrideFrequency != 0 || hasUnknownRadio(lora)) return null;
   final slots = slotsFor(lora.modemPreset);
   if (slots == null || lora.channelNum > slots) return null;
   if (lora.channelNum > 0) return lora.channelNum;

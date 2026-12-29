@@ -292,9 +292,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get publicTeam => 'このチームのメッセージは、近くの人なら誰でも読めます。';
-
-  @override
   String staysOn(String names) {
     return 'デバイスに残るチーム:$names。このアプリに表示・通知されるのは、使用中のチームのメッセージだけです。';
   }
@@ -315,15 +312,17 @@ class L10nJa extends L10n {
   }
 
   @override
-  String positionRough(String team) {
-    return 'おおよその位置を送る相手:$team';
+  String positionRough(String team, String distance) {
+    return '位置を送る相手:$team(精度は約$distance)';
   }
 
   @override
   String get positionNone => '位置はどのチームにも送られません。';
 
   @override
-  String get toInternet => 'メンバーは、メッセージや位置をインターネットに中継できます。';
+  String toInternet(String names) {
+    return 'メンバーがメッセージや位置をインターネットに中継できるチーム:$names';
+  }
 
   @override
   String get restartNote => 'このあとデバイスが再起動します。1分ほどかかります。';
@@ -359,7 +358,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get joinedNote => '新しい設定がデバイスに保存されたことを確認しました。';
+  String get joinedNote => '新しい設定がデバイスに保存されました。';
 
   @override
   String get undone => '元の設定に戻しました。';
@@ -426,4 +425,35 @@ class L10nJa extends L10n {
   @override
   String get notForRealDevices =>
       'このバージョンでは、実際のデバイスの設定はまだ変更できません。シミュレーション用のデバイスで試せます。';
+
+  @override
+  String addedToo(String names) {
+    return '一緒に追加されるチーム:$names';
+  }
+
+  @override
+  String publicToo(String names) {
+    return '近くの人なら誰でもメッセージを読めるチーム:$names';
+  }
+
+  @override
+  String get startsSending => 'デバイスの送信が現在オフになっています。参加すると、オンに変わります。';
+
+  @override
+  String noRadioInLink(String radio) {
+    return 'この招待には、チームの無線設定が入っていません。デバイスの設定は「$radio」のままです。誰ともつながらないときは、チームの無線設定を確認してください。';
+  }
+
+  @override
+  String newOne(String name) {
+    return '$name(新しいチーム)';
+  }
+
+  @override
+  String oldOne(String name) {
+    return '$name(デバイスにあるチーム)';
+  }
+
+  @override
+  String get unnamedTeam => '名前のないチーム';
 }

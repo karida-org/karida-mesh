@@ -209,7 +209,32 @@ class SimulatedLink implements MeshLink {
   int ignoreCommits = 0;
   bool restarts = true;
 
+  /// The connection ends before the phone knows that the commit arrived.
+  bool commitCutsAnswer = false;
+
+  DateTime _started = DateTime.now().subtract(const Duration(hours: 1));
+
+  void _tellUptime(MeshPacket p) => receive(
+    FromRadio(
+      packet: MeshPacket(
+        from: own,
+        to: own,
+        decoded: Data(
+          portnum: PortNum.TELEMETRY_APP,
+          requestId: p.id,
+          payload: Telemetry(
+            deviceMetrics: DeviceMetrics(
+              batteryLevel: 82,
+              uptimeSeconds: DateTime.now().difference(_started).inSeconds,
+            ),
+          ).writeToBuffer(),
+        ),
+      ),
+    ),
+  );
+
   void restart() {
+    _started = DateTime.now();
     current = saved;
     _editing = false;
     if (_up) _drop('restart');
@@ -249,6 +274,7 @@ class SimulatedLink implements MeshLink {
       saved = current;
       _editing = false;
       if (restarts) Timer(delay, restart);
+      if (commitCutsAnswer) throw const LinkError('write: deviceDisconnected');
     }
   }
 
@@ -257,6 +283,7 @@ class SimulatedLink implements MeshLink {
       _change(AdminMessage.fromBuffer(p.decoded.payload));
       return;
     }
+    if (p.decoded.portnum == PortNum.TELEMETRY_APP) return _tellUptime(p);
     receive(FromRadio(queueStatus: QueueStatus(meshPacketId: p.id)));
     _answerLater(p);
     if (silent) return;

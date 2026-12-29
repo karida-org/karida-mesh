@@ -166,7 +166,6 @@
       }
     }
   },
-  "publicTeam": "Everybody nearby can read the messages of this team.",
   "staysOn": "Stays on your device: {names}. This app shows and announces only messages of the team in use.",
   "@staysOn": {
     "placeholders": {
@@ -199,16 +198,19 @@
       }
     }
   },
-  "positionRough": "Your approximate position is sent to: {team}",
+  "positionRough": "Your position is sent to {team}, accurate to about {distance}.",
   "@positionRough": {
     "placeholders": {
       "team": {
+        "type": "String"
+      },
+      "distance": {
         "type": "String"
       }
     }
   },
   "positionNone": "Your position is not sent to any team.",
-  "toInternet": "Members can pass messages and positions on to the internet.",
+  "toInternet": "Members can pass messages and positions on to the internet: {names}",
   "restartNote": "Your device then restarts. This takes about a minute.",
   "join": "Join",
   "useTeam": "Use",
@@ -226,7 +228,7 @@
       }
     }
   },
-  "joinedNote": "The app has read the new settings back from your device.",
+  "joinedNote": "The new settings are saved on your device.",
   "undone": "The old settings are back.",
   "undoneNote": "The app has read them back from your device.",
   "undo": "Undo",
@@ -269,5 +271,54 @@
       }
     }
   },
-  "notForRealDevices": "This version does not change real devices yet. You can try it with the simulated device."
+  "notForRealDevices": "This version does not change real devices yet. You can try it with the simulated device.",
+  "addedToo": "Also added: {names}",
+  "@addedToo": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "publicToo": "Everybody nearby can read the messages of: {names}",
+  "@publicToo": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "@toInternet": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "startsSending": "Sending is switched off on your device. It will be switched on.",
+  "noRadioInLink": "This invitation does not say which radio setting the team uses. Your device stays on {radio}. If you cannot reach anybody, ask the team for theirs.",
+  "@noRadioInLink": {
+    "placeholders": {
+      "radio": {
+        "type": "String"
+      }
+    }
+  },
+  "newOne": "{name} (new)",
+  "@newOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "oldOne": "{name} (already on your device)",
+  "@oldOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unnamedTeam": "Team without a name"
 }

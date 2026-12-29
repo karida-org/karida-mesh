@@ -107,6 +107,42 @@ void main() {
       }
     });
 
+    test('directly followed by Japanese text or a full stop', () {
+      for (final end in ['。', 'です', '.', ')', '>', '」', '\n次']) {
+        final l = TeamLink.parse('「${url([team('A')])}$end');
+        expect(l.channels.single.psk, List.filled(32, 1), reason: end);
+      }
+    });
+
+    test('a preset or region from the future is not taken for LongFast', () {
+      final c = radio()..clearModemPreset();
+      c.mergeFromBuffer([0x10, 99]); // modem_preset = 99
+      expect(slotOf(c, 'A'), isNull);
+      expect(
+        () => TeamLink.parse(url([team('A')], lora: c)),
+        refused(LinkProblem.unusualRadio),
+      );
+      expect(
+        JoinPlan(device([team('A')], c), TeamLink([team('N', key: 3)])).problem,
+        JoinProblem.unknownRadio,
+      );
+    });
+
+    test('the known default key is public, also written out', () {
+      final known = [
+        0xd4, 0xf1, 0xbb, 0x3a, 0x20, 0x29, 0x07, 0x59, //
+        0xf0, 0xbc, 0xff, 0xab, 0xcf, 0x4e, 0x69, 0x05,
+      ];
+      final s = ChannelSettings(name: 'X', psk: known);
+      expect(DeviceSettings.isPublic(s), isTrue);
+      expect(TeamLink.invite(device([s])), isNull);
+      expect(DeviceSettings.isPublic(team('A')), isFalse);
+    });
+
+    test('"Default" means no name, as in the firmware', () {
+      expect(TeamLink.parse(url([team('Default')])).channels.single.name, '');
+    });
+
     test('refuses radio settings not checked for Japan', () {
       expect(
         () => TeamLink.parse(
@@ -230,6 +266,68 @@ void main() {
       expect(p.after.slot, d.slot);
       expect(p.after.lora.channelNum, d.slot);
       expect(p.changesRadio, isFalse);
+    });
+
+    test('several channels: tells new ones from the ones that stay', () {
+      final p = JoinPlan(
+        device([team('A')]),
+        TeamLink([team('N', key: 3), team('M', key: 4)]),
+      );
+      expect(names(p.after), ['N', 'M', 'A']);
+      expect(p.added.single.name, 'M');
+      expect(p.kept.single.name, 'A');
+    });
+
+    test('two teams with the same name are told apart', () {
+      final p = JoinPlan(
+        device([team('A', precision: 32)]),
+        TeamLink([team('A', key: 3)]),
+      );
+      expect(p.isAmbiguous(p.team) && p.isNew(p.team), isTrue);
+      expect(p.isAmbiguous(p.positionTo!), isTrue);
+      expect(p.isNew(p.positionTo!), isFalse);
+    });
+
+    test('keeps the hop limit, and tells when sending is switched on', () {
+      final d = device([team('A')], radio()..txEnabled = false);
+      final p = JoinPlan(
+        d,
+        TeamLink([team('N', key: 3)], lora: radio()..hopLimit = 7),
+      );
+      expect(p.after.lora.hopLimit, 3);
+      expect(p.startsSending, isTrue);
+      final fresh = JoinPlan(
+        device([team('A')], Config_LoRaConfig()),
+        TeamLink([team('N', key: 3)], lora: radio()..hopLimit = 7),
+      );
+      expect(fresh.after.lora.hopLimit, 7);
+    });
+
+    test('a channel without its own key keeps the one it used', () {
+      final d = device([team('A'), ChannelSettings(name: 'B')]);
+      expect(d.inUse[1].psk, team('A').psk);
+      final p = JoinPlan(d, TeamLink([team('N', key: 3)]));
+      expect(p.after.inUse[2].psk, team('A').psk);
+      expect(JoinPlan(d, TeamLink([team('A')])).changesNothing, isTrue);
+      final l = TeamLink([team('N', key: 3), ChannelSettings(name: 'M')]);
+      expect(JoinPlan(d, l).after.inUse[1].psk, team('N', key: 3).psk);
+    });
+
+    test('no exact position to a new public channel', () {
+      final open = ChannelSettings(
+        name: 'P',
+        psk: [1],
+        moduleSettings: ModuleSettings(positionPrecision: 32),
+      );
+      final p = JoinPlan(device([team('A')]), TeamLink([open]));
+      expect(DeviceSettings.precisionOf(p.team), 15);
+      // Firmware 2.8 lowers it by itself. That is not a failed change.
+      final kept = JoinPlan(device([open]), TeamLink([team('N')])).after;
+      final lowered = JoinPlan(p.after, TeamLink([team('N')])).after;
+      expect(
+        DeviceSettings.sameChannel(kept.channels[1], lowered.channels[1]),
+        isTrue,
+      );
     });
 
     test('says when it cannot be done', () {

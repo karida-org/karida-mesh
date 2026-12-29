@@ -23,6 +23,8 @@ class JoinPlan {
     this.after, {
     this.problem,
     this.removed = const [],
+    this.added = const [],
+    this.kept = const [],
   });
 
   final DeviceSettings before;
@@ -32,8 +34,13 @@ class JoinPlan {
   /// These channels are lost.
   final List<ChannelSettings> removed;
 
+  /// New on the device, without the team itself.
+  final List<ChannelSettings> added;
+
+  /// Were on the device before, without the team itself.
+  final List<ChannelSettings> kept;
+
   ChannelSettings get team => after.main!.settings;
-  List<ChannelSettings> get others => after.inUse.skip(1).toList();
   bool get changesNothing => before.sameAs(after);
 
   /// People with the old settings would not hear us any more.
@@ -43,28 +50,47 @@ class JoinPlan {
       before.lora.modemPreset != after.lora.modemPreset ||
       before.slot != after.slot;
 
+  /// Sending was switched off and will be switched on.
+  bool get startsSending => !before.lora.txEnabled && after.lora.txEnabled;
+
+  /// Another channel, now or after, has the same name.
+  bool isAmbiguous(ChannelSettings s) => [...before.inUse, ...after.inUse].any(
+    (o) => o.name == s.name && DeviceSettings.idOf(o) != DeviceSettings.idOf(s),
+  );
+  bool isNew(ChannelSettings s) => !before.inUse.any(
+    (o) => DeviceSettings.idOf(o) == DeviceSettings.idOf(s),
+  );
+
   /// The device sends its position to one channel only: the first that allows
   /// it. See sendOurPosition() in the firmware.
   ChannelSettings? get positionTo =>
       after.inUse.where((s) => DeviceSettings.precisionOf(s) > 0).firstOrNull;
 
   factory JoinPlan(DeviceSettings device, TeamLink link) {
-    final old = {for (final s in device.inUse) DeviceSettings.idOf(s): s};
-    final wanted = {
+    final old = <String, ChannelSettings>{};
+    for (final s in device.inUse) {
+      old.putIfAbsent(DeviceSettings.idOf(s), () => s);
+    }
+    final wanted = <String, ChannelSettings>{};
+    for (final raw in link.channels) {
+      final s = _asSent(raw, link);
+      final id = DeviceSettings.idOf(s);
       // What the device already has keeps its own choices.
-      for (final s in link.channels)
-        DeviceSettings.idOf(s): old[DeviceSettings.idOf(s)] ?? s,
-      if (!link.replace) ...{
-        for (final e in old.entries)
-          if (!link.channels.any((s) => DeviceSettings.idOf(s) == e.key))
-            e.key: e.value,
-      },
-    };
+      wanted.putIfAbsent(id, () => old[id] ?? s);
+    }
+    if (!link.replace) {
+      for (final e in old.entries) {
+        wanted.putIfAbsent(e.key, () => e.value);
+      }
+    }
     final list = wanted.values.toList();
     if (list.length > DeviceSettings.places) {
       return JoinPlan._(device, device, problem: JoinProblem.noPlace);
     }
 
+    if (hasUnknownRadio(device.lora)) {
+      return JoinPlan._(device, device, problem: JoinProblem.unknownRadio);
+    }
     final lora = device.lora.deepCopy();
     final radio = link.lora;
     if (radio != null) {
@@ -76,7 +102,9 @@ class JoinPlan {
         ..channelNum = slotOf(radio, link.channels.first.name)!
         ..overrideFrequency = 0
         ..txEnabled = true;
-      if (radio.hopLimit >= 1 && radio.hopLimit <= 7) {
+      // Not needed to hear each other, so a device keeps its own.
+      final isFirst = device.lora.region == Config_LoRaConfig_RegionCode.UNSET;
+      if (isFirst && radio.hopLimit >= 1 && radio.hopLimit <= 7) {
         lora.hopLimit = radio.hopLimit;
       }
     } else {
@@ -108,7 +136,27 @@ class JoinPlan {
         for (final e in old.entries)
           if (!wanted.containsKey(e.key)) e.value,
       ],
+      added: [
+        for (final e in wanted.entries.skip(1))
+          if (!old.containsKey(e.key)) e.value,
+      ],
+      kept: [
+        for (final e in wanted.entries.skip(1))
+          if (old.containsKey(e.key)) e.value,
+      ],
     );
+  }
+
+  /// A channel of the link the way it will really work.
+  static ChannelSettings _asSent(ChannelSettings raw, TeamLink link) {
+    final s = raw.deepCopy();
+    // Without a key it uses the one of the first channel.
+    if (s.psk.isEmpty) s.psk = link.channels.first.psk;
+    if (DeviceSettings.isPublic(s) &&
+        DeviceSettings.precisionOf(s) > DeviceSettings.publicPrecision) {
+      s.moduleSettings.positionPrecision = DeviceSettings.publicPrecision;
+    }
+    return s;
   }
 
   @override

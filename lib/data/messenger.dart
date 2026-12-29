@@ -113,6 +113,8 @@ class Messenger {
     final own = data.nodeNum!;
     final String talk;
     if (p.to == _everybody) {
+      // We do not know which channel this is. Better none than the wrong team.
+      if (session.changing) return;
       final channel = data.channels[p.channel];
       if (channel == null) return;
       talk = Talk.channel(channel.id);

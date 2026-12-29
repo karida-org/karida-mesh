@@ -1,14 +1,18 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/invite_screen.dart';
 import 'package:karida_mesh/app/join_confirm_screen.dart';
+import 'package:karida_mesh/app/join_screen.dart';
 import 'package:karida_mesh/app/my_device.dart';
 import 'package:karida_mesh/app/qr_view.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
+import 'package:karida_mesh/radio/device_settings.dart';
 import 'package:karida_mesh/radio/settings_writer.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
 import 'package:karida_mesh/team/join_plan.dart';
@@ -29,6 +33,11 @@ void main() {
     makeLink: (_) =>
         link = SimulatedLink(delay: const Duration(milliseconds: 1)),
   );
+
+  DeviceSettings plan(AppController a) => JoinPlan(
+    a.data!.settings,
+    TeamLink([ChannelSettings(name: 'New', psk: 'SECRETKEY-OF-NEW'.codeUnits)]),
+  ).after;
 
   Future<void> until(bool Function() ok) async {
     for (var i = 0; i < 1500 && !ok(); i++) {
@@ -123,24 +132,143 @@ void main() {
     a.dispose();
   });
 
+  test('remembers after a restart that a change was not confirmed', () async {
+    final a = make();
+    await a.begin();
+    await a.connect(device);
+    await until(() => a.isReady);
+    link.restarts = false;
+    unawaited(a.change(plan(a)));
+    await until(() => a.unsaved);
+    a.dispose(); // The app was closed.
+    final b = make();
+    await b.begin();
+    expect(b.unsaved, isTrue);
+    b.dispose();
+  });
+
+  test('a message during a change does not land in the old team', () async {
+    final a = make();
+    await a.begin();
+    await a.connect(device);
+    await until(() => a.isReady);
+    final change = a.change(plan(a));
+    a.messenger!.session.changing = true;
+    link.receiveText(text: 'for the new team', id: 9);
+    expect(await change, WriteResult.done);
+    expect(a.teamMessages, isEmpty);
+    link.receiveText(text: 'after', id: 10);
+    await until(() => a.teamMessages.isNotEmpty);
+    expect(a.teamMessages.single.text, 'after');
+    a.dispose();
+  });
+
   test('joining leaves no key on the disk', () async {
     final a = make();
     await a.begin();
     await a.connect(device);
     await until(() => a.isReady);
-    final plan = JoinPlan(
-      a.data!.settings,
-      TeamLink([
-        ChannelSettings(name: 'New', psk: 'SECRETKEY-OF-NEW'.codeUnits),
-      ]),
-    );
-    expect(await a.change(plan.after), WriteResult.done);
+    expect(await a.change(plan(a)), WriteResult.done);
     expect(a.data!.main!.name, 'New');
     a.dispose();
     for (final f in folder.listSync().whereType<File>()) {
       final all = String.fromCharCodes(f.readAsBytesSync());
       expect(all, isNot(contains('SECRETKEY')), reason: f.path);
     }
+  });
+
+  testWidgets('a tap on a notification does not hide the result', (t) async {
+    await t.runAsync(() async {
+      final c = make();
+      await c.begin();
+      await c.connect(device);
+      await until(() => c.isReady);
+      await t.pumpWidget(KaridaMesh(c, locale: const Locale('en')));
+      await t.pump();
+      t
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  JoinConfirmScreen(c, TeamLink([ChannelSettings(name: 'P')])),
+            ),
+          );
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      await t.tap(find.text('Join'));
+      await t.pump();
+      expect(c.changing, isTrue);
+      c.openTalk.value = c.teamTalk;
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byType(JoinConfirmScreen), findsOneWidget);
+      await until(() => !c.changing);
+      await t.pump();
+      expect(find.text('You are in "P"'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+  });
+
+  testWidgets('paste: refuses, then opens the confirm page', (t) async {
+    var clipboard = 'hello';
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async =>
+          call.method == 'Clipboard.getData' ? {'text': clipboard} : null,
+    );
+    // A phone without a camera.
+    const camera = 'dev.steenbakker.mobile_scanner/scanner';
+    t.binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(
+        const MethodChannel('$camera/method'),
+        (call) async => call.method == 'state' ? 2 : null,
+      )
+      ..setMockStreamHandler(
+        const EventChannel('$camera/event'),
+        MockStreamHandler.inline(onListen: (_, _) {}),
+      )
+      ..setMockStreamHandler(
+        const EventChannel('$camera/deviceOrientation'),
+        MockStreamHandler.inline(onListen: (_, _) {}),
+      );
+    await t.runAsync(() async {
+      final c = make();
+      await c.begin();
+      await c.connect(device);
+      await until(() => c.isReady);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: MeshTheme.light,
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          home: JoinScreen(c),
+        ),
+      );
+      Future<void> paste() async {
+        await t.scrollUntilVisible(
+          find.text('Paste link'),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.tap(find.text('Paste link'));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await t.pump();
+      }
+
+      await paste();
+      expect(find.text('This is not an invitation to a team.'), findsOneWidget);
+      clipboard =
+          '${TeamLink([ChannelSettings(name: 'P', psk: List.filled(32, 7))]).toUri()}';
+      await paste();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('Join "P"?'), findsOneWidget);
+      link.leave(); // Out of range while the page is open.
+      await until(() => !c.isReady);
+      await t.pump();
+      expect(find.text('Connect your device first.'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
   });
 
   for (final lang in ['ja', 'en']) {

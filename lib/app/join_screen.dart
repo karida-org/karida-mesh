@@ -137,11 +137,26 @@ class _CameraState extends State<_Camera> {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(
-              e.errorCode == MobileScannerErrorCode.permissionDenied
-                  ? t.cameraRefused
-                  : t.noCamera,
-              textAlign: TextAlign.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Text(
+                      e.errorCode == MobileScannerErrorCode.permissionDenied
+                          ? t.cameraRefused
+                          : t.noCamera,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+                // After allowing the camera in the settings of the phone.
+                TextButton(
+                  onPressed: () =>
+                      _scanner.start().catchError((Object _) => null),
+                  child: Text(t.tryAgain),
+                ),
+              ],
             ),
           ),
         ),

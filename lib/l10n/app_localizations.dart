@@ -610,12 +610,6 @@ abstract class L10n {
   /// **'Your device is already set to \"{team}\".'**
   String alreadyIn(String team);
 
-  /// No description provided for @publicTeam.
-  ///
-  /// In en, this message translates to:
-  /// **'Everybody nearby can read the messages of this team.'**
-  String get publicTeam;
-
   /// No description provided for @staysOn.
   ///
   /// In en, this message translates to:
@@ -643,8 +637,8 @@ abstract class L10n {
   /// No description provided for @positionRough.
   ///
   /// In en, this message translates to:
-  /// **'Your approximate position is sent to: {team}'**
-  String positionRough(String team);
+  /// **'Your position is sent to {team}, accurate to about {distance}.'**
+  String positionRough(String team, String distance);
 
   /// No description provided for @positionNone.
   ///
@@ -655,8 +649,8 @@ abstract class L10n {
   /// No description provided for @toInternet.
   ///
   /// In en, this message translates to:
-  /// **'Members can pass messages and positions on to the internet.'**
-  String get toInternet;
+  /// **'Members can pass messages and positions on to the internet: {names}'**
+  String toInternet(String names);
 
   /// No description provided for @restartNote.
   ///
@@ -721,7 +715,7 @@ abstract class L10n {
   /// No description provided for @joinedNote.
   ///
   /// In en, this message translates to:
-  /// **'The app has read the new settings back from your device.'**
+  /// **'The new settings are saved on your device.'**
   String get joinedNote;
 
   /// No description provided for @undone.
@@ -837,6 +831,48 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'This version does not change real devices yet. You can try it with the simulated device.'**
   String get notForRealDevices;
+
+  /// No description provided for @addedToo.
+  ///
+  /// In en, this message translates to:
+  /// **'Also added: {names}'**
+  String addedToo(String names);
+
+  /// No description provided for @publicToo.
+  ///
+  /// In en, this message translates to:
+  /// **'Everybody nearby can read the messages of: {names}'**
+  String publicToo(String names);
+
+  /// No description provided for @startsSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending is switched off on your device. It will be switched on.'**
+  String get startsSending;
+
+  /// No description provided for @noRadioInLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation does not say which radio setting the team uses. Your device stays on {radio}. If you cannot reach anybody, ask the team for theirs.'**
+  String noRadioInLink(String radio);
+
+  /// No description provided for @newOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (new)'**
+  String newOne(String name);
+
+  /// No description provided for @oldOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (already on your device)'**
+  String oldOne(String name);
+
+  /// No description provided for @unnamedTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team without a name'**
+  String get unnamedTeam;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -43,7 +43,7 @@ class TeamLink {
   final bool replace;
 
   static final _pattern = RegExp(
-    r'https?://(?:www\.)?meshtastic\.org/e/?(\?[^#\s]*)?#([^\s?]+)(\?\S*)?',
+    r'https?://(?:www\.)?meshtastic\.org/e/?(\?[^#\s]*)?#([A-Za-z0-9_+/=-]*)(\?\S*)?',
     caseSensitive: false,
   );
 
@@ -67,6 +67,9 @@ class TeamLink {
     } catch (_) {
       throw const LinkRefused(LinkProblem.damaged);
     }
+    for (final s in set.settings) {
+      if (s.name == 'Default') s.name = ''; // As the firmware does.
+    }
     if (set.hasLoraConfig()) _check(set.loraConfig);
     return TeamLink(
       set.settings,
@@ -80,6 +83,7 @@ class TeamLink {
       utf8.encode(s.name).length < 12;
 
   static void _check(Config_LoRaConfig c) {
+    if (hasUnknownRadio(c)) throw const LinkRefused(LinkProblem.unusualRadio);
     if (c.region != Config_LoRaConfig_RegionCode.JP) {
       throw const LinkRefused(LinkProblem.otherCountry);
     }

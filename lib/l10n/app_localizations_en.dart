@@ -332,10 +332,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get publicTeam =>
-      'Everybody nearby can read the messages of this team.';
-
-  @override
   String staysOn(String names) {
     return 'Stays on your device: $names. This app shows and announces only messages of the team in use.';
   }
@@ -356,16 +352,17 @@ class L10nEn extends L10n {
   }
 
   @override
-  String positionRough(String team) {
-    return 'Your approximate position is sent to: $team';
+  String positionRough(String team, String distance) {
+    return 'Your position is sent to $team, accurate to about $distance.';
   }
 
   @override
   String get positionNone => 'Your position is not sent to any team.';
 
   @override
-  String get toInternet =>
-      'Members can pass messages and positions on to the internet.';
+  String toInternet(String names) {
+    return 'Members can pass messages and positions on to the internet: $names';
+  }
 
   @override
   String get restartNote =>
@@ -404,8 +401,7 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get joinedNote =>
-      'The app has read the new settings back from your device.';
+  String get joinedNote => 'The new settings are saved on your device.';
 
   @override
   String get undone => 'The old settings are back.';
@@ -475,4 +471,36 @@ class L10nEn extends L10n {
   @override
   String get notForRealDevices =>
       'This version does not change real devices yet. You can try it with the simulated device.';
+
+  @override
+  String addedToo(String names) {
+    return 'Also added: $names';
+  }
+
+  @override
+  String publicToo(String names) {
+    return 'Everybody nearby can read the messages of: $names';
+  }
+
+  @override
+  String get startsSending =>
+      'Sending is switched off on your device. It will be switched on.';
+
+  @override
+  String noRadioInLink(String radio) {
+    return 'This invitation does not say which radio setting the team uses. Your device stays on $radio. If you cannot reach anybody, ask the team for theirs.';
+  }
+
+  @override
+  String newOne(String name) {
+    return '$name (new)';
+  }
+
+  @override
+  String oldOne(String name) {
+    return '$name (already on your device)';
+  }
+
+  @override
+  String get unnamedTeam => 'Team without a name';
 }

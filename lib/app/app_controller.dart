@@ -94,11 +94,15 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// A new device joins the list only after it was read completely.
   MyDevice? _candidate;
 
+  /// Devices that may report settings they have not saved. Kept on the phone.
+  final _unsaved = <String>{};
+
   Future<void> connect(MyDevice d) async {
     if (session == null || session!.link.deviceId != d.id) {
       await _closeSession();
       final known = devices.any((x) => x.id == d.id);
-      final s = RadioSession(_makeLink(d.id), log, knownDevice: known);
+      final s = RadioSession(_makeLink(d.id), log, knownDevice: known)
+        ..unsaved = _unsaved.contains(d.id);
       session = s;
       messenger = Messenger(s, store, notifyListeners, onReceived: _onReceived);
       s.addListener(_onSession);
@@ -291,11 +295,16 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Future<WriteResult> change(DeviceSettings target) async {
     if (!mayChange) throw StateError('Not for real devices yet');
     if (changing) throw StateError('Already changing');
+    final s = session!;
     changing = true;
+    _unsaved.add(s.link.deviceId);
+    _save();
     try {
-      return await SettingsWriter(session!).write(target);
+      return await SettingsWriter(s).write(target);
     } finally {
       changing = false;
+      if (!s.unsaved) _unsaved.remove(s.link.deviceId);
+      if (!_disposed) _save();
     }
   }
 
@@ -329,6 +338,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       }
       _wanted = m['wanted'] == true;
       _currentId = m['current'] as String?;
+      _unsaved.addAll((m['unsaved'] as List? ?? const []).cast<String>());
     } catch (_) {
       // First start.
     }
@@ -342,6 +352,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
           'wanted': _wanted,
           'current': _currentId,
           'devices': devices,
+          'unsaved': [..._unsaved],
         }),
         flush: true,
       );

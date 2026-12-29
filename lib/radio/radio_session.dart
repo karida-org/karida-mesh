@@ -65,6 +65,10 @@ class RadioSession extends ChangeNotifier {
 
   /// The device may report settings that it has not saved.
   bool unsaved = false;
+
+  /// [SettingsWriter] is at work. The device may already use other channels
+  /// than the ones in [snapshot].
+  bool changing = false;
   int packets = 0;
 
   final _packets = StreamController<MeshPacket>.broadcast(sync: true);

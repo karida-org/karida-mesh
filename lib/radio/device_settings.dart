@@ -1,6 +1,7 @@
-import 'package:crypto/crypto.dart';
-
 import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 
 import '../proto/meshtastic/channel.pb.dart';
 import '../proto/meshtastic/config.pb.dart';
@@ -18,11 +19,25 @@ class DeviceSettings {
         return c == null || c.role == Channel_Role.DISABLED
             ? empty(i)
             : c.deepCopy();
-      });
+      }) {
+    final key = main?.settings.psk;
+    for (final c in this.channels) {
+      if (c.role != Channel_Role.SECONDARY || c.settings.psk.isNotEmpty) {
+        continue;
+      }
+      // The firmware uses the key of the main channel. Written down here, so
+      // that the channel keeps its key when the main channel changes.
+      borrowed.add(c.index);
+      c.settings.psk = key ?? const [];
+    }
+  }
 
   static const places = 8;
   static Channel empty(int index) =>
       Channel(index: index, role: Channel_Role.DISABLED);
+
+  /// These have no key of their own on the device.
+  final borrowed = <int>{};
 
   /// Always [places] entries, the unused ones are disabled.
   final List<Channel> channels;
@@ -54,7 +69,7 @@ class DeviceSettings {
       a.role == b.role &&
       (a.role == Channel_Role.DISABLED ||
           (idOf(a.settings) == idOf(b.settings) &&
-              precisionOf(a.settings) == precisionOf(b.settings) &&
+              _sentPrecision(a.settings) == _sentPrecision(b.settings) &&
               a.settings.uplinkEnabled == b.settings.uplinkEnabled &&
               a.settings.downlinkEnabled == b.settings.downlinkEnabled));
 
@@ -77,8 +92,27 @@ class DeviceSettings {
   static int precisionOf(ChannelSettings s) =>
       s.hasModuleSettings() ? s.moduleSettings.positionPrecision : 0;
 
-  /// Without a key, or with one of the keys everybody knows.
-  static bool isPublic(ChannelSettings s) => s.psk.length < 16;
+  /// Firmware 2.8 does not send a more exact position to a public channel.
+  static const publicPrecision = 15;
+  static int _sentPrecision(ChannelSettings s) =>
+      isPublic(s) ? min(precisionOf(s), publicPrecision) : precisionOf(s);
+
+  /// Without a key, or with one of the keys everybody knows: the short form,
+  /// or the same key written out. Only its last byte differs.
+  static bool isPublic(ChannelSettings s) {
+    if (s.psk.length < 16) return true;
+    if (s.psk.length != 16) return false;
+    for (var i = 0; i < _knownKey.length; i++) {
+      if (s.psk[i] != _knownKey[i]) return false;
+    }
+    return true;
+  }
+
+  /// "defaultpsk" in the firmware, without the last byte. Not a secret.
+  static const _knownKey = [
+    0xd4, 0xf1, 0xbb, 0x3a, 0x20, 0x29, 0x07, 0x59, //
+    0xf0, 0xbc, 0xff, 0xab, 0xcf, 0x4e, 0x69,
+  ];
 
   @override
   String toString() => 'DeviceSettings';
