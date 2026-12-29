@@ -8,20 +8,30 @@ import '../../radio/radio_snapshot.dart';
 import '../app_controller.dart';
 import '../person_list.dart';
 import '../phone.dart';
+import 'areas_screen.dart';
 import 'geo.dart';
 import 'map_buttons.dart';
 import 'map_input.dart';
+import 'map_kind.dart';
 import 'map_kind_sheet.dart';
 import 'map_settings.dart';
 import 'map_text.dart';
 import 'person_panel.dart';
+import 'saved_areas.dart';
 
 /// Where is everybody, and where am I?
 class MapPage extends StatefulWidget {
-  const MapPage(this.c, {required this.visible, required this.map, super.key});
+  const MapPage(
+    this.c, {
+    required this.visible,
+    required this.map,
+    required this.areas,
+    super.key,
+  });
   final AppController c;
   final bool visible;
   final MapBuilder map;
+  final AreaStore areas;
 
   @override
   State<MapPage> createState() => _MapPageState();
@@ -33,12 +43,14 @@ class _MapPageState extends State<MapPage> {
   static const _patience = Duration(seconds: 20);
 
   late final _settings = MapSettings(widget.c.folder);
+  late final _areas = SavedAreas(widget.areas);
   final _mover = MapMover();
   final _panel = GlobalKey();
 
   /// The map is made only when somebody looks at it for the first time.
   late bool _made = widget.visible;
-  late final Timer _clock;
+  late final Timer _clock, _net;
+  bool _online = true;
   Size _size = Size.zero;
 
   MapCamera? _start;
@@ -75,7 +87,17 @@ class _MapPageState extends State<MapPage> {
     _clock = Timer.periodic(const Duration(seconds: 20), (_) {
       if (widget.visible) _redraw();
     });
-    if (widget.visible) unawaited(_checkOwn());
+    _areas.addListener(_redraw);
+    _net = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (widget.visible && _areas.online != _online) _redraw();
+    });
+    if (widget.visible) _look();
+  }
+
+  /// Somebody looks at the map.
+  void _look() {
+    unawaited(_checkOwn());
+    unawaited(_areas.load());
   }
 
   @override
@@ -83,13 +105,17 @@ class _MapPageState extends State<MapPage> {
     super.didUpdateWidget(old);
     if (widget.visible && !old.visible) {
       _made = true;
-      unawaited(_checkOwn());
+      _look();
     }
   }
 
   @override
   void dispose() {
     _clock.cancel();
+    _net.cancel();
+    _areas
+      ..removeListener(_redraw)
+      ..dispose();
     _life.dispose();
     _searching?.cancel();
     _settings.dispose();
@@ -216,13 +242,55 @@ class _MapPageState extends State<MapPage> {
 
   Future<void> _chooseKind() async {
     _choosing = true;
-    await showMapKinds(
+    final toAreas = await showMapKinds(
       context,
       _settings,
+      _areas,
       onChosen: () => setState(() => _failed = false),
     );
     _choosing = false;
     _redraw();
+    if (toAreas && mounted) await _openAreas();
+  }
+
+  Future<void> _openAreas() async {
+    final plan = await Navigator.of(context).push(
+      MaterialPageRoute<AreaPlan>(
+        builder: (_) => AreasScreen(_areas, map: widget.map, from: _camera),
+      ),
+    );
+    if (plan == null || !mounted) return;
+    // Only this map is saved.
+    _settings.kind = MapKind.karida;
+    _placed = true;
+    _waiting = null;
+    setState(() => _selected = null);
+    _mover.go(
+      MapCamera(
+        plan.centre,
+        zoomFor(
+          plan.km * 1000,
+          plan.centre.lat,
+          max(120, min(_size.width, _size.height) * 0.9),
+        ),
+      ),
+    );
+  }
+
+  /// Without internet: what can the user expect from the map?
+  Widget? _offlineNote(L10n t) {
+    if (_online || _failed) return null;
+    if (_areas.ready.isEmpty) return MapNote(t.offNone);
+    final here = _areas.ready.any(
+      (a) => inSquare(_camera.at, a.plan.centre, a.plan.km * 1000),
+    );
+    if (!here) return MapNote(t.offBeyond);
+    if (_settings.kind == MapKind.karida) return MapNote(t.offSaved);
+    return MapNote(
+      t.offOther,
+      action: t.offShow,
+      onTap: () => _settings.kind = MapKind.karida,
+    );
   }
 
   void _onMoved(MapCamera now) {
@@ -237,7 +305,7 @@ class _MapPageState extends State<MapPage> {
       final far = distance(from.at, now.at) > 2000000 / pow(2, now.zoom);
       if (far || (from.zoom - now.zoom).abs() > 0.2) _waiting = null;
     }
-    if (turned) setState(() {});
+    if (turned || !_online || !_areas.online) setState(() {});
     if (moved) _placed = true;
     // The first view of all of Japan is not worth keeping.
     if (_placed) _settings.camera = now;
@@ -265,6 +333,7 @@ class _MapPageState extends State<MapPage> {
           (_) => _mover.go(everybody),
         );
       }
+      _online = _areas.online;
       final chosen = people.where((p) => p.num == _selected).firstOrNull;
       final radius = chosen?.place!.radius;
       final threeD = _settings.threeD && !_failed;
@@ -289,6 +358,11 @@ class _MapPageState extends State<MapPage> {
                   marks: [for (final p in people) _mark(t, p)],
                   selected: chosen?.num,
                   area: radius == null ? null : circle(_spot(chosen!), radius),
+                  saved: [
+                    if (!_online && _settings.kind == MapKind.karida)
+                      for (final a in _areas.ready)
+                        square(a.plan.centre, a.plan.km * 1000),
+                  ],
                   shown: shown,
                   showOwn: _allowed && shown,
                   mover: _mover,
@@ -317,6 +391,7 @@ class _MapPageState extends State<MapPage> {
                       action: t.tryAgain,
                       onTap: () => setState(() => _failed = false),
                     ),
+                  ?_offlineNote(t),
                   if (people.isEmpty && widget.c.current != null)
                     MapNote(t.mapPeople),
                 ],

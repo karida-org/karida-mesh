@@ -664,4 +664,138 @@ class L10nEn extends L10n {
 
   @override
   String get sendMessage => 'Send a message';
+
+  @override
+  String get offlineMaps => 'Offline maps';
+
+  @override
+  String offlineCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n areas saved',
+      one: '1 area saved',
+      zero: 'For places without a signal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get saveMap => 'Save a map';
+
+  @override
+  String get areasEmpty =>
+      'Save the map of an area at home. Then it works without a signal.';
+
+  @override
+  String get chooseArea => 'Choose an area to save';
+
+  @override
+  String get chooseAreaHint => 'Move the map to fit your area in the frame.';
+
+  @override
+  String get frameSize => 'Frame size';
+
+  @override
+  String get areaName => 'Name';
+
+  @override
+  String areaDefault(int n) {
+    return 'Area $n';
+  }
+
+  @override
+  String aboutSize(int mb) {
+    return 'About $mb MB';
+  }
+
+  @override
+  String get wifiTip => 'We recommend saving over Wi-Fi.';
+
+  @override
+  String get saveArea => 'Save this area';
+
+  @override
+  String get saveNeedsNet => 'You need the internet to save a map.';
+
+  @override
+  String areaSaving(int mb, int all) {
+    return 'Saving, $mb of about $all MB';
+  }
+
+  @override
+  String get areaQueued => 'Waiting for the other map';
+
+  @override
+  String get areaSavingNote => 'You can use other screens while saving.';
+
+  @override
+  String get areaNoNet => 'No internet. Saving goes on when it is back.';
+
+  @override
+  String get areaTrouble =>
+      'Some parts cannot be loaded right now. The app keeps trying.';
+
+  @override
+  String get areaFailed =>
+      'Saving stopped. Is there enough free space on the phone?';
+
+  @override
+  String get areaReady => 'Works without a connection';
+
+  @override
+  String get areaPartly => 'Not completely saved yet';
+
+  @override
+  String areaSaved(int mb, String date) {
+    return '$mb MB, saved $date';
+  }
+
+  @override
+  String areaSize(int mb) {
+    return '$mb MB';
+  }
+
+  @override
+  String get pauseSaving => 'Pause';
+
+  @override
+  String get continueSaving => 'Continue saving';
+
+  @override
+  String get showOnMap => 'Show on map';
+
+  @override
+  String get deleteArea => 'Delete';
+
+  @override
+  String deleteAreaAsk(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get deleteAreaNote =>
+      'This map will no longer work without a connection.';
+
+  @override
+  String areasTotal(int mb) {
+    return 'Uses about $mb MB on this phone';
+  }
+
+  @override
+  String get offSaved => 'No internet. Showing your saved map.';
+
+  @override
+  String get offOther => 'No internet. The Karida map is saved for this place.';
+
+  @override
+  String get offShow => 'Show it';
+
+  @override
+  String get offBeyond =>
+      'No internet. The map is complete only inside your saved areas.';
+
+  @override
+  String get offNone =>
+      'No internet. The map shows only what was loaded before.';
 }

@@ -40,6 +40,8 @@ class MapInput {
     required this.marks,
     required this.selected,
     required this.area,
+    this.saved = const [],
+    this.frame,
     required this.shown,
     required this.showOwn,
     required this.mover,
@@ -65,6 +67,12 @@ class MapInput {
 
   /// The circle around a rough position.
   final List<Spot>? area;
+
+  /// The corners of the areas that are on the phone.
+  final List<List<Spot>> saved;
+
+  /// Shows a square in the middle with sides of this many metres.
+  final double? frame;
 
   /// The map is on the screen.
   final bool shown;

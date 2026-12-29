@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/karida_colors.dart';
 import 'geo.dart';
+import 'frame_layer.dart';
 import 'map_input.dart';
 import 'map_kind.dart';
 import 'own_place.dart';
@@ -233,6 +234,21 @@ class _PhoneMapState extends State<PhoneMap> {
       );
     },
     layers: [
+      if (_in.saved.isNotEmpty)
+        PolylineLayer(
+          id: '$_area-saved',
+          polylines: [
+            for (final a in _in.saved)
+              Feature(
+                geometry: LineString.from([
+                  for (final s in [...a, a.first])
+                    Geographic(lon: s.lon, lat: s.lat),
+                ]),
+              ),
+          ],
+          color: const .literal(KaridaLightColors.action),
+          width: const .literal(3),
+        ),
       if (_in.area case final a?) ...[
         PolygonLayer(
           id: '$_area-fill',
@@ -273,6 +289,7 @@ class _PhoneMapState extends State<PhoneMap> {
                 style: const UserLocationStyle(color: KaridaLightColors.action),
               ),
       ),
+      if (_in.frame case final metres?) FrameLayer(metres),
       PeopleLayer(_in.marks, selected: _in.selected, onMark: _in.onMark),
     ],
   );

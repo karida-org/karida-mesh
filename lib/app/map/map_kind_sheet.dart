@@ -4,27 +4,33 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/mesh_theme.dart';
 import 'map_kind.dart';
 import 'map_settings.dart';
+import 'saved_areas.dart';
 
-/// Which map? The map behind changes at once.
-Future<void> showMapKinds(
+/// Which map? The map behind changes at once. True: the user wants to see the
+/// saved maps.
+Future<bool> showMapKinds(
   BuildContext context,
-  MapSettings settings, {
+  MapSettings settings,
+  SavedAreas areas, {
   required VoidCallback onChosen,
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  barrierColor: Colors.black12,
-  backgroundColor: Theme.of(context).cardTheme.color,
-  builder: (context) => ListenableBuilder(
-    listenable: settings,
-    builder: (context, _) => _Kinds(settings, onChosen: onChosen),
-  ),
-);
+}) async =>
+    await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      barrierColor: Colors.black12,
+      backgroundColor: Theme.of(context).cardTheme.color,
+      builder: (context) => ListenableBuilder(
+        listenable: Listenable.merge([settings, areas]),
+        builder: (context, _) => _Kinds(settings, areas, onChosen: onChosen),
+      ),
+    ) ??
+    false;
 
 class _Kinds extends StatelessWidget {
-  const _Kinds(this.settings, {required this.onChosen});
+  const _Kinds(this.settings, this.areas, {required this.onChosen});
   final MapSettings settings;
+  final SavedAreas areas;
   final VoidCallback onChosen;
 
   @override
@@ -84,6 +90,17 @@ class _Kinds extends StatelessWidget {
                 value: settings.names,
                 onChanged: (v) => settings.names = v,
               ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.download_rounded, color: m.leaf),
+              title: Text(
+                t.offlineMaps,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(t.offlineCount(areas.ready.length)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.pop(context, true),
+            ),
           ],
         ),
       ),

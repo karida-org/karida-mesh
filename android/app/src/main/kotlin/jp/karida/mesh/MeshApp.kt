@@ -40,6 +40,8 @@ class MeshApp : Application() {
                     openSettings()
                     result.success(null)
                 }
+                // The app has no backup at all on Android.
+                "keepMapsOutOfBackup" -> result.success(null)
                 "keepAlive" -> result.success(keepAlive(call.arguments as Boolean))
                 else -> result.notImplemented()
             }

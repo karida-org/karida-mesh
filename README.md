@@ -13,10 +13,11 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - People the device has heard, with the time and battery
 - A notification for new messages while the app is not on the screen, and a number at what is new
 - Messages and people stay on the phone without a connection
-- A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too. Needs the internet, except for what was looked at before
+- A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too
+- Saved map areas of 5 to 20 km for places without a signal, only the Karida map
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only with the simulated device so far**
 
-It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: saving map areas, messages of other channels, opening links from other apps, creating a team, ping, sending the own place, waypoints, recording, everything with Karida Cloud.
+It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: messages of other channels, opening links from other apps, creating a team, ping, sending the own place, waypoints, recording, everything with Karida Cloud.
 
 ## Code
 
@@ -25,7 +26,7 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 - `lib/data/`: messages, delivery status, database on the phone
 - `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
-- `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart` and `own_place.dart` know the map package, tests use `test/simple_map.dart` instead
+- `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
 - `lib/l10n/`: texts. Change the `.arb` files, always both languages, then run `flutter gen-l10n`
 - `lib/theme/karida_colors.dart`: copied from the `brand` repository, do not edit here
 - `ios/Runner/AppDelegate.swift`, `android/.../MeshApp.kt`: keep the app code running without a screen
@@ -37,6 +38,7 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 - Every style needs a height source with the name `relief`, and the aerial photo a layer with the name `photo`. What lies above it can be switched off.
 - People are always shown, also behind a mountain in 3D.
 - The own place is read only while the map is on the screen (`PlaceStream` in the Kotlin and Swift code). It uses what the phone itself offers, without a closed library of Google. It is not sent to anybody.
+- Saved areas are kept by the map package, together with everything it has loaded (`PhoneAreas`). Each area is saved in Japanese and English, which share nearly all data. An area is "ready" only when both are complete.
 - It does not run in the simulator on Intel Macs.
 
 ## Rules

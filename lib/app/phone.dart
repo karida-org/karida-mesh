@@ -41,6 +41,15 @@ abstract final class Phone {
     }
   }
 
+  /// iPhone only: saved maps are large and can be loaded again.
+  static Future<void> keepMapsOutOfBackup() async {
+    try {
+      await _channel.invokeMethod<void>('keepMapsOutOfBackup');
+    } on MissingPluginException {
+      return;
+    }
+  }
+
   /// Android only: the permanent notification. Returns the reason if refused.
   static Future<String?> keepAlive({required bool on}) async {
     try {

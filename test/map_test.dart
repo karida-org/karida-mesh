@@ -23,6 +23,7 @@ import 'package:karida_mesh/radio/radio_snapshot.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'simple_areas.dart';
 import 'simple_map.dart';
 
 void main() {
@@ -319,7 +320,12 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 2));
       }
       await t.pumpWidget(
-        KaridaMesh(c, locale: Locale(lang), map: SimpleMap.new),
+        KaridaMesh(
+          c,
+          locale: Locale(lang),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
       );
       await t.pump();
     }

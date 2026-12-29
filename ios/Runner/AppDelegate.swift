@@ -43,6 +43,9 @@ import UserNotifications
           result(nil)
         case "isNewScreen":
           result(false)  // iOS reports every tap by itself.
+        case "keepMapsOutOfBackup":
+          Self.keepMapsOutOfBackup()
+          result(nil)
         case "keepAlive":
           result(nil)  // Not needed: the Bluetooth background mode does it.
         default:
@@ -52,6 +55,19 @@ import UserNotifications
     FlutterEventChannel(name: "mesh/place", binaryMessenger: engine.binaryMessenger)
       .setStreamHandler(place)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// The map package keeps everything in this file and its helpers.
+  private static func keepMapsOutOfBackup() {
+    let files = FileManager.default
+    guard let folder = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first,
+      let all = try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    else { return }
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    for var file in all where file.lastPathComponent.hasPrefix("maplibre_native.db") {
+      try? file.setResourceValues(values)
+    }
   }
 
   /// For example "iPhone17,3". The name of the phone is not read.
