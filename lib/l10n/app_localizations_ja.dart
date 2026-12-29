@@ -423,8 +423,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get notForRealDevices =>
-      'このバージョンでは、実際のデバイスの設定はまだ変更できません。シミュレーション用のデバイスで試せます。';
+  String get notForRealDevices => 'このバージョンでは、実際のデバイスの設定はまだ変更できません。';
 
   @override
   String addedToo(String names) {
@@ -1228,7 +1227,7 @@ class L10nJa extends L10n {
   String get tryDemoNote => '架空の仲間が登場するデモです。無線での送信は行いません。';
 
   @override
-  String get demoLine => 'デモ：仲間は架空で、何も送信されません';
+  String get demoLine => 'デモ中：何も送信されません';
 
   @override
   String get demoDevice => '架空のデバイス';
@@ -1241,10 +1240,10 @@ class L10nJa extends L10n {
       'デモを終了するかアプリを閉じると、デモのメッセージとチームは消えます。付けた目印と保存した地図は残ります。';
 
   @override
-  String get demoInvite => 'これはお試し用の招待です。このチームには誰もいないので、実際のデバイスでは使わないでください。';
+  String get demoInvite => 'デモ中です。この招待は実際のデバイスでは使わないでください。';
 
   @override
-  String get demoChange => 'デモで変わるのは架空のデバイスだけです。実際のチームには参加しません。';
+  String get demoChange => 'デモで変わるのは架空のデバイスだけです。実際のチームには参加せず、位置も送信されません。';
 
   @override
   String get useDemoInvitation => 'デモ用の招待を使う';

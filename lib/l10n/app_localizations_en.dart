@@ -470,7 +470,7 @@ class L10nEn extends L10n {
 
   @override
   String get notForRealDevices =>
-      'This version does not change real devices yet. You can try it with the simulated device.';
+      'This version does not change real devices yet.';
 
   @override
   String addedToo(String names) {
@@ -1329,7 +1329,7 @@ class L10nEn extends L10n {
       'A demo with made-up people. Nothing is sent by radio.';
 
   @override
-  String get demoLine => 'Demo: made-up people, nothing is sent';
+  String get demoLine => 'Demo: nothing is sent';
 
   @override
   String get demoDevice => 'Made-up device';
@@ -1343,11 +1343,11 @@ class L10nEn extends L10n {
 
   @override
   String get demoInvite =>
-      'This invitation is only for trying. Do not use it with a real device: nobody is in this team.';
+      'You are in the demo. Do not use this invitation with a real device.';
 
   @override
   String get demoChange =>
-      'In the demo only the made-up device changes. You do not really join a team.';
+      'In the demo only the made-up device changes. You do not really join a team, and no position is sent.';
 
   @override
   String get useDemoInvitation => 'Use the demo invitation';

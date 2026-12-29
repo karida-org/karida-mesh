@@ -77,6 +77,7 @@ class _MapPageState extends State<MapPage> {
   bool _placed = false;
   bool _failed = false;
   int? _selected;
+  late bool _demo = widget.c.isDemo;
 
   /// The waypoint with the open panel. Never together with a person.
   int? _pin;
@@ -442,24 +443,39 @@ class _MapPageState extends State<MapPage> {
     if (turned || !_online || !_areas.online) setState(() {});
     if (moved) _placed = true;
     // The first view of all of Japan is not worth keeping.
-    if (_placed) _settings.camera = now;
+    // Nor is where the made-up people are.
+    if (_placed && !_demo) _settings.camera = now;
+  }
+
+  /// The demo shows its people. After it the map is as it was before, and
+  /// still goes to the first real people.
+  void _onDemo() {
+    _demo = widget.c.isDemo;
+    _selected = null;
+    _placed = false;
+    if (_demo || _start == null) return;
+    final before = _settings.camera;
+    _placed = before != null;
+    final to = _start = _camera = before ?? MapCamera.japan;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _mover.go(to));
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       _size = box.biggest;
+      if (_demo != widget.c.isDemo) _onDemo();
       if (!_made) return const SizedBox();
       final t = L10n.of(context);
       final people = _people;
       if (_start == null) {
+        final before = _demo ? null : _settings.camera;
         _start =
-            _settings.camera ??
-            (people.isEmpty ? MapCamera.japan : _everybody(people));
+            before ?? (people.isEmpty ? MapCamera.japan : _everybody(people));
         _camera = _settings.threeD
             ? MapCamera(_start!.at, _start!.zoom, pitch: MapCamera.tilt)
             : _start!;
-        _placed = _settings.camera != null || people.isNotEmpty;
+        _placed = before != null || people.isNotEmpty;
       } else if (!_placed && _waiting == null && people.isNotEmpty) {
         _placed = true;
         final everybody = _everybody(people);

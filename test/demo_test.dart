@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/invite_screen.dart';
+import 'package:karida_mesh/app/map/geo.dart';
 import 'package:karida_mesh/app/my_device.dart';
 import 'package:karida_mesh/data/waypoint.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
@@ -138,6 +139,154 @@ void main() {
     await b.begin();
     expect(b.devices.map((d) => d.id), [real.id]);
     b.dispose();
+  });
+
+  /// Closing the connection takes some time, as with Bluetooth.
+  AppController slow() => AppController(
+    folder,
+    makeLink: (id) => id == SimulatedLink.demoId
+        ? SimulatedLink.demo(delay: const Duration(milliseconds: 10))
+        : (SimulatedLink(deviceId: id, delay: const Duration(milliseconds: 10))
+            ..refusePairing = id == 'broken'),
+  );
+
+  void expectOnlyReal(AppController c) {
+    expect(c.isDemo, isFalse);
+    expect(c.devices.map((d) => d.id), [real.id]);
+    expect(c.session!.link.deviceId, real.id);
+    expect(c.store.peers(SimulatedLink.own)[SimulatedLink.hana]!.name, 'Hana');
+    final saved = File('${folder.path}/devices.json').readAsStringSync();
+    expect(saved, isNot(contains(SimulatedLink.demoId)));
+  }
+
+  for (final wait in [0, 5, 12, 25]) {
+    test('a real device chosen $wait ms after starting the demo', () async {
+      final c = slow();
+      await c.begin();
+      await c.connect(const MyDevice('broken', 'Broken'));
+      await until(() => c.session!.pairingRefused);
+      final starting = c.startDemo();
+      await Future<void>.delayed(Duration(milliseconds: wait));
+      await Future.wait([starting, c.connect(real)]);
+      await until(() => c.isReady);
+      expectOnlyReal(c);
+      c.dispose();
+    });
+
+    test('a real device chosen $wait ms after ending the demo', () async {
+      final c = slow();
+      await c.begin();
+      await c.startDemo();
+      await until(() => c.isReady);
+      final ending = c.endDemo();
+      await Future<void>.delayed(Duration(milliseconds: wait));
+      await Future.wait([ending, c.connect(real)]);
+      await until(() => c.isReady);
+      expectOnlyReal(c);
+      await c.send('To real people'); // The database is open.
+      expect(c.teamMessages.single.text, 'To real people');
+      c.dispose();
+    });
+  }
+
+  test('disconnect while the demo connects: it can start again', () async {
+    final c = make();
+    await c.begin();
+    final starting = c.startDemo();
+    await until(() => c.isDemo);
+    await c.disconnect();
+    await starting;
+    expect(c.isDemo, isFalse);
+    expect(c.devices, isEmpty);
+    await c.startDemo();
+    await until(() => c.isReady);
+    expect(c.isDemo, isTrue);
+    c.dispose();
+  });
+
+  Future<void> show(WidgetTester t, AppController c) => t.pumpWidget(
+    KaridaMesh(
+      c,
+      locale: const Locale('en'),
+      map: SimpleMap.new,
+      areas: SimpleAreas(),
+    ),
+  );
+
+  testWidgets('the map: to the made-up people, then as before', (t) async {
+    await t.runAsync(() async {
+      final c = make();
+      await c.begin();
+      await show(t, c);
+      final map = File('${folder.path}/map.json');
+      Future<void> frames() async {
+        await t.pump();
+        await t.pump();
+      }
+
+      await c.startDemo();
+      await until(() => c.isReady);
+      await frames();
+      await t.tap(find.text('Map').last);
+      await frames();
+      final went = <MapCamera>[];
+      SimpleMap.last.mover.onGo = went.add;
+      expect(SimpleMap.last.marks, hasLength(2));
+      SimpleMap.last.onMoved(const MapCamera(Spot(35.45, 139.15), 14));
+      final saved = map.existsSync() ? map.readAsStringSync() : '';
+      expect(saved, isNot(contains('camera')));
+
+      await c.endDemo();
+      await frames();
+      expect(went.single.at, MapCamera.japan.at);
+      SimpleMap.last.onMoved(went.single);
+      expect(SimpleMap.last.marks, isEmpty);
+
+      // The first real people are shown, as without a demo before.
+      went.clear();
+      await c.connect(real);
+      await until(() => c.isReady);
+      await frames();
+      expect(went, hasLength(1));
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+  });
+
+  testWidgets('a view from before comes back, a draft goes away', (t) async {
+    await t.runAsync(() async {
+      final map = File('${folder.path}/map.json')
+        ..writeAsStringSync('{"camera":[43.0,141.0,11.0]}');
+      final c = make();
+      await c.begin();
+      await show(t, c);
+      Future<void> tab(String name) async {
+        await t.tap(find.text(name).last);
+        await t.pump();
+        await t.pump();
+      }
+
+      await tab('Map');
+      expect(SimpleMap.last.start.at.lat, 43);
+      final went = <MapCamera>[];
+      SimpleMap.last.mover.onGo = went.add;
+      await c.startDemo();
+      await until(() => c.isReady);
+      await t.pump();
+      await t.pump();
+      expect(went.single.at.lat, closeTo(35.45, 0.1));
+      SimpleMap.last.onMoved(went.single);
+      await tab('Messages');
+      await t.enterText(find.byType(TextField), 'draft');
+      await c.endDemo();
+      await t.pump();
+      await t.pump();
+      expect(find.text('draft'), findsNothing);
+      expect((went.last.at.lat, went.last.zoom), (43, 11));
+      expect(map.readAsStringSync(), contains('43.0'));
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
   });
 
   test('ending twice, and starting twice', () async {

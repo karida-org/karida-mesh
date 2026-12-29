@@ -829,7 +829,7 @@ abstract class L10n {
   /// No description provided for @notForRealDevices.
   ///
   /// In en, this message translates to:
-  /// **'This version does not change real devices yet. You can try it with the simulated device.'**
+  /// **'This version does not change real devices yet.'**
   String get notForRealDevices;
 
   /// No description provided for @addedToo.
@@ -2149,7 +2149,7 @@ abstract class L10n {
   /// No description provided for @demoLine.
   ///
   /// In en, this message translates to:
-  /// **'Demo: made-up people, nothing is sent'**
+  /// **'Demo: nothing is sent'**
   String get demoLine;
 
   /// No description provided for @demoDevice.
@@ -2173,13 +2173,13 @@ abstract class L10n {
   /// No description provided for @demoInvite.
   ///
   /// In en, this message translates to:
-  /// **'This invitation is only for trying. Do not use it with a real device: nobody is in this team.'**
+  /// **'You are in the demo. Do not use this invitation with a real device.'**
   String get demoInvite;
 
   /// No description provided for @demoChange.
   ///
   /// In en, this message translates to:
-  /// **'In the demo only the made-up device changes. You do not really join a team.'**
+  /// **'In the demo only the made-up device changes. You do not really join a team, and no position is sent.'**
   String get demoChange;
 
   /// No description provided for @useDemoInvitation.

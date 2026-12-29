@@ -15,7 +15,7 @@ class LinkLine extends StatelessWidget {
     final t = L10n.of(context);
     final m = MeshColors.of(context);
     final (word, color) = switch (c.state) {
-      RadioState.ready when c.isDemo => (t.demoLine, m.warning),
+      _ when c.isDemo => (t.demoLine, m.warning),
       RadioState.ready => (t.linkReady, m.leaf),
       RadioState.connecting => (t.linkConnecting, m.warning),
       RadioState.reading => (t.linkReading, m.warning),
