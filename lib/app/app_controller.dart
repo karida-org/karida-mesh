@@ -115,11 +115,13 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   int _choice = 0;
 
   Future<void> connect(MyDevice d) async {
-    _choice++;
+    final mine = ++_choice;
     final demo = d.id == SimulatedLink.demoId;
     if (!demo) await endDemo();
+    if (mine != _choice || _disposed) return;
     if (session == null || session!.link.deviceId != d.id) {
       await _closeSession();
+      if (mine != _choice || _disposed) return;
       // Ended in the meantime. Without it, everything here would be saved.
       if (demo && !isDemo) return;
       final known = devices.any((x) => x.id == d.id);
@@ -141,6 +143,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (!demo) {
       final refused = await Phone.keepAlive(on: true);
       if (refused != null) log.add('keep_alive_refused', {'reason': refused});
+      if (mine != _choice || _disposed) return;
     }
     session?.start();
     notifyListeners();
@@ -208,7 +211,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _wanted = false;
     _save();
     await session?.stop();
-    await Phone.keepAlive(on: false);
+    // Not if somebody has connected again since then.
+    if (!_wanted) await Phone.keepAlive(on: false);
   }
 
   void _onSession() {

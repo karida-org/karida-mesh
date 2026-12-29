@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/invite_screen.dart';
@@ -141,53 +143,124 @@ void main() {
     b.dispose();
   });
 
-  /// Closing the connection takes some time, as with Bluetooth.
-  AppController slow() => AppController(
-    folder,
-    makeLink: (id) => id == SimulatedLink.demoId
-        ? SimulatedLink.demo(delay: const Duration(milliseconds: 10))
-        : (SimulatedLink(deviceId: id, delay: const Duration(milliseconds: 10))
-            ..refusePairing = id == 'broken'),
-  );
+  group('something else is chosen while a connection closes', () {
+    late Completer<void> closing;
+    late AppController c;
+    final links = <String, SimulatedLink>{};
+    final calls = <Object?>[];
 
-  void expectOnlyReal(AppController c) {
-    expect(c.isDemo, isFalse);
-    expect(c.devices.map((d) => d.id), [real.id]);
-    expect(c.session!.link.deviceId, real.id);
-    expect(c.store.peers(SimulatedLink.own)[SimulatedLink.hana]!.name, 'Hana');
-    final saved = File('${folder.path}/devices.json').readAsStringSync();
-    expect(saved, isNot(contains(SimulatedLink.demoId)));
-  }
-
-  for (final wait in [0, 5, 12, 25]) {
-    test('a real device chosen $wait ms after starting the demo', () async {
-      final c = slow();
+    setUp(() async {
+      closing = Completer<void>();
+      links.clear();
+      calls.clear();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const phone = MethodChannel('mesh/phone');
+      messenger.setMockMethodCallHandler(phone, (m) async {
+        if (m.method != 'keepAlive') throw MissingPluginException();
+        calls.add(m.arguments);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(phone, null));
+      c = AppController(
+        folder,
+        makeLink: (id) => links[id] = switch (id) {
+          SimulatedLink.demoId => _SlowDemo(closing.future),
+          'broken' => _SlowLink(id, closing.future)..refusePairing = true,
+          _ => _SlowLink(id, Future.value()),
+        },
+      );
       await c.begin();
+    });
+
+    Future<void> failed() async {
       await c.connect(const MyDevice('broken', 'Broken'));
       await until(() => c.session!.pairingRefused);
-      final starting = c.startDemo();
-      await Future<void>.delayed(Duration(milliseconds: wait));
-      await Future.wait([starting, c.connect(real)]);
+    }
+
+    Future<void> pause() =>
+        Future<void>.delayed(const Duration(milliseconds: 20));
+
+    Future<void> expectOnlyReal() async {
       await until(() => c.isReady);
-      expectOnlyReal(c);
+      expect(c.isDemo, isFalse);
+      expect(c.devices.map((d) => d.id), [real.id]);
+      expect(c.session!.link.deviceId, real.id);
+      await c.send('To real people'); // The database is open.
+      expect(c.teamMessages.single.text, 'To real people');
+      final saved = File('${folder.path}/devices.json').readAsStringSync();
+      expect(saved, isNot(contains('"${SimulatedLink.demoId}"')));
+      c.dispose();
+      final b = make();
+      await b.begin();
+      expect(b.teamMessages.single.text, 'To real people');
+      expect(b.peers[SimulatedLink.hana]!.name, 'Hana');
+      b.dispose();
+    }
+
+    test('first the demo, then a real device', () async {
+      await failed();
+      final demo = c.startDemo();
+      await pause();
+      final connect = c.connect(real);
+      await pause();
+      closing.complete();
+      await Future.wait([demo, connect]);
+      await expectOnlyReal();
+    });
+
+    test('first a real device, then the demo', () async {
+      await failed();
+      final connect = c.connect(real);
+      await pause();
+      final demo = c.startDemo();
+      await pause();
+      closing.complete();
+      await Future.wait([demo, connect]);
+      await until(() => c.isReady);
+      expect(c.isDemo, isTrue);
+      expect(c.devices.map((d) => d.id), [SimulatedLink.demoId]);
+      expect(c.session!.link.deviceId, SimulatedLink.demoId);
+      await c.send('Hello');
+      expect(links[real.id]?.sent ?? const [], isEmpty);
       c.dispose();
     });
 
-    test('a real device chosen $wait ms after ending the demo', () async {
-      final c = slow();
-      await c.begin();
+    test('a real device while the demo ends', () async {
       await c.startDemo();
       await until(() => c.isReady);
       final ending = c.endDemo();
-      await Future<void>.delayed(Duration(milliseconds: wait));
-      await Future.wait([ending, c.connect(real)]);
-      await until(() => c.isReady);
-      expectOnlyReal(c);
-      await c.send('To real people'); // The database is open.
-      expect(c.teamMessages.single.text, 'To real people');
+      await pause();
+      final connect = c.connect(real);
+      await pause();
+      closing.complete();
+      await Future.wait([ending, connect]);
+      await expectOnlyReal();
+    });
+
+    test('the same device again keeps the app running for it', () async {
+      await failed();
+      links['broken']!.refusePairing = false;
+      final demo = c.startDemo();
+      await pause();
+      final connect = c.connect(const MyDevice('broken', 'Broken'));
+      await pause();
+      closing.complete();
+      await Future.wait([demo, connect]);
+      expect(c.isDemo, isFalse);
+      expect(calls.last, isTrue);
       c.dispose();
     });
-  }
+  });
+
+  test('the log says that it was a demo', () async {
+    final c = await demo();
+    await c.endDemo();
+    final events = c.log.entries.map((e) => e.event).toList();
+    expect(events.indexOf('demo_start'), lessThan(events.indexOf('ready')));
+    expect(events.last, 'demo_end');
+    c.dispose();
+  });
 
   test('disconnect while the demo connects: it can start again', () async {
     final c = make();
@@ -376,4 +449,21 @@ void main() {
       });
     });
   }
+}
+
+class _SlowLink extends SimulatedLink {
+  _SlowLink(String id, this.closed)
+    : super(deviceId: id, delay: const Duration(milliseconds: 1));
+  final Future<void> closed;
+
+  @override
+  Future<void> close() => closed.then((_) => super.close());
+}
+
+class _SlowDemo extends SimulatedLink {
+  _SlowDemo(this.closed) : super.demo(delay: const Duration(milliseconds: 1));
+  final Future<void> closed;
+
+  @override
+  Future<void> close() => closed.then((_) => super.close());
 }
