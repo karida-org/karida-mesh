@@ -43,6 +43,16 @@ class MeshStore {
         COMMIT;
       ''');
     }
+    if (_db.userVersion < 2) {
+      // The last message of a conversation that was on the screen.
+      _db.execute('''
+        BEGIN;
+        CREATE TABLE seen (talk TEXT PRIMARY KEY, message INTEGER NOT NULL);
+        INSERT INTO seen SELECT talk, max(id) FROM messages GROUP BY talk;
+        PRAGMA user_version = 2;
+        COMMIT;
+      ''');
+    }
     // The app was closed while a message was on its way to the device.
     _db.execute(
       "UPDATE messages SET delivery = 'failed' WHERE delivery = 'sending'",
@@ -75,6 +85,33 @@ class MeshStore {
       _message(r),
   ].reversed.toList();
 
+  /// Received messages nobody has looked at yet, oldest first.
+  List<Message> unseen(String talk) => [
+    for (final r in _db.select(
+      'SELECT * FROM messages WHERE talk = ?1 AND delivery IS NULL AND id > '
+      'coalesce((SELECT message FROM seen WHERE talk = ?1), 0) ORDER BY id',
+      [talk],
+    ))
+      _message(r),
+  ];
+
+  /// How many there are in each conversation, only those with new ones.
+  Map<String, int> unseenCounts() => {
+    for (final r in _db.select(
+      'SELECT m.talk, count(*) AS n FROM messages m '
+      'LEFT JOIN seen s ON s.talk = m.talk '
+      'WHERE m.delivery IS NULL AND m.id > coalesce(s.message, 0) '
+      'GROUP BY m.talk',
+    ))
+      r['talk'] as String: r['n'] as int,
+  };
+
+  void markSeen(String talk) => _db.execute(
+    'INSERT OR REPLACE INTO seen '
+    'SELECT talk, max(id) FROM messages WHERE talk = ? GROUP BY talk',
+    [talk],
+  );
+
   Message? sentMessage(int from, int packetId) {
     final r = _db.select(
       'SELECT * FROM messages '
@@ -103,11 +140,26 @@ class MeshStore {
         : Delivery.values.byName(r['delivery'] as String),
   );
 
-  /// Replaces what [device] knows about the others.
+  /// Everybody with a conversation with [device].
+  Set<int> partners(int device) => {
+    for (final r in _db.select(
+      'SELECT DISTINCT talk FROM messages WHERE talk GLOB ?',
+      ['p:$device:*'],
+    ))
+      ?Talk.peerOf(r['talk'] as String),
+  };
+
+  /// Replaces what [device] knows about the others. People it forgot stay
+  /// if there are messages, but without a key.
   void savePeers(int device, Iterable<Peer> peers) {
     _db.execute('BEGIN');
     try {
-      _db.execute('DELETE FROM peers WHERE device = ?', [device]);
+      _db.execute(
+        'DELETE FROM peers WHERE device = ?1 AND NOT EXISTS (SELECT 1 '
+        "FROM messages WHERE talk = 'p:' || ?1 || ':' || peers.num)",
+        [device],
+      );
+      _db.execute('UPDATE peers SET has_key = 0 WHERE device = ?', [device]);
       for (final p in peers) {
         savePeer(device, p);
       }

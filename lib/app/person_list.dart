@@ -50,7 +50,15 @@ class PersonList extends StatelessWidget {
             heardText(t, p.lastHeard),
             style: TextStyle(color: old ? m.warning : m.muted),
           ),
-          trailing: p.battery == null ? null : Text(batteryText(t, p.battery!)),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              if (c.unseen(c.personTalk(p.num)) case final n when n > 0)
+                NewCount(n),
+              if (p.battery case final b?) Text(batteryText(t, b)),
+            ],
+          ),
           onTap: () => _open(context, t, p),
         );
       },
@@ -71,28 +79,35 @@ class PersonList extends StatelessWidget {
       );
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: Text(p.label)),
-          body: SafeArea(
-            child: ListenableBuilder(
-              listenable: c,
-              builder: (_, _) => Column(
-                children: [
-                  LinkLine(c),
-                  Expanded(
-                    child: LowRoom(
-                      builder: (_, _, tight) =>
-                          ChatView(c, person: p.num, low: tight),
-                    ),
+    openPerson(context, c, p.num);
+  }
+}
+
+/// Opens the messages with one person.
+void openPerson(BuildContext context, AppController c, int num) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(
+          title: Text(c.peers[num]?.label ?? RadioSnapshot.idOf(num)),
+        ),
+        body: SafeArea(
+          child: ListenableBuilder(
+            listenable: c,
+            builder: (_, _) => Column(
+              children: [
+                LinkLine(c),
+                Expanded(
+                  child: LowRoom(
+                    builder: (_, _, tight) =>
+                        ChatView(c, person: num, low: tight),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

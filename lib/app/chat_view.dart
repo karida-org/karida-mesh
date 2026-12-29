@@ -13,11 +13,20 @@ import 'widgets.dart';
 
 /// The messages of the team, or with one [person], and the field to write.
 class ChatView extends StatefulWidget {
-  const ChatView(this.c, {this.person, this.low = false, super.key});
+  const ChatView(
+    this.c, {
+    this.person,
+    this.low = false,
+    this.visible = true,
+    super.key,
+  });
   final AppController c;
 
   /// Little height, see [LowRoom].
   final bool low;
+
+  /// False while another tab or screen covers it.
+  final bool visible;
   final int? person;
 
   @override
@@ -47,11 +56,21 @@ class _ChatViewState extends State<ChatView> {
     await c.send(text, to: widget.person == null ? null : _peer);
   }
 
+  bool get _isRead =>
+      widget.visible && c.isRead && (ModalRoute.of(context)?.isCurrent ?? true);
+
   @override
   Widget build(BuildContext context) {
     final person = widget.person;
     final list = person == null ? c.teamMessages : c.personMessages(person);
     final t = L10n.of(context);
+    final talk = person == null ? c.teamTalk : c.personTalk(person);
+    if (talk != null && _isRead && c.unseen(talk) > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // A tap on a notification may have opened something else by now.
+        if (mounted && _isRead) c.markSeen(talk);
+      });
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -81,7 +100,9 @@ class _ChatViewState extends State<ChatView> {
     final m = MeshColors.of(context);
     final why = !c.isReady
         ? t.connectToSend
-        : (!c.data!.canSend ? t.notSetUp : null);
+        : !c.data!.canSend
+        ? t.notSetUp
+        : (_canSend || widget.low ? null : t.noKeyNow);
     return Material(
       color: Theme.of(context).cardTheme.color,
       child: Padding(

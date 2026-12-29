@@ -9,14 +9,16 @@ Private and not published. The message definitions in `third_party/protobufs` (v
 - Find a device, connect by Bluetooth, stay connected and connect again by itself
 - Messages to the whole team (first channel) and to one person, with an honest delivery status
 - People the device has heard, with the time and battery
+- A notification for new messages while the app is not on the screen, and a number at what is new
 - Messages and people stay on the phone without a connection
 
-It never writes a setting to a device. Not there yet: map, notifications for new messages, other channels, link and QR code, ping, last location, waypoints, recording, everything with Karida Cloud.
+It never writes a setting to a device. Not there yet: map, other channels, link and QR code, ping, last location, waypoints, recording, everything with Karida Cloud.
 
 ## Code
 
 - `lib/radio/`: Bluetooth, reading and sending, simulated device (only in test builds)
 - `lib/data/`: messages, delivery status, database on the phone
+- `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
 - `lib/l10n/`: texts. Change the `.arb` files, always both languages, then run `flutter gen-l10n`
 - `lib/theme/karida_colors.dart`: copied from the `brand` repository, do not edit here
@@ -28,6 +30,6 @@ It never writes a setting to a device. Not there yet: map, notifications for new
 - "Received" only when the person's own device confirmed it. Never "read".
 - Without a person's key the app does not send them a private message, because the firmware would then use the channel key.
 
-Check: `flutter analyze lib/app lib/data lib/log lib/radio lib/theme lib/main.dart test` and `flutter test`
+Check: `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/theme lib/main.dart test` and `flutter test`
 
 Start without a device: `flutter run` in a simulator, then "Find a device" and "Simulated device".

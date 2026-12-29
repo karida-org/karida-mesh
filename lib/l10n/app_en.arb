@@ -111,5 +111,23 @@
   "otherApp": "Not in the list? Disconnect it in other apps first. A device talks to only one app at a time.",
   "btProblem": "Bluetooth is off, or this app may not use it. Please check the settings of the phone.",
   "pairingFailed": "The number was not accepted. Please try again.",
-  "connectFailed": "The device did not answer. Is it on and near?"
+  "connectFailed": "The device did not answer. Is it on and near?",
+  "notifyChannel": "New messages",
+  "notifyMore": "{n, plural, one{1 more new message} other{{n} more new messages}}",
+  "unread": "{n, plural, one{1 new message} other{{n} new messages}}",
+  "@notifyMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@unread": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noKeyNow": "You cannot write to this person now: your device does not have their key."
 }

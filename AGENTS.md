@@ -3,7 +3,7 @@
 Org-wide rules: [Karida agent policy](https://github.com/karida-org/.github/blob/main/docs/agent-policy.md). What the app does and how the code is ordered: [README.md](README.md).
 
 - Work on a branch from `next`. Merging deploys nothing.
-- Checks: `flutter analyze lib/app lib/data lib/log lib/radio lib/theme lib/main.dart test` and `flutter test`. Both must be clean.
+- Checks: `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/theme lib/main.dart test` and `flutter test`. Both must be clean.
 - Never let a key from the device reach the screen, the log or the disk. The log holds no message texts and no places. Tests check this.
 - The app says only what the radio really knows. "Received" only after the person's own device confirmed it, never "read".
 - The app writes no settings to a device yet. Adding that needs Daniel's OK.

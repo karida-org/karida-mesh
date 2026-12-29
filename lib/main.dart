@@ -4,11 +4,15 @@ import 'package:path_provider/path_provider.dart';
 import 'app/app_controller.dart';
 import 'app/home_screen.dart';
 import 'l10n/app_localizations.dart';
+import 'notify/local_notifier.dart';
 import 'theme/mesh_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final c = AppController(await getApplicationSupportDirectory());
+  final c = AppController(
+    await getApplicationSupportDirectory(),
+    notifier: LocalNotifier(),
+  );
   await c.begin();
   runApp(KaridaMesh(c));
 }

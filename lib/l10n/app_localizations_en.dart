@@ -244,4 +244,33 @@ class L10nEn extends L10n {
 
   @override
   String get connectFailed => 'The device did not answer. Is it on and near?';
+
+  @override
+  String get notifyChannel => 'New messages';
+
+  @override
+  String notifyMore(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n more new messages',
+      one: '1 more new message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String unread(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n new messages',
+      one: '1 new message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noKeyNow =>
+      'You cannot write to this person now: your device does not have their key.';
 }

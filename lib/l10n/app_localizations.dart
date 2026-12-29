@@ -495,6 +495,30 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The device did not answer. Is it on and near?'**
   String get connectFailed;
+
+  /// No description provided for @notifyChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages'**
+  String get notifyChannel;
+
+  /// No description provided for @notifyMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 more new message} other{{n} more new messages}}'**
+  String notifyMore(int n);
+
+  /// No description provided for @unread.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 new message} other{{n} new messages}}'**
+  String unread(int n);
+
+  /// No description provided for @noKeyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot write to this person now: your device does not have their key.'**
+  String get noKeyNow;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
