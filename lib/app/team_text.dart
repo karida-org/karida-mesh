@@ -1,9 +1,8 @@
-import 'dart:math';
-
 import '../l10n/app_localizations.dart';
 import '../proto/meshtastic/channel.pb.dart';
 import '../radio/device_settings.dart';
 import '../radio/frequency_slot.dart';
+import '../radio/place.dart';
 import '../team/join_plan.dart';
 
 String teamName(L10n t, ChannelSettings s) => s.name.isNotEmpty
@@ -23,7 +22,7 @@ String teamNameIn(L10n t, JoinPlan p, ChannelSettings s) {
 /// numbers are the ones the Meshtastic apps show.
 String? accuracy(int precision) {
   if (precision >= 20) return null;
-  final metres = 23905787.925 * pow(0.5, precision);
+  final metres = Place.halfSquare(precision);
   return metres >= 1000
       ? '${(metres / 1000).toStringAsFixed(metres < 10000 ? 1 : 0)} km'
       : '${metres.round()} m';

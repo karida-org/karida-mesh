@@ -4,6 +4,7 @@ import '../proto/meshtastic/mesh.pb.dart';
 import '../proto/meshtastic/portnums.pbenum.dart';
 import '../proto/meshtastic/telemetry.pb.dart';
 import 'device_settings.dart';
+import 'place.dart';
 
 /// A person, animal or thing with a radio, as our device knows it.
 class Peer {
@@ -13,6 +14,7 @@ class Peer {
     this.lastHeard,
     this.battery,
     this.hasKey = false,
+    this.place,
   });
   final int num;
 
@@ -24,16 +26,25 @@ class Peer {
   /// Only then a message to this one person is protected from the others.
   final bool hasKey;
 
+  /// The last one we know.
+  final Place? place;
+
   String get label => name.isEmpty ? RadioSnapshot.idOf(num) : name;
 
-  Peer with_({String? name, DateTime? lastHeard, int? battery, bool? hasKey}) =>
-      Peer(
-        num,
-        name: name ?? this.name,
-        lastHeard: lastHeard ?? this.lastHeard,
-        battery: battery ?? this.battery,
-        hasKey: hasKey ?? this.hasKey,
-      );
+  Peer with_({
+    String? name,
+    DateTime? lastHeard,
+    int? battery,
+    bool? hasKey,
+    Place? place,
+  }) => Peer(
+    num,
+    name: name ?? this.name,
+    lastHeard: lastHeard ?? this.lastHeard,
+    battery: battery ?? this.battery,
+    hasKey: hasKey ?? this.hasKey,
+    place: place ?? this.place,
+  );
 }
 
 class ChannelInfo {
@@ -141,6 +152,10 @@ class RadioSnapshot {
       lastHeard: timeOf(n.lastHeard),
       battery: hasBattery ? n.deviceMetrics.batteryLevel : null,
       hasKey: n.user.publicKey.length == 32,
+      place: Place.newer(
+        nodes[n.num]?.place,
+        n.hasPosition() ? Place.of(n.position) : null,
+      ),
     );
   }
 
@@ -161,6 +176,12 @@ class RadioSnapshot {
           if (t.hasDeviceMetrics() && t.deviceMetrics.hasBatteryLevel()) {
             peer = peer.with_(battery: t.deviceMetrics.batteryLevel);
           }
+        case PortNum.POSITION_APP:
+          final place = Place.of(
+            Position.fromBuffer(p.decoded.payload),
+            received: time ?? DateTime.now(),
+          );
+          peer = peer.with_(place: Place.newer(peer.place, place));
         case PortNum.NODEINFO_APP:
           final u = User.fromBuffer(p.decoded.payload);
           peer = peer.with_(

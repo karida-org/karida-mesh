@@ -320,5 +320,102 @@
       }
     }
   },
-  "unnamedTeam": "Team without a name"
+  "unnamedTeam": "Team without a name",
+  "tabMap": "Map",
+  "mapPeople": "No positions from others yet",
+  "mapFailed": "The map cannot be loaded",
+  "mapType": "Map type",
+  "mapKarida": "Karida map",
+  "mapPhoto": "Aerial photo",
+  "mapGsi": "GSI map",
+  "photoNames": "Names and trails on top",
+  "photoNamesNote": "Also shows contour lines",
+  "view3d": "Show in 3D",
+  "view2d": "Show flat",
+  "northUp": "Turn north up",
+  "mapSources": "Map sources",
+  "creditKarida": "Karida Maps, © OpenStreetMap and others",
+  "creditPhoto": "GSI Tiles, © OpenStreetMap and others",
+  "creditGsi": "GSI Tiles",
+  "showOwn": "Show where I am",
+  "ownSearching": "Looking for your position. This works best with a clear view of the sky.",
+  "ownDenied": "The app is not allowed to use your location. You can allow it in the settings of your phone.",
+  "ownOff": "Location is switched off on your phone. Switch it on to see where you are.",
+  "openSettings": "Open settings",
+  "ageNow": "just now",
+  "ageMinutes": "{n, plural, one{1 minute ago} other{{n} minutes ago}}",
+  "@ageMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ageHours": "{n, plural, one{1 hour ago} other{{n} hours ago}}",
+  "@ageHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ageDays": "{n, plural, one{1 day ago} other{{n} days ago}}",
+  "@ageDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "shortMinutes": "{n} min ago",
+  "@shortMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "shortHours": "{n} h ago",
+  "@shortHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "placeAge": "Position from {age}",
+  "@placeAge": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "placeNow": "Position from just now",
+  "placeNoTime": "Position, time unknown",
+  "away": "About {distance} {dir, select, n{north} ne{northeast} e{east} se{southeast} s{south} sw{southwest} w{west} other{northwest}} of you",
+  "@away": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "dir": {
+        "type": "String"
+      }
+    }
+  },
+  "nearYou": "This position is close to you",
+  "insideToo": "You are inside the circle too",
+  "roughPlace": "This is a rough position. {name} is somewhere inside the circle.",
+  "@roughPlace": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lastHeard": "Last heard",
+  "neverShort": "Not yet",
+  "deviceBattery": "Device battery",
+  "sendMessage": "Send a message"
 }

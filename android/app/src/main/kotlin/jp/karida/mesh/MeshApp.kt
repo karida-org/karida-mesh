@@ -6,12 +6,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
+import androidx.core.location.LocationManagerCompat
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.lang.ref.WeakReference
 
@@ -30,10 +35,16 @@ class MeshApp : Application() {
                     isNewScreen = false
                 }
                 "info" -> result.success(info())
+                "location" -> location(call.arguments as Boolean, result)
+                "openSettings" -> {
+                    openSettings()
+                    result.success(null)
+                }
                 "keepAlive" -> result.success(keepAlive(call.arguments as Boolean))
                 else -> result.notImplemented()
             }
         }
+        EventChannel(engine.dartExecutor.binaryMessenger, "mesh/place").setStreamHandler(PlaceStream(this))
         engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
         FlutterEngineCache.getInstance().put(ENGINE, engine)
     }
@@ -50,6 +61,29 @@ class MeshApp : Application() {
             "model" to "${Build.MANUFACTURER} ${Build.MODEL}",
             "system" to "Android ${Build.VERSION.RELEASE}",
             "unrestricted" to power.isIgnoringBatteryOptimizations(packageName),
+        )
+    }
+
+    /** Answers "granted", "denied" or "off", and with [ask] first asks the user. */
+    private fun location(ask: Boolean, result: MethodChannel.Result) {
+        val manager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val allowed = LOCATION.any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        val activity = screen?.get()
+        when {
+            allowed && !LocationManagerCompat.isLocationEnabled(manager) -> result.success("off")
+            allowed -> result.success("granted")
+            !ask || activity == null || locationAnswer != null -> result.success("denied")
+            else -> {
+                locationAnswer = { location(false, result) }
+                activity.requestPermissions(LOCATION, 2)
+            }
+        }
+    }
+
+    private fun openSettings() {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
 
@@ -81,5 +115,14 @@ class MeshApp : Application() {
         const val ENGINE = "main"
         var screen: WeakReference<Activity>? = null
         var isNewScreen = false
+
+        /** Android 12 and later want both together. */
+        private val LOCATION = arrayOf(
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
+
+        /** Waits for the user's answer. */
+        var locationAnswer: (() -> Unit)? = null
     }
 }

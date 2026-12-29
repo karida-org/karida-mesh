@@ -1,0 +1,366 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../radio/radio_snapshot.dart';
+import '../app_controller.dart';
+import '../person_list.dart';
+import '../phone.dart';
+import 'geo.dart';
+import 'map_buttons.dart';
+import 'map_input.dart';
+import 'map_kind_sheet.dart';
+import 'map_settings.dart';
+import 'map_text.dart';
+import 'person_panel.dart';
+
+/// Where is everybody, and where am I?
+class MapPage extends StatefulWidget {
+  const MapPage(this.c, {required this.visible, required this.map, super.key});
+  final AppController c;
+  final bool visible;
+  final MapBuilder map;
+
+  @override
+  State<MapPage> createState() => _MapPageState();
+}
+
+class _MapPageState extends State<MapPage> {
+  /// From then on a position is shown pale.
+  static const _long = Duration(minutes: 15);
+  static const _patience = Duration(seconds: 20);
+
+  late final _settings = MapSettings(widget.c.folder);
+  final _mover = MapMover();
+  final _panel = GlobalKey();
+
+  /// The map is made only when somebody looks at it for the first time.
+  late bool _made = widget.visible;
+  late final Timer _clock;
+  Size _size = Size.zero;
+
+  MapCamera? _start;
+  late MapCamera _camera;
+
+  /// The map already shows a place that makes sense.
+  bool _placed = false;
+  bool _failed = false;
+  int? _selected;
+
+  /// The map types are open. The map behind stays as it is.
+  bool _choosing = false;
+
+  Spot? _own;
+  bool _allowed = false;
+  Timer? _searching;
+
+  /// The map goes to the own place as soon as that is known, unless the user
+  /// has moved it since then. This is what it showed at that time.
+  MapCamera? _waiting;
+  late final AppLifecycleListener _life;
+
+  @override
+  void initState() {
+    super.initState();
+    _settings.addListener(_redraw);
+    // The user may have changed something in the settings of the phone.
+    _life = AppLifecycleListener(
+      onResume: () {
+        if (widget.visible) unawaited(_checkOwn());
+      },
+    );
+    // The ages on the map.
+    _clock = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (widget.visible) _redraw();
+    });
+    if (widget.visible) unawaited(_checkOwn());
+  }
+
+  @override
+  void didUpdateWidget(MapPage old) {
+    super.didUpdateWidget(old);
+    if (widget.visible && !old.visible) {
+      _made = true;
+      unawaited(_checkOwn());
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.cancel();
+    _life.dispose();
+    _searching?.cancel();
+    _settings.dispose();
+    super.dispose();
+  }
+
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
+  /// People with a position, the newest first.
+  List<Peer> get _people =>
+      widget.c.others.where((p) => p.place != null).toList()..sort((a, b) {
+        final x = a.place!.time, y = b.place!.time;
+        if (x == null || y == null) return x == y ? 0 : (x == null ? 1 : -1);
+        return y.compareTo(x);
+      });
+
+  static Spot _spot(Peer p) => Spot(p.place!.lat, p.place!.lon);
+
+  static bool _isOld(Peer p) =>
+      p.place!.time == null ||
+      DateTime.now().difference(p.place!.time!) >= _long;
+
+  Mark _mark(L10n t, Peer p) => Mark(
+    p.num,
+    _spot(p),
+    letter: p.name.characters.firstOrNull?.toUpperCase() ?? '?',
+    name: p.label,
+    age: switch (p.place!.time) {
+      null => null,
+      final time => shortAge(t, time),
+    },
+    old: _isOld(p),
+  );
+
+  MapCamera _everybody(List<Peer> people) => around(
+    [for (final p in people) _spot(p)],
+    max(120, _size.width - 160),
+    max(120, _size.height - 200),
+  );
+
+  // Own place.
+
+  /// The user has asked for it before: show it, but never ask again here.
+  Future<void> _checkOwn() async {
+    if (!_settings.own) return;
+    // Off for the whole phone: the place comes when it is on again.
+    final allowed = await Phone.location(ask: false) != 'denied';
+    if (mounted) setState(() => _allowed = allowed);
+  }
+
+  Future<void> _showOwn() async {
+    final answer = await Phone.location(ask: true);
+    if (!mounted) return;
+    if (answer != 'granted') {
+      setState(() => _allowed = false);
+      return showLocationProblem(context, off: answer == 'off');
+    }
+    _settings.own = true;
+    setState(() => _allowed = true);
+    if (_own case final own?) return _goOwn(own);
+    _waiting = _camera;
+    _searching?.cancel();
+    setState(
+      () => _searching = Timer(_patience, () {
+        if (!mounted) return;
+        setState(() => _searching = null);
+        if (!widget.visible) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(L10n.of(context).ownSearching)));
+      }),
+    );
+  }
+
+  void _onOwn(Spot? at) {
+    setState(() {
+      _own = at;
+      if (at == null) return;
+      _searching?.cancel();
+      _searching = null;
+    });
+    if (at != null && _waiting != null) _goOwn(at);
+  }
+
+  void _goOwn(Spot at) {
+    _placed = true;
+    _waiting = null;
+    setState(() => _selected = null);
+    _mover.go(MapCamera(at, max(14, _camera.zoom)));
+  }
+
+  // One person.
+
+  void _select(Peer p) {
+    _waiting = null;
+    setState(() => _selected = p.num);
+    // The panel covers a part of the map. Its height is known only later.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final height = _panel.currentContext?.size?.height;
+      if (!mounted || height == null) return;
+      final radius = p.place!.radius;
+      final free = max(80.0, _size.height - height);
+      final zoom = radius == null
+          ? max(12.0, _camera.zoom)
+          : zoomFor(2 * radius, p.place!.lat, min(free, _size.width) * 0.7);
+      _placed = true;
+      _mover.go(
+        above(
+          _spot(p),
+          height / 2,
+          // Close enough to see the circle, but not closer than it was.
+          radius == null ? zoom : min(zoom, max(12, _camera.zoom)),
+          _camera,
+        ),
+      );
+    });
+  }
+
+  void _close() {
+    if (_selected != null) setState(() => _selected = null);
+  }
+
+  Future<void> _chooseKind() async {
+    _choosing = true;
+    await showMapKinds(
+      context,
+      _settings,
+      onChosen: () => setState(() => _failed = false),
+    );
+    _choosing = false;
+    _redraw();
+  }
+
+  void _onMoved(MapCamera now) {
+    final moved =
+        (now.zoom - _start!.zoom).abs() > 0.2 ||
+        (now.at.lat - _start!.at.lat).abs() > 0.2 ||
+        (now.at.lon - _start!.at.lon).abs() > 0.2;
+    final turned = now.bearing != _camera.bearing;
+    _camera = now;
+    // Do not take the user away from what they look at.
+    if (_waiting case final from?) {
+      final far = distance(from.at, now.at) > 2000000 / pow(2, now.zoom);
+      if (far || (from.zoom - now.zoom).abs() > 0.2) _waiting = null;
+    }
+    if (turned) setState(() {});
+    if (moved) _placed = true;
+    // The first view of all of Japan is not worth keeping.
+    if (_placed) _settings.camera = now;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      _size = box.biggest;
+      if (!_made) return const SizedBox();
+      final t = L10n.of(context);
+      final people = _people;
+      if (_start == null) {
+        _start =
+            _settings.camera ??
+            (people.isEmpty ? MapCamera.japan : _everybody(people));
+        _camera = _settings.threeD
+            ? MapCamera(_start!.at, _start!.zoom, pitch: MapCamera.tilt)
+            : _start!;
+        _placed = _settings.camera != null || people.isNotEmpty;
+      } else if (!_placed && _waiting == null && people.isNotEmpty) {
+        _placed = true;
+        final everybody = _everybody(people);
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _mover.go(everybody),
+        );
+      }
+      final chosen = people.where((p) => p.num == _selected).firstOrNull;
+      final radius = chosen?.place!.radius;
+      final threeD = _settings.threeD && !_failed;
+      final shown = widget.visible || _choosing;
+      final language = t.localeName == 'ja' ? 'ja' : 'en';
+      return PopScope(
+        canPop: chosen == null || !widget.visible,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) _close();
+        },
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: widget.map(
+                MapInput(
+                  kind: _settings.kind,
+                  names: _settings.names,
+                  threeD: threeD,
+                  language: language,
+                  empty: _failed,
+                  start: _start!,
+                  marks: [for (final p in people) _mark(t, p)],
+                  selected: chosen?.num,
+                  area: radius == null ? null : circle(_spot(chosen!), radius),
+                  shown: shown,
+                  showOwn: _allowed && shown,
+                  mover: _mover,
+                  onMark: (who) {
+                    final p = _people.where((p) => p.num == who).firstOrNull;
+                    if (p != null) _select(p);
+                  },
+                  onGround: _close,
+                  onOwn: _onOwn,
+                  onMoved: _onMoved,
+                  onFailed: () => setState(() => _failed = true),
+                  onAgain: () => setState(() => _failed = false),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 12,
+              child: Column(
+                spacing: 8,
+                children: [
+                  if (_failed)
+                    MapNote(
+                      t.mapFailed,
+                      action: t.tryAgain,
+                      onTap: () => setState(() => _failed = false),
+                    ),
+                  if (people.isEmpty && widget.c.current != null)
+                    MapNote(t.mapPeople),
+                ],
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (chosen == null)
+                    MapButtons(
+                      low: _size.height < 360,
+                      searching: _searching != null,
+                      threeD: _failed ? null : threeD,
+                      bearing: _camera.bearing,
+                      onNorth: _mover.north,
+                      on3d: () => _settings.threeD = !threeD,
+                      onKinds: _chooseKind,
+                      onOwn: _showOwn,
+                    ),
+                  MapCredit(_settings.kind, language, threeD: threeD),
+                  if (chosen != null)
+                    Flexible(
+                      child: ConstrainedBox(
+                        key: _panel,
+                        constraints: BoxConstraints(
+                          maxHeight: max(120, _size.height * 0.75),
+                        ),
+                        child: PersonPanel(
+                          chosen,
+                          own: _allowed ? _own : null,
+                          onClose: _close,
+                          onMessage: () => tapPerson(context, widget.c, chosen),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}

@@ -456,4 +456,144 @@ class L10nJa extends L10n {
 
   @override
   String get unnamedTeam => '名前のないチーム';
+
+  @override
+  String get tabMap => '地図';
+
+  @override
+  String get mapPeople => 'ほかの人の位置はまだ届いていません';
+
+  @override
+  String get mapFailed => '地図を読み込めません';
+
+  @override
+  String get mapType => '地図の種類';
+
+  @override
+  String get mapKarida => 'Karidaの地図';
+
+  @override
+  String get mapPhoto => '航空写真';
+
+  @override
+  String get mapGsi => '地理院の地図';
+
+  @override
+  String get photoNames => '名前と登山道を重ねる';
+
+  @override
+  String get photoNamesNote => '等高線も表示します';
+
+  @override
+  String get view3d => '立体で表示';
+
+  @override
+  String get view2d => '平面で表示';
+
+  @override
+  String get northUp => '北を上にする';
+
+  @override
+  String get mapSources => '地図の出典';
+
+  @override
+  String get creditKarida => 'Karida Maps・© OpenStreetMap ほか';
+
+  @override
+  String get creditPhoto => '地理院タイル・© OpenStreetMap ほか';
+
+  @override
+  String get creditGsi => '地理院タイル';
+
+  @override
+  String get showOwn => '現在地を表示';
+
+  @override
+  String get ownSearching => '現在地を調べています。空がよく見える場所だと、早く見つかります。';
+
+  @override
+  String get ownDenied => '位置情報の使用が許可されていません。スマートフォンの設定で許可できます。';
+
+  @override
+  String get ownOff => 'スマートフォンの位置情報がオフになっています。オンにすると、現在地を表示できます。';
+
+  @override
+  String get openSettings => '設定を開く';
+
+  @override
+  String get ageNow => 'たった今';
+
+  @override
+  String ageMinutes(int n) {
+    return '$n分前';
+  }
+
+  @override
+  String ageHours(int n) {
+    return '$n時間前';
+  }
+
+  @override
+  String ageDays(int n) {
+    return '$n日前';
+  }
+
+  @override
+  String shortMinutes(int n) {
+    return '$n分前';
+  }
+
+  @override
+  String shortHours(int n) {
+    return '$n時間前';
+  }
+
+  @override
+  String placeAge(String age) {
+    return '$ageの位置';
+  }
+
+  @override
+  String get placeNow => 'たった今の位置';
+
+  @override
+  String get placeNoTime => '時刻のわからない位置';
+
+  @override
+  String away(String distance, String dir) {
+    String _temp0 = intl.Intl.selectLogic(dir, {
+      'n': '北',
+      'ne': '北東',
+      'e': '東',
+      'se': '南東',
+      's': '南',
+      'sw': '南西',
+      'w': '西',
+      'other': '北西',
+    });
+    return 'ここから$_temp0へ約$distance';
+  }
+
+  @override
+  String get nearYou => 'ここからすぐ近くの位置です';
+
+  @override
+  String get insideToo => 'あなたもこの円の中にいます';
+
+  @override
+  String roughPlace(String name) {
+    return '大まかな位置です。円の中のどこかにいます。';
+  }
+
+  @override
+  String get lastHeard => '最後の受信';
+
+  @override
+  String get neverShort => 'まだありません';
+
+  @override
+  String get deviceBattery => 'デバイスの電池';
+
+  @override
+  String get sendMessage => 'メッセージを送る';
 }
