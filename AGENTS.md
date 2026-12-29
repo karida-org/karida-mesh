@@ -6,7 +6,7 @@ Org-wide rules: [Karida agent policy](https://github.com/karida-org/.github/blob
 - Work on a branch from `main`, with a pull request into `main`. Merging deploys nothing. If users notice the change, add a line to `CHANGELOG.md`.
 - Releases: [docs/releasing.md](docs/releasing.md). Releases, tags and uploads: only Daniel decides.
 - New packages need a licence that fits GPL-3.0. Closed libraries do not, for example ML Kit, Play services and Firebase. Check with `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` in `android/`. New libraries of the Android part also go into `third_party/LICENCES.txt`.
-- Checks: `dart format` (see [CONTRIBUTING.md](CONTRIBUTING.md)), `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`. All must be clean.
+- Checks: `dart format` (see [CONTRIBUTING.md](CONTRIBUTING.md)), `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/report lib/team lib/theme lib/main.dart test` and `flutter test`. All must be clean.
 - Never let a key from the device reach the log or the disk. The only way out is the invitation the user opens. The log holds no message texts and no places. Tests check this.
 - The app says only what the radio really knows. "Received" only after the person's own device confirmed it, never "read".
 - The app changes settings only on the simulated device. Do not remove that lock (`mayChange`) without Daniel's OK.

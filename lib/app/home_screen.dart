@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/message.dart';
 import '../l10n/app_localizations.dart';
+import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'devices_page.dart';
 import 'map/map_input.dart';
@@ -35,13 +38,18 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     widget.c.openTalk.addListener(_openTalk);
+    widget.c.reports.addListener(_askReports);
     // The tap may have started the app.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openTalk());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openTalk();
+      unawaited(_askReports());
+    });
   }
 
   @override
   void dispose() {
     widget.c.openTalk.removeListener(_openTalk);
+    widget.c.reports.removeListener(_askReports);
     super.dispose();
   }
 
@@ -62,6 +70,49 @@ class _HomeScreenState extends State<HomeScreen> {
       if (here) _team = !person;
     });
     if (person) openPerson(context, c, peer);
+  }
+
+  bool _asked = false;
+
+  /// After the first error, and only once until the next start.
+  Future<void> _askReports() async {
+    final reports = widget.c.reports;
+    if (!reports.asking || _asked || !mounted) return;
+    _asked = true;
+    // The error may have come while a screen was being drawn.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final t = L10n.of(context);
+    final send = await showDialog<bool>(
+      context: context,
+      builder: (x) => AlertDialog(
+        scrollable: true,
+        title: Text(t.errorAskTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Text(t.errorAsk),
+            Text(
+              t.errorReportsNote,
+              style: TextStyle(color: MeshColors.of(x).muted, fontSize: 14),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(x, false),
+            child: Text(t.errorAskNo),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(x, true),
+            child: Text(t.errorAskYes),
+          ),
+        ],
+      ),
+    );
+    send == null ? reports.later() : await reports.answer(send: send);
   }
 
   @override

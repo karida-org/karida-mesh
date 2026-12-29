@@ -239,5 +239,11 @@
   "aboutMeshtastic": "デバイスとの通信には、Meshtasticプロジェクトが公開しているメッセージ定義を使っています。こちらのライセンスもGPL-3.0です。",
   "messageDefinitions": "Meshtasticのメッセージ定義",
   "trademark": "Meshtastic®は、Meshtastic LLCの登録商標です。Meshtasticの各ソフトウェアは、それぞれ異なるライセンスで公開されています。詳しくはGitHubをご覧ください。動作の保証はありません。ご自身の責任でお使いください。",
-  "independent": "Karida Meshは独自に開発したアプリです。Meshtastic LLCとの提携関係はなく、同社の承認を受けたものでもありません。"
+  "independent": "Karida Meshは独自に開発したアプリです。Meshtastic LLCとの提携関係はなく、同社の承認を受けたものでもありません。",
+  "errorAskTitle": "エラーが発生しました",
+  "errorAsk": "アプリでエラーが発生しました。今回と今後のエラーレポートをKaridaに送信してもよろしいですか？不具合の修正に役立てます。",
+  "errorAskYes": "送信する",
+  "errorAskNo": "送信しない",
+  "errorReports": "エラーレポートを送信",
+  "errorReportsNote": "送信するのは、エラーの種類、アプリ内の発生箇所、アプリのバージョン、スマートフォンの機種とOSのバージョンだけです。位置情報、名前、メッセージ、暗号キーは送信しません。Sentryというサービスを通じてKaridaに届きます。圏外のときはスマートフォンに保存し、あとで送信します。"
 }

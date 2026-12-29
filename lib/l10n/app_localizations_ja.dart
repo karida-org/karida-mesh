@@ -854,4 +854,24 @@ class L10nJa extends L10n {
   @override
   String get independent =>
       'Karida Meshは独自に開発したアプリです。Meshtastic LLCとの提携関係はなく、同社の承認を受けたものでもありません。';
+
+  @override
+  String get errorAskTitle => 'エラーが発生しました';
+
+  @override
+  String get errorAsk =>
+      'アプリでエラーが発生しました。今回と今後のエラーレポートをKaridaに送信してもよろしいですか？不具合の修正に役立てます。';
+
+  @override
+  String get errorAskYes => '送信する';
+
+  @override
+  String get errorAskNo => '送信しない';
+
+  @override
+  String get errorReports => 'エラーレポートを送信';
+
+  @override
+  String get errorReportsNote =>
+      '送信するのは、エラーの種類、アプリ内の発生箇所、アプリのバージョン、スマートフォンの機種とOSのバージョンだけです。位置情報、名前、メッセージ、暗号キーは送信しません。Sentryというサービスを通じてKaridaに届きます。圏外のときはスマートフォンに保存し、あとで送信します。';
 }

@@ -1,0 +1,178 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import 'error_report.dart';
+
+/// Sends errors of the app to Karida, only if the user agreed. The question
+/// comes with the first error. Until then nothing is written or sent.
+class ErrorReports extends ChangeNotifier {
+  ErrorReports(
+    Directory folder, {
+    required this.post,
+    this.phone = _nothing,
+    DateTime Function()? clock,
+  }) : _folder = Directory('${folder.path}/reports'),
+       _choice = File('${folder.path}/reports.json'),
+       _clock = clock ?? DateTime.now {
+    try {
+      _allowed =
+          (jsonDecode(_choice.readAsStringSync()) as Map)['send'] as bool?;
+    } catch (_) {
+      // Never asked.
+    }
+  }
+
+  /// For a build without an address: does nothing, and nobody is asked.
+  ErrorReports.none() : this(Directory.systemTemp, post: null);
+
+  /// Sends one report and returns the answer of the server.
+  final Future<int> Function(String report)? post;
+
+  /// The phone model and the versions.
+  final Future<Map<String, Object?>> Function() phone;
+  static Future<Map<String, Object?>> _nothing() async => const {};
+
+  final Directory _folder;
+  final File _choice;
+  final DateTime Function() _clock;
+
+  static const _most = 10;
+  static const _longest = Duration(days: 30);
+
+  bool get available => post != null;
+
+  /// Null: not asked yet.
+  bool? get allowed => available ? _allowed : false;
+  bool? _allowed;
+
+  /// An error has happened, and the user has not decided yet.
+  bool get asking => _waiting.isNotEmpty;
+  final List<String> _waiting = [];
+
+  /// Each error once until the next start, so that one that comes again and
+  /// again does not use up battery and data.
+  final Set<String> _known = {};
+  bool _sending = false, _refused = false;
+
+  /// From now on every error that nobody has handled comes here. It is still
+  /// printed as before.
+  void listen() {
+    if (!available) return;
+    final show = FlutterError.onError;
+    FlutterError.onError = (d) {
+      show?.call(d);
+      if (!d.silent) unawaited(add(d.exception, d.stack));
+    };
+    final before = PlatformDispatcher.instance.onError;
+    PlatformDispatcher.instance.onError = (e, s) {
+      unawaited(add(e, s));
+      return before?.call(e, s) ?? false;
+    };
+  }
+
+  Future<void> add(Object error, StackTrace? stack) async {
+    try {
+      if (allowed == false || _known.length >= _most) return;
+      final place = '$stack'.split('\n').take(4).join('\n');
+      if (!_known.add('${error.runtimeType} $place')) return;
+      final report = jsonEncode(
+        errorReport(
+          error,
+          stack,
+          time: _clock(),
+          released: kReleaseMode,
+          phone: await phone(),
+        ),
+      );
+      switch (allowed) {
+        case true:
+          _keep(report);
+          await send();
+        case null:
+          _waiting.add(report);
+          notifyListeners();
+        case false:
+          return;
+      }
+    } catch (_) {
+      // An error in here must not make another one.
+    }
+  }
+
+  /// "No" also deletes what waits on the phone.
+  Future<void> answer({required bool send}) async {
+    if (!available) return;
+    _allowed = send;
+    final waiting = [..._waiting];
+    _waiting.clear();
+    try {
+      _choice.writeAsStringSync(jsonEncode({'send': send}), flush: true);
+      if (send) {
+        waiting.forEach(_keep);
+      } else if (_folder.existsSync()) {
+        _folder.deleteSync(recursive: true);
+      }
+    } on FileSystemException {
+      // The phone is full, for example. It counts until the next start.
+    }
+    notifyListeners();
+    if (send) await this.send();
+  }
+
+  /// Neither yes nor no. The next start can ask again.
+  void later() {
+    _waiting.clear();
+    notifyListeners();
+  }
+
+  void _keep(String report) {
+    _folder.createSync(recursive: true);
+    final all = _files();
+    for (final f in all.take(max(0, all.length - _most + 1))) {
+      f.deleteSync();
+    }
+    File(
+      '${_folder.path}/${_clock().microsecondsSinceEpoch}-'
+      '${newReportId().substring(0, 6)}.json',
+    ).writeAsStringSync(report, flush: true);
+  }
+
+  /// The oldest first.
+  List<File> _files() => _folder.existsSync()
+      ? (_folder.listSync().whereType<File>().toList()
+          ..sort((a, b) => a.path.compareTo(b.path)))
+      : [];
+
+  /// Sends what waits. Without internet it stays for the next time.
+  Future<void> send() async {
+    if (allowed != true || _sending || _refused) return;
+    _sending = true;
+    try {
+      for (final f in _files()) {
+        if (allowed != true) return;
+        final made =
+            int.tryParse(f.uri.pathSegments.last.split('-').first) ?? 0;
+        final age = _clock().difference(
+          DateTime.fromMicrosecondsSinceEpoch(made),
+        );
+        if (age < _longest) {
+          final answer = await post!(f.readAsStringSync());
+          if (answer == 429 || answer >= 500) {
+            _refused = true; // Too much there. Not before the next start.
+            return;
+          }
+          // Everything else is final, also a refusal.
+        }
+        if (f.existsSync()) f.deleteSync();
+      }
+    } catch (_) {
+      // No internet.
+    } finally {
+      _sending = false;
+    }
+  }
+}

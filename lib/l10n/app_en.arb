@@ -603,5 +603,11 @@
   "aboutMeshtastic": "To talk to the devices, the app uses the message definitions of the Meshtastic project, also under GPL-3.0.",
   "messageDefinitions": "Meshtastic message definitions",
   "trademark": "Meshtastic® is a registered trademark of Meshtastic LLC. Meshtastic software components are released under various licenses, see GitHub for details. No warranty is provided - use at your own risk.",
-  "independent": "Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC."
+  "independent": "Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.",
+  "errorAskTitle": "Something went wrong",
+  "errorAsk": "There was an error in the app. May the app send error reports to Karida, this time and in the future? They help us to fix problems.",
+  "errorAskYes": "Send reports",
+  "errorAskNo": "Do not send",
+  "errorReports": "Send error reports",
+  "errorReportsNote": "A report holds the kind of error, where in the app it happened, the app version, the phone model and the version of its system. Never places, names, messages or keys. Karida receives it through the service Sentry. Without internet it waits on your phone."
 }

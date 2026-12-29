@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/about_screen.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
+import 'package:karida_mesh/report/error_reports.dart';
 import 'package:karida_mesh/theme/mesh_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +29,7 @@ void main() {
           theme: MeshTheme.light,
           localizationsDelegates: L10n.localizationsDelegates,
           supportedLocales: L10n.supportedLocales,
-          home: const AboutScreen(),
+          home: AboutScreen(ErrorReports.none()),
         ),
       );
       await t.pumpAndSettle();

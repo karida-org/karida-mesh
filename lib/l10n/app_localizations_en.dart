@@ -940,4 +940,24 @@ class L10nEn extends L10n {
   @override
   String get independent =>
       'Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.';
+
+  @override
+  String get errorAskTitle => 'Something went wrong';
+
+  @override
+  String get errorAsk =>
+      'There was an error in the app. May the app send error reports to Karida, this time and in the future? They help us to fix problems.';
+
+  @override
+  String get errorAskYes => 'Send reports';
+
+  @override
+  String get errorAskNo => 'Do not send';
+
+  @override
+  String get errorReports => 'Send error reports';
+
+  @override
+  String get errorReportsNote =>
+      'A report holds the kind of error, where in the app it happened, the app version, the phone model and the version of its system. Never places, names, messages or keys. Karida receives it through the service Sentry. Without internet it waits on your phone.';
 }

@@ -51,7 +51,7 @@ class DevicesPage extends StatelessWidget {
                 child: TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const AboutScreen(),
+                      builder: (_) => AboutScreen(c.reports),
                     ),
                   ),
                   child: Text(t.aboutApp),

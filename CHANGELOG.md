@@ -16,4 +16,5 @@ First version, in development.
 - Join a team by QR code or link, and invite others (with the simulated device only)
 - Create a team, with a new key, and invite others right away (with the simulated device only)
 - Start screen, light and dark
+- Error reports to Karida, only if you agree. The app asks after the first error, and there is a switch under "About this app"
 - "About this app": version, source code and licences
