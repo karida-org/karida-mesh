@@ -31,7 +31,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
            ((id) => id == SimulatedLink.id
                ? SimulatedLink(
                    delay: const Duration(milliseconds: 40),
-                   answerAfter: const Duration(seconds: 8),
+                   answerAfter: const Duration(seconds: 4),
                  )
                : BleMeshLink(id));
 

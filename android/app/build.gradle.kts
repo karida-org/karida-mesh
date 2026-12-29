@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "jp.karida.mesh"
-    compileSdk = flutter.compileSdkVersion
+    // The notification package needs 37. This does not change targetSdk.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
