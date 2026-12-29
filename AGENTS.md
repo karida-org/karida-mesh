@@ -3,8 +3,8 @@
 Org-wide rules: [Karida agent policy](https://github.com/karida-org/.github/blob/main/docs/agent-policy.md). What the app does and how the code is ordered: [README.md](README.md).
 
 - This repository is for the public: no private links, names, addresses, positions or keys in code, issues and pull requests.
-- Work on a branch from `next`. Merging deploys nothing. If users notice the change, add a line to `CHANGELOG.md`.
-- Releases: [docs/releasing.md](docs/releasing.md). Merging into `main`, tags and uploads: only Daniel decides.
+- Work on a branch from `main`, with a pull request into `main`. Merging deploys nothing. If users notice the change, add a line to `CHANGELOG.md`.
+- Releases: [docs/releasing.md](docs/releasing.md). Releases, tags and uploads: only Daniel decides.
 - New packages need a licence that fits GPL-3.0. Closed libraries do not, for example ML Kit, Play services and Firebase. Check with `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` in `android/`. New libraries of the Android part also go into `third_party/LICENCES.txt`.
 - Checks: `dart format` (see [CONTRIBUTING.md](CONTRIBUTING.md)), `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`. All must be clean.
 - Never let a key from the device reach the log or the disk. The only way out is the invitation the user opens. The log holds no message texts and no places. Tests check this.
