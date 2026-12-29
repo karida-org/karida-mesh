@@ -29,8 +29,27 @@ class PeopleLayer extends StatelessWidget {
         _pin(t, p, named: zoom >= _names, selected: p.id == input.selectedPin),
       for (final m in input.marks.reversed) _person(m),
     ];
-    return [...all.where((i) => !i.selected), ...all.where((i) => i.selected)];
+    return [
+      // Below the others, so that a person or waypoint at the same place can
+      // still be tapped.
+      if (input.found case (final at, final name)) _found(at, name),
+      ...all.where((i) => !i.selected),
+      ...all.where((i) => i.selected),
+    ];
   }
+
+  _Item _found(Spot at, String name) => _Item(
+    const ValueKey('found'),
+    at,
+    middle: PinView.height(large: true),
+    selected: true,
+    // Nothing more to show. But the map below must not take the touch,
+    // because it would close the place, or set a waypoint.
+    onTap: () {},
+    button: false,
+    label: name,
+    child: PinView.found(name: name),
+  );
 
   _Item _person(Mark m) => _Item(
     ValueKey(m.num),
@@ -98,11 +117,11 @@ class PeopleLayer extends StatelessWidget {
                     translation: const Offset(-0.5, 0),
                     child: _LetMapMove(
                       child: Semantics(
-                        button: i.onTap != null,
+                        button: i.button && i.onTap != null,
                         selected: i.selected,
                         label: i.label,
                         excludeSemantics: i.label != null,
-                        onTap: i.label == null ? null : i.onTap,
+                        onTap: i.label == null || !i.button ? null : i.onTap,
                         child: _Press(onTap: i.onTap, child: i.child),
                       ),
                     ),
@@ -157,6 +176,7 @@ class _Item {
     required this.onTap,
     required this.child,
     this.label,
+    this.button = true,
   });
   final Key key;
   final Spot at;
@@ -168,6 +188,9 @@ class _Item {
   /// Read aloud instead of the texts in [child].
   final String? label;
   final VoidCallback? onTap;
+
+  /// Read aloud as something to tap.
+  final bool button;
   final Widget child;
 }
 

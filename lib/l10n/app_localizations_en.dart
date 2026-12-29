@@ -1249,4 +1249,75 @@ class L10nEn extends L10n {
   @override
   String get errorReportsNote =>
       'A report holds the kind of error, where in the app and when it happened, the app version, the phone model and the version of its system. Never places, names, messages or keys. Karida receives it through the service Sentry. As with every internet connection, Sentry sees the IP address, but it is not saved with the report. Without internet the report waits on your phone.';
+
+  @override
+  String get searchPlace => 'Search for a place';
+
+  @override
+  String get searchHint => 'Mountain, hut, station ...';
+
+  @override
+  String get searchClear => 'Clear';
+
+  @override
+  String get searchAbout =>
+      'Mountains, huts, stations, towns and more in Japan, but no addresses. The search needs the internet.';
+
+  @override
+  String get searchNothing => 'No place found. Addresses cannot be searched.';
+
+  @override
+  String get searchSimilar => 'Nothing has exactly this name. Similar names:';
+
+  @override
+  String searchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places found',
+      one: '1 place found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchFailed => 'The search did not work. Do you have internet?';
+
+  @override
+  String placeKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'peak': 'Mountain',
+      'pass': 'Pass',
+      'ridge': 'Ridge',
+      'valley': 'Valley',
+      'cape': 'Cape',
+      'bay': 'Bay or strait',
+      'beach': 'Beach',
+      'spring': 'Spring',
+      'onsen': 'Hot spring',
+      'cave': 'Cave',
+      'rock': 'Rock',
+      'wetland': 'Wetland',
+      'lake': 'Lake or pond',
+      'waterfall': 'Waterfall',
+      'dam': 'Dam',
+      'river': 'River or stream',
+      'hut': 'Hut or shelter',
+      'camp': 'Campsite',
+      'viewpoint': 'Viewpoint',
+      'sight': 'Sight',
+      'island': 'Island',
+      'town': 'Town',
+      'hamlet': 'Small place',
+      'castle': 'Castle',
+      'lighthouse': 'Lighthouse',
+      'station': 'Station',
+      'ski': 'Ski area',
+      'park': 'Nature park',
+      'trail': 'Hiking route',
+      'cycling': 'Cycle route',
+      'other': 'Place',
+    });
+    return '$_temp0';
+  }
 }

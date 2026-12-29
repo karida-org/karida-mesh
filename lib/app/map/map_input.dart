@@ -55,6 +55,7 @@ class MapInput {
     required this.selected,
     this.pins = const [],
     this.selectedPin,
+    this.found,
     required this.area,
     this.saved = const [],
     this.frame,
@@ -86,6 +87,9 @@ class MapInput {
   /// Waypoints, the newest first.
   final List<Pin> pins;
   final int? selectedPin;
+
+  /// The place somebody searched for, with its name.
+  final (Spot, String)? found;
 
   /// The circle around a rough position.
   final List<Spot>? area;

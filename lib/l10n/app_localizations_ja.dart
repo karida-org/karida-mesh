@@ -1155,4 +1155,69 @@ class L10nJa extends L10n {
   @override
   String get errorReportsNote =>
       'レポートに含まれるのは、エラーの種類、アプリ内の発生箇所、発生日時、アプリのバージョン、スマートフォンの機種とOSのバージョンなどです。位置情報、名前、メッセージ、暗号キーは含まれません。レポートは、Sentryというサービスを通じてKaridaに届きます。通信の仕組み上、SentryにはIPアドレスが伝わりますが、レポートと一緒に保存されることはありません。圏外のときはスマートフォンに保存し、あとで送信します。';
+
+  @override
+  String get searchPlace => '場所を検索';
+
+  @override
+  String get searchHint => '山、小屋、駅などの名前';
+
+  @override
+  String get searchClear => '消去';
+
+  @override
+  String get searchAbout =>
+      '日本の山、小屋、駅、市町村などを名前で探せます。住所では検索できません。検索にはインターネット接続が必要です。';
+
+  @override
+  String get searchNothing => '見つかりませんでした。住所では検索できません。';
+
+  @override
+  String get searchSimilar => '一致する場所は見つかりませんでした。名前が似ている場所：';
+
+  @override
+  String searchCount(int count) {
+    return '$count件見つかりました';
+  }
+
+  @override
+  String get searchFailed => '検索できませんでした。インターネット接続を確認してください。';
+
+  @override
+  String placeKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'peak': '山',
+      'pass': '峠',
+      'ridge': '尾根',
+      'valley': '谷',
+      'cape': '岬',
+      'bay': '湾・海峡',
+      'beach': '浜',
+      'spring': '湧水',
+      'onsen': '温泉',
+      'cave': '洞窟',
+      'rock': '岩',
+      'wetland': '湿原',
+      'lake': '湖・池',
+      'waterfall': '滝',
+      'dam': 'ダム',
+      'river': '川・沢',
+      'hut': '山小屋・避難小屋',
+      'camp': 'キャンプ場',
+      'viewpoint': '展望地',
+      'sight': '名所',
+      'island': '島',
+      'town': '都市・町村',
+      'hamlet': '集落・地名',
+      'castle': '城・城跡',
+      'lighthouse': '灯台',
+      'station': '駅',
+      'ski': 'スキー場',
+      'park': '自然公園',
+      'trail': 'ハイキングコース',
+      'cycling': 'サイクリングルート',
+      'other': '場所',
+    });
+    return '$_temp0';
+  }
 }

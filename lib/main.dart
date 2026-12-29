@@ -14,6 +14,7 @@ import 'app/map/map_input.dart';
 import 'app/map/phone_areas.dart';
 import 'app/map/phone_map.dart';
 import 'app/map/saved_areas.dart';
+import 'app/map/search/found_place.dart';
 import 'app/phone.dart';
 import 'app/start/opening.dart';
 import 'l10n/app_localizations.dart';
@@ -59,6 +60,7 @@ class KaridaMesh extends StatelessWidget {
     this.locale,
     this.opening = false,
     this.map = PhoneMap.new,
+    this.search = searchPlaces,
     super.key,
   });
   final AppController controller;
@@ -73,6 +75,9 @@ class KaridaMesh extends StatelessWidget {
   /// Tests use a simple one: the real map is made by the phone.
   final MapBuilder map;
 
+  /// Tests must not ask the internet.
+  final PlaceSearch search;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Karida Mesh',
@@ -84,6 +89,6 @@ class KaridaMesh extends StatelessWidget {
     builder: opening
         ? (_, app) => Opening(skip: controller.openTalk, child: app!)
         : null,
-    home: HomeScreen(controller, map: map, areas: areas),
+    home: HomeScreen(controller, map: map, areas: areas, search: search),
   );
 }

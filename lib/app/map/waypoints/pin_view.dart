@@ -5,10 +5,21 @@ import '../../../theme/karida_colors.dart';
 import 'waypoint_kinds.dart';
 
 /// A waypoint on the map: a white pin with a green edge. Its tip is [height]
-/// points below the upper edge, with the name under it.
+/// points below the upper edge, with the name under it. [PinView.found] is
+/// green all over: a place somebody searched for, which is not kept.
 class PinView extends StatelessWidget {
-  const PinView(this.kind, {this.name, this.large = false, super.key});
-  final WaypointKind kind;
+  const PinView(
+    WaypointKind this.kind, {
+    this.name,
+    this.large = false,
+    super.key,
+  });
+  const PinView.found({required String this.name, super.key})
+    : kind = null,
+      large = true;
+
+  /// Null: a place somebody searched for.
+  final WaypointKind? kind;
 
   /// Null: only the pin.
   final String? name;
@@ -28,7 +39,9 @@ class PinView extends StatelessWidget {
       spacing: 2,
       children: [
         CustomPaint(
-          painter: const _Pin(),
+          painter: _Pin(
+            kind == null ? KaridaLightColors.action : KaridaLightColors.surface,
+          ),
           child: SizedBox(
             width: wide,
             height: high,
@@ -37,9 +50,11 @@ class PinView extends StatelessWidget {
               child: SizedBox.square(
                 dimension: wide,
                 child: Icon(
-                  kind.icon,
+                  kind?.icon ?? Icons.search_rounded,
                   size: wide * 0.58,
-                  color: KaridaLightColors.action,
+                  color: kind == null
+                      ? KaridaLightColors.onAction
+                      : KaridaLightColors.action,
                 ),
               ),
             ),
@@ -73,7 +88,8 @@ class PinView extends StatelessWidget {
 }
 
 class _Pin extends CustomPainter {
-  const _Pin();
+  const _Pin(this.fill);
+  final Color fill;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -92,7 +108,7 @@ class _Pin extends CustomPainter {
       )
       ..close();
     canvas
-      ..drawPath(shape, Paint()..color = KaridaLightColors.surface)
+      ..drawPath(shape, Paint()..color = fill)
       ..drawPath(
         shape,
         Paint()
@@ -104,5 +120,5 @@ class _Pin extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Pin old) => false;
+  bool shouldRepaint(_Pin old) => fill != old.fill;
 }

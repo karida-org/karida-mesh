@@ -5,12 +5,13 @@ import 'dart:convert';
 enum MapKind { karida, photo, gsi }
 
 String styleOf(MapKind kind, String language) => switch (kind) {
-  MapKind.karida => '$_server/styles/app-outdoor-$language.json',
-  MapKind.photo => '$_server/styles/app-photo-$language.json',
+  MapKind.karida => '$mapServer/styles/app-outdoor-$language.json',
+  MapKind.photo => '$mapServer/styles/app-photo-$language.json',
   MapKind.gsi => _gsi,
 };
 
-const _server = String.fromEnvironment(
+/// Styles, maps and the search for places.
+const mapServer = String.fromEnvironment(
   'MAPS',
   defaultValue: 'https://maps.karida.jp',
 );
@@ -30,7 +31,7 @@ final _gsi = jsonEncode({
     },
     relief: {
       'type': 'raster-dem',
-      'tiles': ['$_server/tiles/relief/live/{z}/{x}/{y}.webp'],
+      'tiles': ['$mapServer/tiles/relief/live/{z}/{x}/{y}.webp'],
       'encoding': 'terrarium',
       'tileSize': 512,
       'maxzoom': 14,

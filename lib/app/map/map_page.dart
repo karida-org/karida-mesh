@@ -20,6 +20,9 @@ import 'map_settings.dart';
 import 'map_text.dart';
 import 'person_panel.dart';
 import 'saved_areas.dart';
+import 'search/found_panel.dart';
+import 'search/found_place.dart';
+import 'search/search_screen.dart';
 import 'waypoints/records_sheet.dart';
 import 'waypoints/waypoint_flow.dart';
 import 'waypoints/waypoint_panel.dart';
@@ -32,12 +35,14 @@ class MapPage extends StatefulWidget {
     required this.visible,
     required this.map,
     required this.areas,
+    required this.search,
     super.key,
   });
   final AppController c;
   final bool visible;
   final MapBuilder map;
   final AreaStore areas;
+  final PlaceSearch search;
 
   @override
   State<MapPage> createState() => _MapPageState();
@@ -75,6 +80,9 @@ class _MapPageState extends State<MapPage> {
 
   /// The waypoint with the open panel. Never together with a person.
   int? _pin;
+
+  /// The place somebody searched for. Never together with the other two.
+  FoundPlace? _found;
 
   /// A sheet is open. The map behind stays as it is, and keeps the own place.
   bool _sheet = false;
@@ -236,37 +244,72 @@ class _MapPageState extends State<MapPage> {
     setState(() {
       _selected = p.num;
       _pin = null;
+      _found = null;
     });
     _reveal(_spot(p), radius: p.place!.radius);
   }
 
-  /// Moves the map so that the panel does not cover [at].
-  void _reveal(Spot at, {double? radius}) {
+  /// Moves the map so that the panel does not cover [at]. The circle with
+  /// [radius] fits above the panel, but the map does not come closer than it
+  /// was. A [found] place decides by itself how much is shown.
+  void _reveal(Spot at, {double? radius, FoundPlace? found}) {
     _waiting = null;
     // The panel covers a part of the map. Its height is known only later.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final height = _panel.currentContext?.size?.height;
       if (!mounted || height == null) return;
-      final free = max(80.0, _size.height - height);
-      final zoom = radius == null
-          ? max(12.0, _camera.zoom)
-          : zoomFor(2 * radius, at.lat, min(free, _size.width) * 0.7);
-      _placed = true;
-      _mover.go(
-        above(
-          at,
-          height / 2,
-          // Close enough to see the circle, but not closer than it was.
-          radius == null ? zoom : min(zoom, max(12, _camera.zoom)),
-          _camera,
+      final free = min(max(80.0, _size.height - height), _size.width);
+      final now = max(12.0, _camera.zoom);
+      final zoom = switch ((found?.metres, found, radius)) {
+        (final metres?, _, _) => zoomFor(
+          metres,
+          at.lat,
+          free * 0.85,
+        ).clamp(4, 13).toDouble(),
+        (_, final place?, _) => place.zoom,
+        (_, _, final radius?) => min(
+          zoomFor(2 * radius, at.lat, free * 0.7),
+          now,
         ),
-      );
+        _ => now,
+      };
+      _placed = true;
+      _mover.go(above(at, height / 2, zoom, _camera));
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _close() {
-    if (_selected == null && _pin == null) return;
-    setState(() => _selected = _pin = null);
+    if (_selected == null && _pin == null && _found == null) return;
+    setState(() {
+      _selected = _pin = null;
+      _found = null;
+    });
+  }
+
+  // Search.
+
+  Future<void> _openSearch() async {
+    _stopWaiting();
+    final place = await Navigator.of(context).push(
+      MaterialPageRoute<FoundPlace>(
+        builder: (_) => SearchScreen(widget.search, near: _camera),
+      ),
+    );
+    if (place == null || !mounted) return;
+    setState(() {
+      _selected = _pin = null;
+      _found = place;
+    });
+    // The keyboard still covers a part of the page while it goes away. Only
+    // then the panel has its height.
+    FocusManager.instance.primaryFocus?.unfocus();
+    for (var i = 0; i < 120 && View.of(context).viewInsets.bottom > 0; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+    // Closed or replaced since then.
+    if (_found == place) _reveal(place.at, found: place);
   }
 
   // Waypoints.
@@ -275,6 +318,7 @@ class _MapPageState extends State<MapPage> {
     setState(() {
       _selected = null;
       _pin = w.id;
+      _found = null;
     });
     _reveal(w.spot);
   }
@@ -426,12 +470,14 @@ class _MapPageState extends State<MapPage> {
       _online = _areas.online;
       final chosen = people.where((p) => p.num == _selected).firstOrNull;
       final pin = _waypoints.find(_pin);
+      final found = _found;
+      final panel = chosen != null || pin != null || found != null;
       final radius = chosen?.place!.radius;
       final threeD = _settings.threeD && !_failed;
       final shown = widget.visible || _sheet;
       final language = t.localeName == 'ja' ? 'ja' : 'en';
       return PopScope(
-        canPop: (chosen == null && pin == null) || !widget.visible,
+        canPop: !panel || !widget.visible,
         onPopInvokedWithResult: (popped, _) {
           if (!popped) _close();
         },
@@ -455,6 +501,7 @@ class _MapPageState extends State<MapPage> {
                     selected: chosen?.num,
                     pins: [for (final w in _waypoints.all) Pin.of(w)],
                     selectedPin: pin?.id,
+                    found: found == null ? null : (found.at, found.title(t)),
                     onPin: (id) {
                       final w = _waypoints.find(id);
                       if (w != null) _selectPin(w);
@@ -488,18 +535,32 @@ class _MapPageState extends State<MapPage> {
               left: 16,
               right: 16,
               top: 12,
-              child: Column(
-                spacing: 8,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
                 children: [
-                  if (_failed)
-                    MapNote(
-                      t.mapFailed,
-                      action: t.tryAgain,
-                      onTap: () => setState(() => _failed = false),
+                  // Not on the right, where the other buttons can reach up to here.
+                  MapButton(
+                    t.searchPlace,
+                    _openSearch,
+                    const Icon(Icons.search_rounded, size: 26),
+                  ),
+                  Expanded(
+                    child: Column(
+                      spacing: 8,
+                      children: [
+                        if (_failed)
+                          MapNote(
+                            t.mapFailed,
+                            action: t.tryAgain,
+                            onTap: () => setState(() => _failed = false),
+                          ),
+                        ?_offlineNote(t),
+                        if (people.isEmpty && widget.c.current != null)
+                          MapNote(t.mapPeople),
+                      ],
                     ),
-                  ?_offlineNote(t),
-                  if (people.isEmpty && widget.c.current != null)
-                    MapNote(t.mapPeople),
+                  ),
                 ],
               ),
             ),
@@ -509,7 +570,7 @@ class _MapPageState extends State<MapPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (chosen == null && pin == null)
+                  if (!panel)
                     MapButtons(
                       low: _size.height < 360,
                       searching: _searching != null,
@@ -531,7 +592,7 @@ class _MapPageState extends State<MapPage> {
                         !_settings.sourcesSeen(_settings.kind),
                     onSeen: () => _settings.seeSources(_settings.kind),
                   ),
-                  if (chosen != null || pin != null)
+                  if (panel)
                     Flexible(
                       child: ConstrainedBox(
                         key: _panel,
@@ -545,6 +606,19 @@ class _MapPageState extends State<MapPage> {
                                 onClose: _close,
                                 onMessage: () =>
                                     tapPerson(context, widget.c, chosen),
+                              )
+                            : found != null
+                            ? FoundPanel(
+                                found,
+                                own: _allowed ? _own : null,
+                                onClose: _close,
+                                onKeep: () => _after(
+                                  _flow.write(
+                                    context,
+                                    found.at,
+                                    name: found.title(t),
+                                  ),
+                                ),
                               )
                             : WaypointPanel(
                                 pin!,
