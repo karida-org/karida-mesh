@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'app/account/account_controller.dart';
+import 'app/account/account_scope.dart';
+import 'app/account/cloud_settings.dart';
 import 'app/app_controller.dart';
 import 'app/home_screen.dart';
 import 'app/map/map_input.dart';
@@ -19,12 +22,15 @@ Future<void> main() async {
       'M PLUS Rounded 1c',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
-  final c = AppController(
-    await getApplicationSupportDirectory(),
-    notifier: LocalNotifier(),
-  );
+  final folder = await getApplicationSupportDirectory();
+  final c = AppController(folder, notifier: LocalNotifier());
   await c.begin();
-  runApp(KaridaMesh(c, opening: true));
+  final cloud = CloudSettings.fromBuild();
+  final account = cloud == null
+      ? null
+      : AccountController(cloud, folder: folder, log: c.log);
+  runApp(AccountScope(account, child: KaridaMesh(c, opening: true)));
+  await account?.begin(); // The app never waits for it.
 }
 
 class KaridaMesh extends StatelessWidget {

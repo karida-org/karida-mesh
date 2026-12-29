@@ -15,4 +15,5 @@ First version, in development.
 - Join a team by QR code or link, and invite others (with the simulated device only)
 - Create a team, with a new key, and invite others right away (with the simulated device only)
 - Start screen, light and dark
+- Sign in to your Karida account with a code by email. The app works without it, and nothing is uploaded
 - "About this app": version, source code and licences
