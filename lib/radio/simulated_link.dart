@@ -229,6 +229,9 @@ class SimulatedLink implements MeshLink {
   int ignoreCommits = 0;
   bool restarts = true;
 
+  /// The device saves something else than it was told.
+  DeviceSettings Function(DeviceSettings)? adjust;
+
   /// The connection ends before the phone knows that the commit arrived.
   bool commitCutsAnswer = false;
 
@@ -294,7 +297,7 @@ class SimulatedLink implements MeshLink {
       return;
     }
     if (a.hasCommitEditSettings() && _editing) {
-      saved = current;
+      saved = adjust?.call(current) ?? current;
       _editing = false;
       if (restarts) Timer(delay, restart);
       if (commitCutsAnswer) throw const LinkError('write: deviceDisconnected');

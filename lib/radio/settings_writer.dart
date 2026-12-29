@@ -85,6 +85,8 @@ class SettingsWriter {
         wasUnsaved ? WriteResult.noAnswer : WriteResult.unchanged,
       _ => WriteResult.different,
     };
+    // Saved before, and nothing of the change is there.
+    if (result == WriteResult.unchanged) session.unsaved = false;
     session.log.add('settings_written', {'result': result.name});
     return result;
   }

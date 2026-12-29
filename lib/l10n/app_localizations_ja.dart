@@ -458,6 +458,86 @@ class L10nJa extends L10n {
   String get unnamedTeam => '名前のないチーム';
 
   @override
+  String get createTeam => 'チームを作る';
+
+  @override
+  String get createHint => '新しいチームに名前を付けてください。そのあと、QRコードやリンクで仲間を招待できます。';
+
+  @override
+  String get teamNameLabel => 'チームの名前';
+
+  @override
+  String get teamNameRoom => '全角は3文字まで、半角の英数字は11文字までです。全角1文字は、半角3文字分になります。';
+
+  @override
+  String teamNameUsed(int used, int max) {
+    return '$max文字分のうち$used文字分を使用';
+  }
+
+  @override
+  String get teamNameTooLong => '名前が長すぎます。全角は3文字まで、半角の英数字は11文字までです。';
+
+  @override
+  String get teamNameReserved => 'この名前は、デバイスが別の用途に使っています。ほかの名前にしてください。';
+
+  @override
+  String get deviceOtherCountry =>
+      'デバイスが外国向けの設定になっています。このアプリで設定できるのは日本向けだけなので、何も変更していません。';
+
+  @override
+  String get deviceUnusualRadio =>
+      'デバイスの無線設定にこのアプリが対応していないため、チームを作れません。何も変更していません。';
+
+  @override
+  String get next => '次へ';
+
+  @override
+  String createQuestion(String team) {
+    return '「$team」を作りますか？';
+  }
+
+  @override
+  String get create => '作る';
+
+  @override
+  String get newKeyNote => 'このチーム専用の新しい鍵を作ります。メッセージと位置を見られるのは、招待した人だけです。';
+
+  @override
+  String radioStays(String radio) {
+    return '無線の設定は変わりません：$radio';
+  }
+
+  @override
+  String radioFirst(String radio) {
+    return 'デバイスにはまだ無線の設定がありません。次の設定にします：$radio';
+  }
+
+  @override
+  String get switchBack => 'チームの画面から、いつでも元のチームに切り替えられます。';
+
+  @override
+  String get createdNote => '新しいチームをデバイスに保存しました。いま、このチームを使用中です。';
+
+  @override
+  String get undoFailed => '元に戻せませんでした。デバイスは新しい設定のままです。';
+
+  @override
+  String get writePartly => '設定の途中で失敗し、変更の一部がデバイスに届きませんでした。もう一度お試しください。';
+
+  @override
+  String nowInUse(String team) {
+    return 'デバイスは現在「$team」を使用しています。';
+  }
+
+  @override
+  String nowUnsaved(String team) {
+    return 'デバイスは現在「$team」を使用していますが、保存されていない可能性があります。再起動すると変わることがあります。';
+  }
+
+  @override
+  String get nowUnknown => '現在デバイスとつながっていないため、設定の状態を確認できません。';
+
+  @override
   String get tabMap => '地図';
 
   @override

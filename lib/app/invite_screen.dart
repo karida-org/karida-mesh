@@ -11,8 +11,11 @@ import 'team_text.dart';
 /// The invitation to the team in use. The only place where a key leaves the
 /// app, and only as this code and link.
 class InviteScreen extends StatefulWidget {
-  const InviteScreen(this.c, {super.key});
+  const InviteScreen(this.c, {this.created = false, super.key});
   final AppController c;
+
+  /// The team was made just now.
+  final bool created;
 
   @override
   State<InviteScreen> createState() => _InviteScreenState();
@@ -66,6 +69,10 @@ class _InviteScreenState extends State<InviteScreen> {
         ),
       ),
       const SizedBox(height: 12),
+      if (widget.created) ...[
+        Semantics(liveRegion: true, child: Text(t.createdNote)),
+        const SizedBox(height: 12),
+      ],
       Text(
         t.inviteWarning,
         style: TextStyle(color: MeshColors.of(context).warning),

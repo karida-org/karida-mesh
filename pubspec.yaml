@@ -77,6 +77,13 @@ flutter:
   uses-material-design: true
   assets:
     - assets/map/
+    - assets/fonts/OFL.txt
+  fonts:
+    # Only the Latin letters, for the name on the start screen.
+    - family: MPLUSRounded1cLatin
+      fonts:
+        - asset: assets/fonts/MPLUSRounded1c-Bold-Latin.ttf
+          weight: 700
   generate: true
   # Shown in the app together with the licences of the Dart packages.
   licenses:

@@ -11,8 +11,10 @@ class MainActivity : FlutterActivity() {
         // A screen the system restored still has the old tap.
         if (savedInstanceState == null) {
             MeshApp.isNewScreen = true
-            // The answer to a question of the closed screen never comes.
+            // The answer to a question of the closed screen may never come.
             CameraQuestion.answered(this)
+            // The map would show a "not allowed" nobody asked for, so this one is only dropped.
+            MeshApp.locationAnswer = null
         }
         super.onCreate(savedInstanceState)
     }
