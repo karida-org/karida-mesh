@@ -260,9 +260,7 @@ void main() {
       c.dispose();
     });
 
-    // Only about the notification of Android. That the device gets ready is
-    // not checked: a session that starts while it still closes can hang.
-    test('the same device again keeps the app running for it', () async {
+    test('the same device again connects and keeps running', () async {
       await failed();
       links['broken']!.refusePairing = false;
       final demo = c.startDemo();
@@ -273,9 +271,40 @@ void main() {
       await Future.wait([demo, connect]);
       expect(c.isDemo, isFalse);
       expect(calls.last, isTrue);
+      await until(() => c.isReady);
+      expect(c.devices.single.id, 'broken');
       c.dispose();
     });
   });
+
+  test(
+    'the simulated device of old test builds does not hide the demo',
+    () async {
+      File('${folder.path}/devices.json').writeAsStringSync(
+        '{"wanted":true,"current":"simulated","unsaved":[],"devices":'
+        '[{"id":"simulated","name":"T1000-E"}]}',
+      );
+      var c = make();
+      await c.begin();
+      expect(c.devices, isEmpty);
+      expect(c.session, isNull);
+      await c.startDemo();
+      await until(() => c.isReady);
+      expect(c.isDemo, isTrue);
+      c.dispose();
+
+      // Real devices next to it stay.
+      File('${folder.path}/devices.json').writeAsStringSync(
+        '{"wanted":true,"current":"simulated","unsaved":[],"devices":'
+        '[{"id":"simulated","name":"T1000-E"},{"id":"AA:BB","name":"Real"}]}',
+      );
+      c = make();
+      await c.begin();
+      expect(c.devices.single.id, real.id);
+      expect(c.current!.id, real.id);
+      c.dispose();
+    },
+  );
 
   test('the screen leaves the demo even if saving fails', () async {
     final c = await demo();

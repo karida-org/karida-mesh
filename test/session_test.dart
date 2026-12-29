@@ -56,6 +56,33 @@ void main() {
     expect(d.nodes, hasLength(3));
   });
 
+  test('connects again although the old connection is still closing', () async {
+    link = SimulatedLink(delay: const Duration(milliseconds: 30));
+    s.dispose();
+    s = make();
+    s.start();
+    await ready();
+    final first = s.stop();
+    s.start();
+    final second = s.stop();
+    s.start();
+    expect(link.opens, 1);
+    await Future.wait([first, second]);
+    await ready();
+    expect(link.opens, 2);
+  });
+
+  test('does not connect if it was stopped again while closing', () async {
+    s.start();
+    await ready();
+    final first = s.stop();
+    s.start();
+    await Future.wait([first, s.stop()]);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(link.opens, 1);
+    expect(s.state, RadioState.off);
+  });
+
   test('only ever asks for data, never writes a setting', () async {
     s.start();
     await ready();

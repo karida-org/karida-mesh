@@ -419,11 +419,17 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       final m =
           jsonDecode(_settings.readAsStringSync()) as Map<String, dynamic>;
       for (final d in m['devices'] as List) {
-        devices.add(MyDevice.fromJson(d as Map<String, dynamic>));
+        final device = MyDevice.fromJson(d as Map<String, dynamic>);
+        // It would hide the demo, and nobody could remove it.
+        if (device.id != SimulatedLink.oldId) devices.add(device);
       }
       _wanted = m['wanted'] == true;
       _currentId = m['current'] as String?;
       _unsaved.addAll((m['unsaved'] as List? ?? const []).cast<String>());
+      if (_currentId == SimulatedLink.oldId) {
+        _currentId = devices.firstOrNull?.id;
+        _wanted = false;
+      }
     } catch (_) {
       // First start.
     }

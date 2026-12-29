@@ -49,7 +49,10 @@ class SimulatedLink implements MeshLink {
   final Duration? answerAfter;
 
   /// Only in tests.
-  static const id = 'simulated';
+  static const id = 'simulated-test';
+
+  /// Saved by test builds before there was the demo. Nothing answers to it.
+  static const oldId = 'simulated';
   static const demoId = 'demo';
   final Duration delay;
 
