@@ -14,7 +14,7 @@ case "${KARIDA_MESH_UPLOAD_PASSWORD_REF:-}" in
   op://?*/?*/?*) ;;
   *) fail "Set KARIDA_MESH_UPLOAD_PASSWORD_REF to the address of the password in 1Password (op://...), not to the password." ;;
 esac
-[ -f android/key.properties ] || fail "android/key.properties is missing, see README."
+[ -f android/key.properties ] || fail "android/key.properties is missing, see docs/releasing.md."
 if grep -q 'Password' android/key.properties; then
   fail "Take the password out of android/key.properties. It comes from 1Password."
 fi

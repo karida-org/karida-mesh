@@ -1,0 +1,14 @@
+# Changelog
+
+What changes for people who use the app. Newest first. Versions follow [Semantic Versioning](https://semver.org). A version starts with a line like `## 0.2.0 (2027-01-31)`.
+
+## Unreleased
+
+First version, in development.
+
+- Find a device, connect by Bluetooth, and connect again by itself
+- Messages to the whole team and to one person, with an honest delivery status
+- People the device has heard, with time and battery
+- Notifications for new messages
+- Join a team by QR code or link, and invite others (with the simulated device only)
+- Start screen, light and dark
