@@ -1,0 +1,87 @@
+import 'dart:math';
+
+/// A point on the map.
+class Spot {
+  const Spot(this.lat, this.lon);
+  final double lat, lon;
+}
+
+/// What the map shows. North is always up.
+class MapCamera {
+  const MapCamera(this.at, this.zoom);
+  final Spot at;
+  final double zoom;
+
+  /// All of Japan, as long as nothing better is known.
+  static const japan = MapCamera(Spot(37.2, 137.5), 4.3);
+}
+
+const _earth = 6371008.8;
+double _rad(double degrees) => degrees * pi / 180;
+
+/// In metres.
+double distance(Spot a, Spot b) {
+  final y = sin(_rad(b.lat - a.lat) / 2), x = sin(_rad(b.lon - a.lon) / 2);
+  final h = y * y + cos(_rad(a.lat)) * cos(_rad(b.lat)) * x * x;
+  return 2 * _earth * asin(min(1, sqrt(h)));
+}
+
+/// One of eight directions from [a] to [b]: n, ne, e, se, s, sw, w or nw.
+String direction(Spot a, Spot b) {
+  final d = _rad(b.lon - a.lon);
+  final angle = atan2(
+    sin(d) * cos(_rad(b.lat)),
+    cos(_rad(a.lat)) * sin(_rad(b.lat)) -
+        sin(_rad(a.lat)) * cos(_rad(b.lat)) * cos(d),
+  );
+  const all = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+  return all[(angle * 4 / pi).round() % 8];
+}
+
+/// Points around [centre], the last one is the first one again.
+List<Spot> circle(Spot centre, double metres, {int points = 64}) => [
+  for (var i = 0; i <= points; i++)
+    Spot(
+      centre.lat + metres / _earth * 180 / pi * cos(2 * pi * i / points),
+      centre.lon +
+          metres /
+              _earth *
+              180 /
+              pi *
+              sin(2 * pi * i / points) /
+              cos(_rad(centre.lat)),
+    ),
+];
+
+// The map is a square of 512 points at zoom 0, twice as wide at zoom 1.
+double _world(double zoom) => 512 * pow(2, zoom).toDouble();
+double _yOf(double lat) =>
+    0.5 - log(tan(pi / 4 + _rad(lat.clamp(-85, 85).toDouble()) / 2)) / 2 / pi;
+double _latOf(double y) =>
+    (2 * atan(exp((0.5 - y) * 2 * pi)) - pi / 2) * 180 / pi;
+
+/// The camera that shows [spot] this many points above the middle.
+MapCamera above(Spot spot, double points, double zoom) => MapCamera(
+  Spot(_latOf(_yOf(spot.lat) + points / _world(zoom)), spot.lon),
+  zoom,
+);
+
+/// How close the map can be so that [metres] are not longer than [points].
+double zoomFor(double metres, double lat, double points) =>
+    log(points / 512 * 2 * pi * _earth * cos(_rad(lat)) / metres) / ln2;
+
+/// Shows all [spots] in a map of this size.
+MapCamera around(List<Spot> spots, double width, double height) {
+  final lons = [for (final s in spots) s.lon];
+  final ys = [for (final s in spots) _yOf(s.lat)];
+  final (west, east) = (lons.reduce(min), lons.reduce(max));
+  final (north, south) = (ys.reduce(min), ys.reduce(max));
+  final zoom = min(
+    log(width / 512 * 360 / max(east - west, 1e-9)) / ln2,
+    log(height / 512 / max(south - north, 1e-9)) / ln2,
+  );
+  return MapCamera(
+    Spot(_latOf((north + south) / 2), (west + east) / 2),
+    zoom.clamp(4, 14).toDouble(),
+  );
+}

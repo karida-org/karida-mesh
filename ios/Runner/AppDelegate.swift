@@ -1,3 +1,4 @@
+import CoreLocation
 import Flutter
 import UIKit
 import UserNotifications
@@ -7,6 +8,7 @@ import UserNotifications
 /// connection still has to be handled.
 @main
 @objc class AppDelegate: FlutterAppDelegate {
+  private let location = LocationQuestion()
   let engine = FlutterEngine(name: "main", project: nil, allowHeadlessExecution: true)
 
   override func application(
@@ -19,7 +21,7 @@ import UserNotifications
     engine.run()
     GeneratedPluginRegistrant.register(with: engine)
     FlutterMethodChannel(name: "mesh/phone", binaryMessenger: engine.binaryMessenger)
-      .setMethodCallHandler { call, result in
+      .setMethodCallHandler { [location] call, result in
         switch call.method {
         case "info":
           let device = UIDevice.current
@@ -31,6 +33,13 @@ import UserNotifications
             "system": "\(device.systemName) \(device.systemVersion)",
             "startedByBluetooth": byBluetooth,
           ] as [String: Any?])
+        case "location":
+          location.answer(ask: call.arguments as? Bool ?? false, result)
+        case "openSettings":
+          if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+          }
+          result(nil)
         case "isNewScreen":
           result(false)  // iOS reports every tap by itself.
         case "keepAlive":
@@ -48,6 +57,48 @@ import UserNotifications
     uname(&info)
     return withUnsafeBytes(of: &info.machine) { raw in
       String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+    }
+  }
+}
+
+/// Asks whether the map may show where the phone is.
+final class LocationQuestion: NSObject, CLLocationManagerDelegate {
+  private let manager = CLLocationManager()
+  private var waiting: [FlutterResult] = []
+
+  override init() {
+    super.init()
+    manager.delegate = self
+  }
+
+  /// Answers "granted", "denied" or "off", and with [ask] first asks the user.
+  func answer(ask: Bool, _ result: @escaping FlutterResult) {
+    if manager.authorizationStatus == .notDetermined && ask {
+      waiting.append(result)
+      manager.requestWhenInUseAuthorization()
+    } else {
+      tell([result])
+    }
+  }
+
+  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    if manager.authorizationStatus == .notDetermined || waiting.isEmpty { return }
+    let all = waiting
+    waiting = []
+    tell(all)
+  }
+
+  private func tell(_ results: [FlutterResult]) {
+    let status = manager.authorizationStatus
+    let word: String
+    switch status {
+    case .authorizedAlways, .authorizedWhenInUse: word = "granted"
+    default: word = "denied"
+    }
+    // This can take a moment, so not where the screen is drawn.
+    DispatchQueue.global().async {
+      let on = CLLocationManager.locationServicesEnabled()
+      DispatchQueue.main.async { results.forEach { $0(on ? word : "off") } }
     }
   }
 }

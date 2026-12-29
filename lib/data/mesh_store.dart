@@ -1,5 +1,6 @@
 import 'package:sqlite3/sqlite3.dart';
 
+import '../radio/place.dart';
 import '../radio/radio_snapshot.dart';
 import 'message.dart';
 
@@ -50,6 +51,18 @@ class MeshStore {
         CREATE TABLE seen (talk TEXT PRIMARY KEY, message INTEGER NOT NULL);
         INSERT INTO seen SELECT talk, max(id) FROM messages GROUP BY talk;
         PRAGMA user_version = 2;
+        COMMIT;
+      ''');
+    }
+    if (_db.userVersion < 3) {
+      // The last known place of each person.
+      _db.execute('''
+        BEGIN;
+        ALTER TABLE peers ADD COLUMN lat REAL;
+        ALTER TABLE peers ADD COLUMN lon REAL;
+        ALTER TABLE peers ADD COLUMN place_time INTEGER;
+        ALTER TABLE peers ADD COLUMN place_precision INTEGER;
+        PRAGMA user_version = 3;
         COMMIT;
       ''');
     }
@@ -150,8 +163,10 @@ class MeshStore {
   };
 
   /// Replaces what [device] knows about the others. People it forgot stay
-  /// if there are messages, but without a key.
+  /// if there are messages, but without a key. The device forgets places too,
+  /// for example when it restarts. The last one we know stays.
   void savePeers(int device, Iterable<Peer> peers) {
+    final places = {for (final p in this.peers(device).values) p.num: p.place};
     _db.execute('BEGIN');
     try {
       _db.execute(
@@ -161,7 +176,7 @@ class MeshStore {
       );
       _db.execute('UPDATE peers SET has_key = 0 WHERE device = ?', [device]);
       for (final p in peers) {
-        savePeer(device, p);
+        savePeer(device, p.with_(place: Place.newer(places[p.num], p.place)));
       }
       _db.execute('COMMIT');
     } catch (_) {
@@ -171,13 +186,17 @@ class MeshStore {
   }
 
   void savePeer(int device, Peer p) =>
-      _db.execute('INSERT OR REPLACE INTO peers VALUES (?,?,?,?,?,?)', [
+      _db.execute('INSERT OR REPLACE INTO peers VALUES (?,?,?,?,?,?,?,?,?,?)', [
         device,
         p.num,
         p.name,
         p.lastHeard?.millisecondsSinceEpoch,
         p.battery,
         p.hasKey ? 1 : 0,
+        p.place?.lat,
+        p.place?.lon,
+        p.place?.time?.millisecondsSinceEpoch,
+        p.place?.precision,
       ]);
 
   Map<int, Peer> peers(int device) => {
@@ -187,13 +206,22 @@ class MeshStore {
       r['num'] as int: Peer(
         r['num'] as int,
         name: r['name'] as String,
-        lastHeard: r['last_heard'] == null
-            ? null
-            : DateTime.fromMillisecondsSinceEpoch(r['last_heard'] as int),
+        lastHeard: _time(r['last_heard']),
         battery: r['battery'] as int?,
         hasKey: r['has_key'] == 1,
+        place: r['lat'] == null
+            ? null
+            : Place(
+                r['lat'] as double,
+                r['lon'] as double,
+                time: _time(r['place_time']),
+                precision: r['place_precision'] as int?,
+              ),
       ),
   };
+
+  static DateTime? _time(Object? ms) =>
+      ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms as int);
 
   void close() => _db.close();
 }
