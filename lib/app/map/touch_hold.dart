@@ -24,16 +24,21 @@ class TouchHold {
 
   bool get held => _held;
   bool _held = false, _panned = false, _zoomed = false;
-  int _fingers = 0;
+  int _fingers = 0, _most = 0;
   Timer? _calm;
 
   void down() {
+    // A new touch counts for itself.
+    if (_fingers == 0) {
+      _panned = _zoomed = false;
+      _most = 0;
+    }
     _fingers++;
+    if (_fingers > _most) _most = _fingers;
     _calm?.cancel();
     _calm = null;
     if (_held) return;
     _held = true;
-    _panned = _zoomed = false;
     onChange();
   }
 
@@ -46,8 +51,11 @@ class TouchHold {
   /// the same view, but [panned] alone is not.
   void moveEnded({bool panned = false, bool zoomed = false}) {
     if (!_held) return;
+    // One finger that still rests cannot have zoomed. That was the end of the
+    // touch before.
+    final before = _fingers == 1 && _most == 1;
     _panned |= panned;
-    _zoomed |= zoomed;
+    _zoomed |= zoomed && !before;
     if (_fingers > 0) return;
     if (_panned && !_zoomed) return _end();
     if (_calm == null) _check();

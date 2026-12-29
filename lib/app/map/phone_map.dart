@@ -15,6 +15,20 @@ import 'own_place.dart';
 import 'people_layer.dart';
 import 'touch_hold.dart';
 
+/// A new move replaces one that is not finished. What the new one says nothing
+/// about still has to arrive, or it would stay half way.
+@visibleForTesting
+CameraUpdatePosition joinMoves(
+  CameraUpdatePosition? unfinished,
+  CameraUpdatePosition next,
+) => CameraUpdatePosition(
+  center: next.center ?? unfinished?.center,
+  zoom: next.zoom ?? unfinished?.zoom,
+  bearing: next.bearing ?? unfinished?.bearing,
+  pitch: next.pitch ?? unfinished?.pitch,
+  focus: next.focus ?? unfinished?.focus,
+);
+
 /// The real map, drawn by MapLibre.
 class PhoneMap extends StatefulWidget {
   const PhoneMap(this.input, {super.key});
@@ -55,7 +69,8 @@ class _PhoneMapState extends State<PhoneMap> {
   static const _low = Alignment(0, 0.28);
 
   /// The map is on its way to somewhere. It turns only after that.
-  bool _animating = false;
+  bool get _animating => _unfinished != null;
+  CameraUpdatePosition? _unfinished;
   int _moves = 0;
   late final _hold = TouchHold(
     isMoving: () => _map?.isCameraMoving ?? false,
@@ -111,7 +126,7 @@ class _PhoneMapState extends State<PhoneMap> {
   }
 
   void _tilt() => _animate(
-    CameraUpdate.position(
+    CameraUpdatePosition(
       pitch: _in.threeD ? MapCamera.tilt : 0,
       bearing: _in.turning ? null : 0,
     ),
@@ -167,7 +182,7 @@ class _PhoneMapState extends State<PhoneMap> {
 
   void _connect(MapMover mover) => mover
     ..onGo = _go
-    ..onNorth = (() => _move(const CameraUpdate.position(bearing: 0)))
+    ..onNorth = (() => _move(const CameraUpdatePosition(bearing: 0)))
     ..onGoNorth = ((c) => _go(c, bearing: 0))
     ..now = (() => switch (_map?.camera) {
       null => null,
@@ -183,7 +198,7 @@ class _PhoneMapState extends State<PhoneMap> {
       return;
     }
     _move(
-      CameraUpdate.position(
+      CameraUpdatePosition(
         center: Geographic(lon: c.at.lon, lat: c.at.lat),
         zoom: c.zoom,
         bearing: bearing,
@@ -210,7 +225,7 @@ class _PhoneMapState extends State<PhoneMap> {
     );
   }
 
-  void _move(CameraUpdate to) {
+  void _move(CameraUpdatePosition to) {
     // The page has just stopped the turning, but the map learns that only in
     // the next frame. Until then it would take the camera back.
     if (!_in.turning) return _animate(to);
@@ -221,15 +236,15 @@ class _PhoneMapState extends State<PhoneMap> {
       ..ensureVisualUpdate();
   }
 
-  void _animate(CameraUpdate to) {
+  void _animate(CameraUpdatePosition to) {
     final map = _map;
     if (map == null) return;
     final move = ++_moves;
-    _animating = true;
+    final all = _unfinished = joinMoves(_unfinished, to);
     unawaited(
-      map.animateCamera(to, animation: _slow).whenComplete(() {
+      map.animateCamera(all, animation: _slow).whenComplete(() {
         if (!mounted || move != _moves) return;
-        _animating = false;
+        _unfinished = null;
         // After a touch it goes on by itself.
         if (!_hold.held) setState(() {});
       }),
@@ -245,7 +260,7 @@ class _PhoneMapState extends State<PhoneMap> {
         !_animating &&
         !_hold.held &&
         (_map?.camera?.pitch ?? 0) > 0.5) {
-      _animate(const CameraUpdate.position(pitch: 0));
+      _animate(const CameraUpdatePosition(pitch: 0));
     }
     setState(() {});
   }
@@ -440,7 +455,10 @@ class _PhoneMapState extends State<PhoneMap> {
                 headingSource: UserHeadingSource.compass,
                 animationDuration: const Duration(milliseconds: 300),
                 tracking: _in.turning && !_animating && !_hold.held
-                    ? UserLocationTracking.positionAndHeading
+                    // An old direction is worse than none.
+                    ? _compass.value == CompassState.good
+                          ? UserLocationTracking.positionAndHeading
+                          : UserLocationTracking.position
                     : UserLocationTracking.none,
                 trackingAlignment: _in.turning ? _low : null,
                 style: switch (_compass.value) {

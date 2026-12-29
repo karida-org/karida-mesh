@@ -78,8 +78,8 @@ class CompassStream(context: Context) : EventChannel.StreamHandler, SensorEventL
 
     /**
      * Where the upper edge of the screen points. The more upright the phone
-     * is, the more its back counts, because the edge then points to the sky.
-     * Not before: it would be wrong as soon as the phone leans to one side.
+     * is, the more its back takes over, because the edge then points to the
+     * sky. Both at once would be wrong as soon as the phone leans to one side.
      */
     private fun heading(values: FloatArray): Float {
         val r = FloatArray(9)
@@ -94,8 +94,8 @@ class CompassStream(context: Context) : EventChannel.StreamHandler, SensorEventL
         }
         val rises = r[6] * x + r[7] * y
         val back = ((rises - 0.5f) / 0.35f).coerceIn(0f, 1f)
-        val east = r[0] * x + r[1] * y - back * r[2]
-        val north = r[3] * x + r[4] * y - back * r[5]
+        val east = (1 - back) * (r[0] * x + r[1] * y) - back * r[2]
+        val north = (1 - back) * (r[3] * x + r[4] * y) - back * r[5]
         return Math.toDegrees(atan2(east, north).toDouble()).toFloat()
     }
 

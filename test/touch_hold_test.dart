@@ -52,6 +52,35 @@ void main() {
     expect((hold.held, stops), (false, 0));
   });
 
+  testWidgets('moved away right after zooming: it stops', (t) async {
+    hold
+      ..down()
+      ..down()
+      ..up()
+      ..up();
+    moving = true;
+    await t.pump(const Duration(milliseconds: 100));
+    hold
+      ..down()
+      // The zoom ends only now.
+      ..moveEnded(zoomed: true)
+      ..up()
+      ..moveEnded(panned: true);
+    expect((hold.held, stops), (false, 1));
+  });
+
+  testWidgets('fingers seldom leave together', (t) async {
+    hold
+      ..down()
+      ..down()
+      ..up()
+      ..moveEnded(zoomed: true)
+      ..up()
+      ..moveEnded(panned: true);
+    await t.pump(pause);
+    expect((hold.held, stops), (false, 0));
+  });
+
   testWidgets('a double tap is not cut short', (t) async {
     hold
       ..down()
