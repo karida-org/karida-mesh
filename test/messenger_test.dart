@@ -154,6 +154,7 @@ void main() {
     // As the first version left it.
     sqlite3.open(path)
       ..execute('DROP TABLE seen')
+      ..execute('DROP TABLE waypoints')
       ..execute('ALTER TABLE peers DROP COLUMN lat')
       ..execute('ALTER TABLE peers DROP COLUMN lon')
       ..execute('ALTER TABLE peers DROP COLUMN place_time')

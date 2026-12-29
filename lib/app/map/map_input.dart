@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../data/waypoint.dart';
 import 'geo.dart';
 import 'map_kind.dart';
 
@@ -27,6 +28,17 @@ class Mark {
   final bool old;
 }
 
+/// A waypoint on the map.
+class Pin {
+  const Pin(this.id, this.at, {required this.name, required this.kind});
+  Pin.of(Waypoint w)
+    : this(w.id, Spot(w.lat, w.lon), name: w.name, kind: w.kind);
+  final int id;
+  final Spot at;
+  final String name;
+  final WaypointKind kind;
+}
+
 /// Everything the map has to show and to report. The map itself is made by the
 /// phone and not by Flutter, so tests use a simple one instead.
 class MapInput {
@@ -39,6 +51,8 @@ class MapInput {
     required this.start,
     required this.marks,
     required this.selected,
+    this.pins = const [],
+    this.selectedPin,
     required this.area,
     this.saved = const [],
     this.frame,
@@ -46,6 +60,8 @@ class MapInput {
     required this.showOwn,
     required this.mover,
     required this.onMark,
+    this.onPin,
+    this.onHold,
     required this.onGround,
     required this.onOwn,
     required this.onMoved,
@@ -65,6 +81,10 @@ class MapInput {
   final List<Mark> marks;
   final int? selected;
 
+  /// Waypoints, the newest first.
+  final List<Pin> pins;
+  final int? selectedPin;
+
   /// The circle around a rough position.
   final List<Spot>? area;
 
@@ -81,6 +101,10 @@ class MapInput {
   final bool showOwn;
   final MapMover mover;
   final void Function(int num) onMark;
+  final void Function(int id)? onPin;
+
+  /// Somebody pressed this place for a while.
+  final void Function(Spot at)? onHold;
   final VoidCallback onGround;
 
   /// Null when the own place is not known any more.

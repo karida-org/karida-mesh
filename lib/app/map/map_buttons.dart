@@ -14,7 +14,7 @@ Future<void> openPage(Uri page) async {
   await launchUrl(page, mode: LaunchMode.externalApplication);
 }
 
-/// The round buttons at the bottom right.
+/// The buttons at the bottom: what the user keeps, and the round ones.
 class MapButtons extends StatelessWidget {
   const MapButtons({
     required this.low,
@@ -25,6 +25,7 @@ class MapButtons extends StatelessWidget {
     required this.on3d,
     required this.onKinds,
     required this.onOwn,
+    required this.onRecords,
     super.key,
   });
 
@@ -39,65 +40,83 @@ class MapButtons extends StatelessWidget {
 
   /// The direction at the top, in degrees.
   final double bearing;
-  final VoidCallback onNorth, on3d, onKinds, onOwn;
+  final VoidCallback onNorth, on3d, onKinds, onOwn, onRecords;
 
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Padding(
-        padding: const EdgeInsets.only(right: 16, bottom: 4),
-        child: Flex(
-          direction: low ? Axis.horizontal : Axis.vertical,
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            if (threeD == true && (bearing % 360 - 180).abs() < 179)
-              _button(
-                context,
-                t.northUp,
-                onNorth,
-                Transform.rotate(
-                  angle: -bearing * pi / 180,
-                  child: const Icon(Icons.navigation_rounded, size: 26),
-                ),
+    final m = MeshColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        spacing: 12,
+        children: [
+          Flexible(
+            child: OutlinedButton.icon(
+              onPressed: onRecords,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(52, 52),
+                backgroundColor: Theme.of(context).cardTheme.color,
+                foregroundColor: m.heading,
+                side: BorderSide(color: m.line),
               ),
-            if (threeD case final on?)
-              _button(
-                context,
-                on ? t.view2d : t.view3d,
-                on3d,
-                ExcludeSemantics(
-                  child: Text(
-                    on ? '2D' : '3D',
-                    textScaler: TextScaler.noScaling,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+              icon: const Icon(Icons.add_rounded, size: 24),
+              label: Text(t.records),
+            ),
+          ),
+          Flex(
+            direction: low ? Axis.horizontal : Axis.vertical,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              if (threeD == true && (bearing % 360 - 180).abs() < 179)
+                _button(
+                  context,
+                  t.northUp,
+                  onNorth,
+                  Transform.rotate(
+                    angle: -bearing * pi / 180,
+                    child: const Icon(Icons.navigation_rounded, size: 26),
+                  ),
+                ),
+              if (threeD case final on?)
+                _button(
+                  context,
+                  on ? t.view2d : t.view3d,
+                  on3d,
+                  ExcludeSemantics(
+                    child: Text(
+                      on ? '2D' : '3D',
+                      textScaler: TextScaler.noScaling,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
+              _button(
+                context,
+                t.mapType,
+                onKinds,
+                const Icon(Icons.layers_outlined, size: 26),
               ),
-            _button(
-              context,
-              t.mapType,
-              onKinds,
-              const Icon(Icons.layers_outlined, size: 26),
-            ),
-            _button(
-              context,
-              t.showOwn,
-              onOwn,
-              searching
-                  ? const SizedBox.square(
-                      dimension: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    )
-                  : const Icon(Icons.my_location_rounded, size: 26),
-            ),
-          ],
-        ),
+              _button(
+                context,
+                t.showOwn,
+                onOwn,
+                searching
+                    ? const SizedBox.square(
+                        dimension: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      )
+                    : const Icon(Icons.my_location_rounded, size: 26),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -1810,6 +1810,240 @@ abstract class L10n {
   /// **'Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.'**
   String get independent;
 
+  /// No description provided for @records.
+  ///
+  /// In en, this message translates to:
+  /// **'Records'**
+  String get records;
+
+  /// No description provided for @setHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a waypoint here'**
+  String get setHere;
+
+  /// No description provided for @holdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Or press and hold the map for another place'**
+  String get holdHint;
+
+  /// No description provided for @waypoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Waypoints'**
+  String get waypoints;
+
+  /// No description provided for @waypointCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None yet} other{{count}}}'**
+  String waypointCount(int count);
+
+  /// No description provided for @waypointsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a waypoint to find a place again, for example your car or a trap. Waypoints are not sent to anybody.'**
+  String get waypointsEmpty;
+
+  /// No description provided for @addWaypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a waypoint'**
+  String get addWaypoint;
+
+  /// No description provided for @pinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map until the pin is at the right place.'**
+  String get pinHint;
+
+  /// No description provided for @pinFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in to the place you want to mark.'**
+  String get pinFar;
+
+  /// No description provided for @choosePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the place'**
+  String get choosePlace;
+
+  /// No description provided for @useMyPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my place'**
+  String get useMyPlace;
+
+  /// No description provided for @useThisPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this place'**
+  String get useThisPlace;
+
+  /// No description provided for @newWaypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'New waypoint'**
+  String get newWaypoint;
+
+  /// No description provided for @editWaypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit waypoint'**
+  String get editWaypoint;
+
+  /// No description provided for @changePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Change place'**
+  String get changePlace;
+
+  /// No description provided for @waypointName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get waypointName;
+
+  /// No description provided for @waypointKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get waypointKind;
+
+  /// No description provided for @waypointNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get waypointNote;
+
+  /// No description provided for @onlyThisPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see it. It is not sent to anybody.'**
+  String get onlyThisPhone;
+
+  /// No description provided for @saveWaypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveWaypoint;
+
+  /// No description provided for @waypointFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This waypoint could not be saved. Is there free space on the phone?'**
+  String get waypointFailed;
+
+  /// No description provided for @deleteWaypointFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This waypoint could not be deleted. Please try again.'**
+  String get deleteWaypointFailed;
+
+  /// No description provided for @deleteWaypointNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get deleteWaypointNote;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @waypointMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Set on'**
+  String get waypointMade;
+
+  /// No description provided for @whoSees.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see it'**
+  String get whoSees;
+
+  /// No description provided for @onlyMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Only me'**
+  String get onlyMe;
+
+  /// No description provided for @kindPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get kindPlace;
+
+  /// No description provided for @kindMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting'**
+  String get kindMeeting;
+
+  /// No description provided for @kindCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get kindCar;
+
+  /// No description provided for @kindWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get kindWater;
+
+  /// No description provided for @kindDanger.
+  ///
+  /// In en, this message translates to:
+  /// **'Danger'**
+  String get kindDanger;
+
+  /// No description provided for @kindHut.
+  ///
+  /// In en, this message translates to:
+  /// **'Hut'**
+  String get kindHut;
+
+  /// No description provided for @kindTrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Trap'**
+  String get kindTrap;
+
+  /// No description provided for @kindAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal'**
+  String get kindAnimal;
+
+  /// No description provided for @ownRough.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position can be wrong by about {distance}.'**
+  String ownRough(String distance);
+
+  /// No description provided for @leaveUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get leaveUnsaved;
+
+  /// No description provided for @leaveIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leaveIt;
+
+  /// No description provided for @goOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get goOn;
+
   /// No description provided for @errorAskTitle.
   ///
   /// In en, this message translates to:

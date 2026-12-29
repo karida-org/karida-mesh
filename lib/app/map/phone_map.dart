@@ -118,17 +118,28 @@ class _PhoneMapState extends State<PhoneMap> {
   });
 
   void _connect(MapMover mover) => mover
-    ..onGo = ((c) => _move(
-      CameraUpdate.position(
-        center: Geographic(lon: c.at.lon, lat: c.at.lat),
-        zoom: c.zoom,
-      ),
-    ))
+    ..onGo = _go
     ..onNorth = (() => _move(const CameraUpdate.position(bearing: 0)))
     ..now = (() => switch (_map?.camera) {
       null => null,
       final c => _read(c),
     });
+
+  /// Where to go as soon as there is a map.
+  MapCamera? _early;
+
+  void _go(MapCamera c) {
+    if (_map == null) {
+      _early = c;
+      return;
+    }
+    _move(
+      CameraUpdate.position(
+        center: Geographic(lon: c.at.lon, lat: c.at.lat),
+        zoom: c.zoom,
+      ),
+    );
+  }
 
   static MapCamera _read(CameraPosition c) => MapCamera(
     Spot(c.center.lat, c.center.lon),
@@ -225,7 +236,11 @@ class _PhoneMapState extends State<PhoneMap> {
       // touch.
       movements: MapMovements(rotate: _in.threeD, pitch: _in.threeD),
     ),
-    onMapCreated: (map) => _map = map,
+    onMapCreated: (map) {
+      _map = map;
+      if (_early case final c?) _go(c);
+      _early = null;
+    },
     onStyleLoaded: _onStyle,
     onError: (e) {
       if (e.kind == MapErrorKind.style || e.kind == MapErrorKind.styleParse) {
@@ -233,6 +248,9 @@ class _PhoneMapState extends State<PhoneMap> {
       }
     },
     onClick: (_) => _in.onGround(),
+    onLongClick: _in.onHold == null
+        ? null
+        : (e) => _in.onHold?.call(Spot(e.point.lat, e.point.lon)),
     onCameraMoveEnd: (e) {
       if (!mounted) return;
       _in.onMoved(_read(e.camera));
@@ -294,7 +312,7 @@ class _PhoneMapState extends State<PhoneMap> {
               ),
       ),
       if (_in.frame case final metres?) FrameLayer(metres),
-      PeopleLayer(_in.marks, selected: _in.selected, onMark: _in.onMark),
+      PeopleLayer(_in),
     ],
   );
 }

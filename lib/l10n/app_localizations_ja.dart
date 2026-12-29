@@ -1010,6 +1010,133 @@ class L10nJa extends L10n {
       'Karida Meshは独自に開発したアプリです。Meshtastic LLCとの提携関係はなく、同社の承認を受けたものでもありません。';
 
   @override
+  String get records => '記録';
+
+  @override
+  String get setHere => 'ここに目印を付ける';
+
+  @override
+  String get holdHint => '地図を長押しすると、別の場所にも付けられます';
+
+  @override
+  String get waypoints => '目印';
+
+  @override
+  String waypointCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件',
+      zero: 'まだありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waypointsEmpty => '車を止めた場所やわななど、また来たい場所に目印を付けられます。目印はほかの人には送りません。';
+
+  @override
+  String get addWaypoint => '目印を付ける';
+
+  @override
+  String get pinHint => '地図を動かして、ピンを目印の場所に合わせてください。';
+
+  @override
+  String get pinFar => '目印を付けたい場所まで地図を拡大してください。';
+
+  @override
+  String get choosePlace => '場所を選ぶ';
+
+  @override
+  String get useMyPlace => '現在地にする';
+
+  @override
+  String get useThisPlace => 'ここにする';
+
+  @override
+  String get newWaypoint => '新しい目印';
+
+  @override
+  String get editWaypoint => '目印を編集';
+
+  @override
+  String get changePlace => '場所を変更';
+
+  @override
+  String get waypointName => '名前';
+
+  @override
+  String get waypointKind => 'マーク';
+
+  @override
+  String get waypointNote => 'メモ（なくてもかまいません）';
+
+  @override
+  String get onlyThisPhone => '見ることができるのは自分だけです。ほかの人には送りません。';
+
+  @override
+  String get saveWaypoint => '保存';
+
+  @override
+  String get waypointFailed => '目印を保存できませんでした。スマートフォンの空き容量を確認してください。';
+
+  @override
+  String get deleteWaypointFailed => '目印を削除できませんでした。もう一度お試しください。';
+
+  @override
+  String get deleteWaypointNote => '削除すると元に戻せません。';
+
+  @override
+  String get edit => '編集';
+
+  @override
+  String get waypointMade => '付けた日時';
+
+  @override
+  String get whoSees => '見ることができる人';
+
+  @override
+  String get onlyMe => '自分だけ';
+
+  @override
+  String get kindPlace => '場所';
+
+  @override
+  String get kindMeeting => '集合場所';
+
+  @override
+  String get kindCar => '車';
+
+  @override
+  String get kindWater => '水場';
+
+  @override
+  String get kindDanger => '危険';
+
+  @override
+  String get kindHut => '小屋';
+
+  @override
+  String get kindTrap => 'わな';
+
+  @override
+  String get kindAnimal => '動物';
+
+  @override
+  String ownRough(String distance) {
+    return '現在地は約$distanceずれている可能性があります。';
+  }
+
+  @override
+  String get leaveUnsaved => '保存せずに戻りますか？';
+
+  @override
+  String get leaveIt => '保存しない';
+
+  @override
+  String get goOn => '編集を続ける';
+
+  @override
   String get errorAskTitle => 'エラーが発生しました';
 
   @override

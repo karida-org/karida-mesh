@@ -15,21 +15,23 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Messages and people stay on the phone without a connection
 - A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
+- Waypoints of the user, with name, icon and note, on the map and in a list. Not sent to anybody yet. On an iPhone they are part of the user's own backup, like the messages
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only with the simulated device so far**
 - Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device. **Only with the simulated device so far**
 
-It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, waypoints, recording, using data from Karida Cloud.
+It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, sending and receiving waypoints, recording tracks, using data from Karida Cloud.
 
 ## Code
 
 - `lib/radio/`: Bluetooth, reading and sending, simulated device (only in test builds)
 - `lib/team/`: invitations, new teams, and what joining would change. A new team is an invitation with a new key, so it takes the same way as joining
-- `lib/data/`: messages, delivery status, database on the phone
+- `lib/data/`: messages, delivery status, waypoints, database on the phone
 - `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
 - `lib/app/account/`: signing in to the Karida account, see below
 - `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
+- `lib/app/map/waypoints/`: setting, changing and listing waypoints. `waypoint_flow.dart` puts the pages in order
 - `lib/l10n/`: texts. Change the `.arb` files, always both languages, then run `flutter gen-l10n`
 - `lib/theme/karida_colors.dart`: copied from the `brand` repository, do not edit here
 - `ios/Runner/AppDelegate.swift`, `android/.../MeshApp.kt`: keep the app code running without a screen
@@ -39,8 +41,9 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 - Package `maplibre` 0.5, chosen because it has 3D on phones. It and its engine are new (December 2026), so check the map on both phones after every update.
 - Styles come from `https://maps.karida.jp/styles/`. Their addresses never change. Another server for tests: `--dart-define=MAPS=http://...`
 - Every style needs a height source with the name `relief`, and the aerial photo a layer with the name `photo`. What lies above it can be switched off.
-- People are always shown, also behind a mountain in 3D.
-- The own place is read only while the map is on the screen (`PlaceStream` in the Kotlin and Swift code). It uses what the phone itself offers, without a closed library of Google. It is not sent to anybody.
+- People and waypoints are always shown, also behind a mountain in 3D.
+- The own place is read only while the map is on the screen (`PlaceStream` in the Kotlin and Swift code). It uses what the phone itself offers, without a closed library of Google. It is not sent to anybody. All maps share one stream, because the channel serves one listener only.
+- The place of a waypoint is chosen on a flat map, so that the pin shows exactly one place.
 - Saved areas are kept by the map package, together with everything it has loaded (`PhoneAreas`). Each area is saved in Japanese and English, which share nearly all data. An area is "ready" only when both are complete.
 - It does not run in the simulator on Intel Macs.
 
@@ -68,7 +71,7 @@ flutter run --dart-define-from-file=cloud.json   # git ignores this file
 ## Rules
 
 - Settings are changed only by `SettingsWriter`. Before a restart the device reports values it has not saved, so equal values alone are no proof. Transmit power is never changed.
-- Keys from the device never reach the log or the disk. They are only in memory (`DeviceSettings`) and leave the app only as an invitation, when the user opens it. The log holds no message texts, no places, and nothing of the account: no address, code or login key.
+- Keys from the device never reach the log or the disk. They are only in memory (`DeviceSettings`) and leave the app only as an invitation, when the user opens it. The log holds no message texts, no places, no waypoints, and nothing of the account: no address, code or login key.
 - "Received" only when the person's own device confirmed it. Never "read".
 - Error reports (`lib/report/`) only from Karida's own builds, and only after the user agreed. The report is written field by field and never holds the text of an error, because that can hold a name or a place. There is no Sentry package in the app: those collect more by themselves. Crashes of the Android or iPhone part itself are not in these reports.
 - Without a person's key the app does not send them a private message, because the firmware would then use the channel key.
