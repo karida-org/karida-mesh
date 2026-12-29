@@ -1114,6 +1114,30 @@ abstract class L10n {
   /// **'Looking for your position. This works best with a clear view of the sky.'**
   String get ownSearching;
 
+  /// No description provided for @turnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the map with me'**
+  String get turnOn;
+
+  /// No description provided for @turnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop turning the map'**
+  String get turnOff;
+
+  /// No description provided for @compassBad.
+  ///
+  /// In en, this message translates to:
+  /// **'The compass is not accurate. Move the phone in a figure of eight, away from metal and magnets.'**
+  String get compassBad;
+
+  /// No description provided for @compassMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no compass, so the map cannot turn with you.'**
+  String get compassMissing;
+
   /// No description provided for @ownDenied.
   ///
   /// In en, this message translates to:

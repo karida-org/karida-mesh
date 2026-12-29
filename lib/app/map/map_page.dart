@@ -11,6 +11,7 @@ import '../app_controller.dart';
 import '../person_list.dart';
 import '../phone.dart';
 import 'areas_screen.dart';
+import 'compass.dart';
 import 'geo.dart';
 import 'map_buttons.dart';
 import 'map_input.dart';
@@ -18,6 +19,7 @@ import 'map_kind.dart';
 import 'map_kind_sheet.dart';
 import 'map_settings.dart';
 import 'map_text.dart';
+import 'own_place.dart';
 import 'person_panel.dart';
 import 'saved_areas.dart';
 import 'search/found_panel.dart';
@@ -94,6 +96,16 @@ class _MapPageState extends State<MapPage> {
   /// The map goes to the own place as soon as that is known, unless the user
   /// has moved it since then. This is what it showed at that time.
   MapCamera? _waiting;
+
+  /// The map turns with the phone and follows the own place.
+  bool _turning = false;
+  CompassState _compass = CompassState.waiting;
+
+  /// The own place the map went to, as long as it still shows it.
+  Spot? _atOwn;
+
+  /// The direction at the top. Only the button for north listens to it.
+  final _bearing = ValueNotifier(0.0);
   late final AppLifecycleListener _life;
 
   @override
@@ -108,7 +120,9 @@ class _MapPageState extends State<MapPage> {
     );
     // The ages on the map.
     _clock = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (widget.visible) _redraw();
+      if (!widget.visible) return;
+      if (_turning) _settings.camera = _camera;
+      _redraw();
     });
     _areas.addListener(_redraw);
     _waypoints.addListener(_redraw);
@@ -148,6 +162,7 @@ class _MapPageState extends State<MapPage> {
     _life.dispose();
     _searching?.cancel();
     _settings.dispose();
+    _bearing.dispose();
     super.dispose();
   }
 
@@ -197,6 +212,43 @@ class _MapPageState extends State<MapPage> {
     if (mounted) setState(() => _allowed = allowed);
   }
 
+  void _tapOwn() => switch (_ownTap) {
+    OwnTap.show => unawaited(_showOwn()),
+    OwnTap.turn => _turn(),
+    OwnTap.stop => _northAtOwn(),
+  };
+
+  OwnTap get _ownTap => _turning
+      ? OwnTap.stop
+      : _own != null && _atOwn != null
+      ? OwnTap.turn
+      : OwnTap.show;
+
+  void _turn() {
+    if (_compass == CompassState.missing) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(L10n.of(context).compassMissing)),
+        );
+      return;
+    }
+    setState(() => _turning = true);
+  }
+
+  void _stopTurning() {
+    if (_turning) setState(() => _turning = false);
+  }
+
+  /// North is up again, and the own place stays in view.
+  void _northAtOwn() {
+    _stopTurning();
+    final own = _own;
+    if (own == null) return _mover.north();
+    setState(() => _atOwn = own);
+    _mover.goNorth(MapCamera(own, _camera.zoom));
+  }
+
   Future<void> _showOwn() async {
     final answer = await Phone.location(ask: true);
     if (!mounted) return;
@@ -224,7 +276,12 @@ class _MapPageState extends State<MapPage> {
   void _onOwn(Spot? at) {
     setState(() {
       _own = at;
-      if (at == null) return;
+      if (at == null) {
+        // Not known any more. It is also gone while nobody looks at the map,
+        // and then the map goes on turning later.
+        if (widget.visible && OwnPlace.appIsOpen) _turning = false;
+        return;
+      }
       _searching?.cancel();
       _searching = null;
     });
@@ -235,6 +292,7 @@ class _MapPageState extends State<MapPage> {
     _placed = true;
     _waiting = null;
     _close();
+    setState(() => _atOwn = at);
     _mover.go(MapCamera(at, max(14, _camera.zoom)));
   }
 
@@ -254,6 +312,7 @@ class _MapPageState extends State<MapPage> {
   /// was. A [found] place decides by itself how much is shown.
   void _reveal(Spot at, {double? radius, FoundPlace? found}) {
     _waiting = null;
+    _stopTurning();
     // The panel covers a part of the map. Its height is known only later.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final height = _panel.currentContext?.size?.height;
@@ -358,6 +417,7 @@ class _MapPageState extends State<MapPage> {
 
   void _onHold(Spot at) {
     _stopWaiting();
+    _stopTurning();
     _close();
     unawaited(HapticFeedback.mediumImpact());
     unawaited(_after(_flow.choose(context, MapCamera(at, _camera.zoom))));
@@ -396,6 +456,7 @@ class _MapPageState extends State<MapPage> {
     _settings.kind = MapKind.karida;
     _placed = true;
     _waiting = null;
+    _stopTurning();
     _close();
     _mover.go(
       MapCamera(
@@ -435,12 +496,17 @@ class _MapPageState extends State<MapPage> {
         (now.zoom - _start!.zoom).abs() > 0.2 ||
         (now.at.lat - _start!.at.lat).abs() > 0.2 ||
         (now.at.lon - _start!.at.lon).abs() > 0.2;
-    final turned = now.bearing != _camera.bearing;
     _camera = now;
+    _bearing.value = now.bearing;
+    if (moved) _placed = true;
+    // This comes with every small turn. The clock saves the place.
+    if (_turning) return;
+    if (_atOwn case final own? when distance(own, now.at) > nearby(now.zoom)) {
+      setState(() => _atOwn = null);
+    }
     // Do not take the user away from what they look at.
     if (_waiting case final from? when movedAway(from, now)) _waiting = null;
-    if (turned || !_online || !_areas.online) setState(() {});
-    if (moved) _placed = true;
+    if (!_online || !_areas.online) setState(() {});
     // The first view of all of Japan is not worth keeping.
     if (_placed) _settings.camera = now;
   }
@@ -517,6 +583,9 @@ class _MapPageState extends State<MapPage> {
                     ],
                     shown: shown,
                     showOwn: _allowed && shown,
+                    turning: _turning,
+                    onStopped: _stopTurning,
+                    onCompass: (now) => setState(() => _compass = now),
                     mover: _mover,
                     onMark: (who) {
                       final p = _people.where((p) => p.num == who).firstOrNull;
@@ -555,6 +624,8 @@ class _MapPageState extends State<MapPage> {
                             action: t.tryAgain,
                             onTap: () => setState(() => _failed = false),
                           ),
+                        if (_turning && _compass == CompassState.bad)
+                          MapNote(t.compassBad),
                         ?_offlineNote(t),
                         if (people.isEmpty && widget.c.current != null)
                           MapNote(t.mapPeople),
@@ -575,11 +646,12 @@ class _MapPageState extends State<MapPage> {
                       low: _size.height < 360,
                       searching: _searching != null,
                       threeD: _failed ? null : threeD,
-                      bearing: _camera.bearing,
-                      onNorth: _mover.north,
+                      bearing: _bearing,
+                      ownTap: _ownTap,
+                      onNorth: _turning ? _northAtOwn : _mover.north,
                       on3d: () => _settings.threeD = !threeD,
                       onKinds: _chooseKind,
-                      onOwn: _showOwn,
+                      onOwn: _tapOwn,
                       onRecords: _openRecords,
                     ),
                   MapCredit(

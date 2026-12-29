@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
+import 'package:karida_mesh/app/map/compass.dart';
 import 'package:karida_mesh/app/map/geo.dart';
 import 'package:karida_mesh/app/map/map_input.dart';
 import 'package:karida_mesh/app/map/map_kind.dart';
@@ -544,6 +545,151 @@ void main() {
         await t.pump();
         expect(SimpleMap.last.showOwn, isFalse);
         expect(SimpleMap.last.shown, isFalse);
+        await close(t);
+      });
+    });
+
+    /// The own place is on the map, and the next tap lets it turn.
+    Future<Spot> atOwn(WidgetTester t) async {
+      const own = Spot(35.44, 139.18);
+      answer = 'granted';
+      await t.tap(find.byTooltip('Show where I am'));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await t.pump();
+      SimpleMap.last
+        ..onCompass!(CompassState.good)
+        ..onOwn(own)
+        ..onMoved(const MapCamera(own, 14));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      return own;
+    }
+
+    testWidgets('the map turns, and north comes back', (t) async {
+      await t.runAsync(() async {
+        await open(t, 'en');
+        final own = await atOwn(t);
+        expect(SimpleMap.last.turning, isFalse);
+        MapCamera? north;
+        SimpleMap.last.mover.onGoNorth = (x) => north = x;
+
+        for (final back in ['Stop turning the map', 'Turn north up']) {
+          await t.tap(find.byTooltip('Turn the map with me'));
+          await t.pump();
+          expect(SimpleMap.last.turning, isTrue);
+          SimpleMap.last.onMoved(MapCamera(own, 14, bearing: 120));
+          await t.pump();
+          // In 2D as well.
+          expect(find.byTooltip('Turn north up'), findsOneWidget);
+          north = null;
+          await t.tap(find.byTooltip(back));
+          await t.pump();
+          expect(SimpleMap.last.turning, isFalse);
+          expect((north!.at.lat, north!.zoom), (own.lat, 14));
+          SimpleMap.last.onMoved(MapCamera(own, 14));
+          await t.pump();
+          expect(find.byTooltip('Turn north up'), findsNothing);
+        }
+        await close(t);
+      });
+    });
+
+    testWidgets('what stops the turning', (t) async {
+      await t.runAsync(() async {
+        await open(t, 'en');
+        final own = await atOwn(t);
+        Future<void> turn() async {
+          await t.tap(find.byTooltip('Turn the map with me'));
+          await t.pump();
+          expect(SimpleMap.last.turning, isTrue);
+        }
+
+        // Moved by a finger: it stays as it is, and the next tap goes back.
+        await turn();
+        SimpleMap.last.onStopped!();
+        SimpleMap.last.onMoved(
+          MapCamera(Spot(own.lat + 0.1, own.lon), 14, bearing: 120),
+        );
+        await t.pump();
+        expect(SimpleMap.last.turning, isFalse);
+        expect(find.byTooltip('Turn north up'), findsOneWidget);
+        await atOwn(t);
+
+        // A person is opened.
+        await turn();
+        await t.tap(find.text('Hana 2 min ago'));
+        await t.pump();
+        expect(SimpleMap.last.turning, isFalse);
+        await t.tap(find.byTooltip('Close'));
+        await t.pump();
+        SimpleMap.last.onMoved(MapCamera(own, 14));
+        await t.pump();
+
+        // Nobody looks at the map: it goes on later.
+        await turn();
+        await t.tap(find.text('Devices').last);
+        await t.pump();
+        SimpleMap.last.onOwn(null);
+        await t.pump();
+        await t.tap(find.text('Map').last);
+        await t.pump();
+        SimpleMap.last.onOwn(own);
+        await t.pump();
+        expect(SimpleMap.last.turning, isTrue);
+
+        // The own place is not known any more.
+        SimpleMap.last.onOwn(null);
+        await t.pump();
+        expect(SimpleMap.last.turning, isFalse);
+        await close(t);
+      });
+    });
+
+    testWidgets('a bad compass, and none at all', (t) async {
+      await t.runAsync(() async {
+        await open(t, 'en');
+        await atOwn(t);
+        SimpleMap.last.onCompass!(CompassState.bad);
+        await t.pump();
+        // Only somebody who wants to use it has to know.
+        expect(find.textContaining('figure of eight'), findsNothing);
+        await t.tap(find.byTooltip('Turn the map with me'));
+        await t.pump();
+        expect(find.textContaining('figure of eight'), findsOneWidget);
+        SimpleMap.last.onCompass!(CompassState.good);
+        await t.pump();
+        expect(find.textContaining('figure of eight'), findsNothing);
+        expect(SimpleMap.last.turning, isTrue);
+        await t.tap(find.byTooltip('Stop turning the map'));
+        await t.pump();
+
+        SimpleMap.last.onCompass!(CompassState.missing);
+        await t.pump();
+        await t.tap(find.byTooltip('Turn the map with me'));
+        await t.pump();
+        expect(SimpleMap.last.turning, isFalse);
+        expect(find.textContaining('has no compass'), findsOneWidget);
+        await close(t);
+      });
+    });
+
+    testWidgets('turning does not write to the disk all the time', (t) async {
+      await t.runAsync(() async {
+        await open(t, 'en');
+        final own = await atOwn(t);
+        await t.tap(find.byTooltip('Turn the map with me'));
+        await t.pump();
+        final file = File('${folder.path}/map.json');
+        final before = file.readAsStringSync();
+        SimpleMap.last.onMoved(
+          MapCamera(Spot(own.lat + 0.01, own.lon), 14, bearing: 50),
+        );
+        expect(file.readAsStringSync(), before);
+        SimpleMap.last.onStopped!();
+        SimpleMap.last.onMoved(
+          MapCamera(Spot(own.lat + 0.01, own.lon), 14, bearing: 50),
+        );
+        expect(file.readAsStringSync(), isNot(before));
         await close(t);
       });
     });

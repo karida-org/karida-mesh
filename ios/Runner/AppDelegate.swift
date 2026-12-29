@@ -11,6 +11,7 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate {
   private let location = LocationQuestion()
   private let place = PlaceStream()
+  private let compass = CompassStream()
   let engine = FlutterEngine(name: "main", project: nil, allowHeadlessExecution: true)
 
   override func application(
@@ -58,6 +59,8 @@ import UserNotifications
       }
     FlutterEventChannel(name: "mesh/place", binaryMessenger: engine.binaryMessenger)
       .setStreamHandler(place)
+    FlutterEventChannel(name: "mesh/compass", binaryMessenger: engine.binaryMessenger)
+      .setStreamHandler(compass)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

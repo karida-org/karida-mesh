@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../data/waypoint.dart';
+import 'compass.dart';
 import 'geo.dart';
 import 'map_kind.dart';
 
@@ -61,6 +62,9 @@ class MapInput {
     this.frame,
     required this.shown,
     required this.showOwn,
+    this.turning = false,
+    this.onStopped,
+    this.onCompass,
     required this.mover,
     required this.onMark,
     this.onPin,
@@ -105,6 +109,13 @@ class MapInput {
 
   /// The phone may be asked for its own place, and the map is on the screen.
   final bool showOwn;
+
+  /// The map follows the own place and turns with the phone.
+  final bool turning;
+
+  /// Somebody moved the map while it was [turning].
+  final VoidCallback? onStopped;
+  final void Function(CompassState compass)? onCompass;
   final MapMover mover;
   final void Function(int num) onMark;
   final void Function(int id)? onPin;
@@ -116,6 +127,7 @@ class MapInput {
   /// Null when the own place is not known any more.
   final void Function(Spot? at) onOwn;
 
+  /// While the map is [turning], also in between.
   final void Function(MapCamera camera) onMoved;
   final VoidCallback onFailed;
 
@@ -134,8 +146,10 @@ class MapMover {
   /// Where the map is at this moment, also while it moves.
   MapCamera? Function()? now;
   VoidCallback? onNorth;
+  void Function(MapCamera camera)? onGoNorth;
 
   /// Direction and tilt stay as they are.
   void go(MapCamera camera) => onGo?.call(camera);
   void north() => onNorth?.call();
+  void goNorth(MapCamera camera) => onGoNorth?.call(camera);
 }

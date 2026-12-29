@@ -48,9 +48,12 @@ String direction(Spot a, Spot b) {
 /// Good enough to set a waypoint without a look at the map.
 bool isExact(Spot own) => own.accuracy <= 50;
 
+/// This many metres are only a small step on the screen.
+double nearby(double zoom) => 2000000 / pow(2, zoom);
+
 /// Did somebody move the map since [from]? Small steps do not count.
 bool movedAway(MapCamera from, MapCamera now) =>
-    distance(from.at, now.at) > 2000000 / pow(2, now.zoom) ||
+    distance(from.at, now.at) > nearby(now.zoom) ||
     (from.zoom - now.zoom).abs() > 0.2;
 
 /// Points around [centre], the last one is the first one again.

@@ -592,6 +592,18 @@ class L10nJa extends L10n {
   String get ownSearching => '現在地を調べています。空がよく見える場所だと、早く見つかります。';
 
   @override
+  String get turnOn => '向いている方向に地図を回す';
+
+  @override
+  String get turnOff => '地図の回転を止める';
+
+  @override
+  String get compassBad => '方位が正確ではありません。金属や磁石から離れて、8の字を描くようにスマートフォンを動かしてください。';
+
+  @override
+  String get compassMissing => 'このスマートフォンには方位センサーがないため、地図を回転できません。';
+
+  @override
   String get ownDenied => '位置情報の使用が許可されていません。スマートフォンの設定で許可できます。';
 
   @override
