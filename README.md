@@ -15,10 +15,11 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Messages and people stay on the phone without a connection
 - A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
+- Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only with the simulated device so far**
 - Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device. **Only with the simulated device so far**
 
-It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, waypoints, recording, everything with Karida Cloud.
+It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, waypoints, recording, using data from Karida Cloud.
 
 ## Code
 
@@ -27,6 +28,7 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 - `lib/data/`: messages, delivery status, database on the phone
 - `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
+- `lib/app/account/`: signing in to the Karida account, see below
 - `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
 - `lib/l10n/`: texts. Change the `.arb` files, always both languages, then run `flutter gen-l10n`
 - `lib/theme/karida_colors.dart`: copied from the `brand` repository, do not edit here
@@ -42,10 +44,31 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 - Saved areas are kept by the map package, together with everything it has loaded (`PhoneAreas`). Each area is saved in Japanese and English, which share nearly all data. An area is "ready" only when both are complete.
 - It does not run in the simulator on Intel Macs.
 
+## Account
+
+The server comes from the build. Without these three settings the app has no "Account" entry, and everything else works the same. The key is the publishable one of Supabase, **never a secret key**: the app does not start with one.
+
+```sh
+flutter run --dart-define-from-file=cloud.json   # git ignores this file
+```
+
+```json
+{ "CLOUD_URL": "https://....supabase.co", "CLOUD_KEY": "sb_publishable_...", "CLOUD_SITE": "https://..." }
+```
+
+- "Signed in" means that there is a login on the phone, also when it has expired. Never ask `isExpired` to decide what somebody may see.
+- Only the server can end a login, and only with the answers listed in `cloud_client.dart`. Everything else counts as "no internet".
+- Only `AccountController` renews the login. Its key works once, so a second client would sign the person out.
+- The login is in the Keychain or behind the Android Keystore, and never moves to another phone, also not with a backup.
+- Without a screen, when the system starts the app for the radio, nothing asks the internet.
+- It uses the package `gotrue`, the sign-in part of `supabase_flutter`. The rest is for links, passkeys and live updates, which the app does not need.
+- "Delete account" opens the page of Karida Cloud that deletes it. Google Play and the App Store ask for a way to start this in the app.
+- Tests use `test/fake_cloud.dart` instead of a server.
+
 ## Rules
 
 - Settings are changed only by `SettingsWriter`. Before a restart the device reports values it has not saved, so equal values alone are no proof. Transmit power is never changed.
-- Keys from the device never reach the log or the disk. They are only in memory (`DeviceSettings`) and leave the app only as an invitation, when the user opens it. The log holds no message texts and no places.
+- Keys from the device never reach the log or the disk. They are only in memory (`DeviceSettings`) and leave the app only as an invitation, when the user opens it. The log holds no message texts, no places, and nothing of the account: no address, code or login key.
 - "Received" only when the person's own device confirmed it. Never "read".
 - Without a person's key the app does not send them a private message, because the firmware would then use the channel key.
 

@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Settings for a build with accounts, see README
+/cloud.json
+/cloud.release.json

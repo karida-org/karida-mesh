@@ -820,6 +820,160 @@ class L10nJa extends L10n {
   String get areasUnknown => '保存した地図を読み込めません。';
 
   @override
+  String get account => 'アカウント';
+
+  @override
+  String get accountNone => 'ログインしていません';
+
+  @override
+  String get accountAgain => 'もう一度ログインしてください';
+
+  @override
+  String get accountIntro =>
+      'Karida Cloudと同じアカウントです。アカウントがなくても、このアプリの機能はすべて使えます。';
+
+  @override
+  String get accountNoSync =>
+      '今のところ、できるのはログインだけです。このアプリがメッセージや位置、チームの情報をKarida Cloudに送ったり、同期したりすることはありません。';
+
+  @override
+  String get accountEnded =>
+      'ログインが無効になりました。アプリはこのまま使えます。メッセージやデバイスの情報も、スマートフォンに残っています。';
+
+  @override
+  String get emailLabel => 'メールアドレス';
+
+  @override
+  String get codeByEmail => '6桁のコードをメールで送ります。インターネット接続が必要です。';
+
+  @override
+  String get sendCode => 'コードを送信';
+
+  @override
+  String get noAccountTitle => 'アカウントが見つかりません';
+
+  @override
+  String noAccountText(String email) {
+    return '$emailで登録されたアカウントはありません。Karida Cloudで別のメールアドレス（Googleログインのアドレスなど）を使っていませんか？';
+  }
+
+  @override
+  String get otherAddress => '別のメールアドレスを使う';
+
+  @override
+  String get newAccount => '新しいアカウントを作成';
+
+  @override
+  String get terms => '利用規約';
+
+  @override
+  String get privacy => 'プライバシーポリシー';
+
+  @override
+  String get agreeTerms => '利用規約とプライバシーポリシーに同意します';
+
+  @override
+  String get createAccount => 'アカウントを作成';
+
+  @override
+  String codeSent(String email) {
+    return '$emailにメールを送りました。';
+  }
+
+  @override
+  String get codeLabel => 'メールに記載のコード';
+
+  @override
+  String get codeNote =>
+      'コードの有効期限は1時間で、使えるのは1回だけです。メール内のリンクは開かないでください。リンクを開くとウェブサイトへのログインに使われ、コードは無効になります。';
+
+  @override
+  String get newestCode => '使えるのは、最新のメールに記載されたコードだけです。';
+
+  @override
+  String get signIn => 'ログイン';
+
+  @override
+  String get newCode => '新しいコードを送信';
+
+  @override
+  String newCodeIn(int n) {
+    return '新しいコードは$n秒後に送信できます';
+  }
+
+  @override
+  String get badEmail => 'メールアドレスを確認してください。';
+
+  @override
+  String get wrongCode =>
+      'コードが間違っているか、期限が切れているか、すでに使われています。数字を確認するか、新しいコードを送信してください。';
+
+  @override
+  String get tooManyTries => '試行回数が上限に達しました。数分待ってから、もう一度お試しください。';
+
+  @override
+  String get justSent =>
+      'このアドレスには、先ほどメールを送信しました。そのメールのコードを入力するか、少し待ってから新しいコードを送信してください。';
+
+  @override
+  String get tooManyEmails => 'メールの送信回数が上限に達しました。しばらくしてから、もう一度お試しください。';
+
+  @override
+  String get accountOffline => 'Karidaに接続できません。インターネット接続を確認して、もう一度お試しください。';
+
+  @override
+  String get accountProblem => 'エラーが発生しました。しばらくしてから、もう一度お試しください。';
+
+  @override
+  String get signedInAs => 'ログイン中のアカウント';
+
+  @override
+  String get staysSignedIn => 'インターネットにつながらないときも、ログインしたままです。';
+
+  @override
+  String get setupOpen =>
+      'アカウントの状態をまだ確認できていません。確認には、インターネット接続が必要です。新しく作成したアカウントは、24時間以内に確認できないと削除されます。';
+
+  @override
+  String get setupShort => 'アカウントを確認してください';
+
+  @override
+  String get staySignedOut => 'ログアウトしたままにする';
+
+  @override
+  String get setupTerms => 'アカウントの登録を完了するには、利用規約への同意が必要です。';
+
+  @override
+  String get acceptTerms => '同意する';
+
+  @override
+  String get signOut => 'ログアウト';
+
+  @override
+  String get deleteAccount => 'アカウントを削除';
+
+  @override
+  String get deleteAccountQuestion => 'Karidaアカウントを削除しますか？';
+
+  @override
+  String get deleteAccountWhat =>
+      '削除はKarida Cloudのウェブサイトで行います。アカウントと、Karida Cloudに保存したデータ（デバイス、位置情報、メンバーがあなただけの組織とそのデバイスなど）がすべて完全に削除され、元に戻せません。注文の記録は残ります。このアプリのメッセージやデバイスの情報は、スマートフォンに残ります。';
+
+  @override
+  String get deleteAccountHow =>
+      'ウェブサイトでログインを求められた場合は、ログイン後にメニューの「アカウント」から「セキュリティ」を開いてください。削除ボタンはページの一番下にあります。';
+
+  @override
+  String get deleteAccountOpen => 'ウェブサイトを開く';
+
+  @override
+  String get signOutQuestion => 'このスマートフォンからログアウトしますか？';
+
+  @override
+  String get signOutNote =>
+      'メッセージやデバイスの情報は、スマートフォンに残ります。もう一度ログインするには、インターネット接続と新しいコードが必要です。';
+
+  @override
   String get aboutApp => 'このアプリについて';
 
   @override
