@@ -2,7 +2,10 @@
 
 Org-wide rules: [Karida agent policy](https://github.com/karida-org/.github/blob/main/docs/agent-policy.md). What the app does and how the code is ordered: [README.md](README.md).
 
-- Work on a branch from `next`. Merging deploys nothing.
+- This repository is for the public: no private links, names, addresses, positions or keys in code, issues and pull requests.
+- Work on a branch from `next`. Merging deploys nothing. If users notice the change, add a line to `CHANGELOG.md`.
+- Releases: [docs/releasing.md](docs/releasing.md). Merging into `main`, tags and uploads: only Daniel decides.
+- New packages need a licence that fits GPL-3.0. Closed libraries do not.
 - Checks: `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test` and `flutter test`. Both must be clean.
 - Never let a key from the device reach the log or the disk. The only way out is the invitation the user opens. The log holds no message texts and no places. Tests check this.
 - The app says only what the radio really knows. "Received" only after the person's own device confirmed it, never "read".
