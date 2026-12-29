@@ -108,6 +108,14 @@ class SavedArea {
     _ => false,
   };
 
+  /// What the phone has. If it has a language twice, the complete one counts.
+  void _take(Iterable<StoredPart> its) {
+    _parts.clear();
+    for (final p in its) {
+      if (!(_parts[p.language]?.complete ?? false)) _parts[p.language] = p;
+    }
+  }
+
   bool get _complete =>
       SavedAreas._languages.every((l) => _parts[l]?.complete ?? false);
 
@@ -138,7 +146,7 @@ class SavedAreas extends ChangeNotifier {
   Future<void>? _stopping;
   SavedArea? _now;
   Completer<void>? _done;
-  bool _working = false, _reading = false, _gone = false;
+  bool _working = false, _reading = false, _again = false, _gone = false;
 
   /// The newest first.
   List<SavedArea> get all => List.unmodifiable(_all);
@@ -165,7 +173,11 @@ class SavedAreas extends ChangeNotifier {
   /// Looks at what is really there. An area can also become incomplete, for
   /// example when the map on the server has changed.
   Future<void> refresh() async {
-    if (_reading || _gone) return;
+    if (_gone) return;
+    if (_reading) {
+      _again = true;
+      return;
+    }
     _reading = true;
     final before = {for (final a in _all) a: a._turn};
     try {
@@ -190,12 +202,7 @@ class SavedAreas extends ChangeNotifier {
             before[a] != a._turn) {
           continue;
         }
-        a._parts.clear();
-        for (final p in its) {
-          if (!(a._parts[p.language]?.complete ?? false)) {
-            a._parts[p.language] = p;
-          }
-        }
+        a._take(its);
         if (a._complete) {
           a._state = AreaState.ready;
         } else if (a.ready) {
@@ -216,6 +223,10 @@ class SavedAreas extends ChangeNotifier {
       _loaded = true;
       _reading = false;
       _tell();
+    }
+    if (_again) {
+      _again = false;
+      await refresh();
     }
   }
 
@@ -262,6 +273,7 @@ class SavedAreas extends ChangeNotifier {
     } catch (_) {
       // Something may be gone already. Never call that ready.
       a
+        .._turn += 1
         .._parts.clear()
         .._state = AreaState.stopped;
       _tell();
@@ -292,7 +304,7 @@ class SavedAreas extends ChangeNotifier {
           await _one(a, turn, l);
           if (!(a._parts[l]?.complete ?? false)) break;
         }
-        if (a._complete) end = await _check(a);
+        if (a._complete) end = await _check(a, turn);
       } catch (_) {
         end = AreaState.stuck;
       }
@@ -309,16 +321,15 @@ class SavedAreas extends ChangeNotifier {
 
   /// Asks the phone once more: one language can become incomplete while the
   /// other one is loading.
-  Future<AreaState> _check(SavedArea a) async {
+  Future<AreaState> _check(SavedArea a, int turn) async {
     try {
       final there = [
         for (final p in await _store.list())
           if (p.plan.key == a.plan.key) p,
       ];
-      a._parts.clear();
-      for (final p in there) {
-        a._parts[p.language] = p;
-      }
+      // Somebody did something meanwhile, and that counts.
+      if (a._turn != turn) return AreaState.stopped;
+      a._take(there);
       return a._complete ? AreaState.ready : AreaState.stopped;
     } catch (_) {
       return AreaState.stopped;

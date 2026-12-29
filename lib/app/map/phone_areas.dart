@@ -86,6 +86,7 @@ class PhoneAreas implements AreaStore {
 
   @override
   Future<void> delete(String key) async {
+    _deleted.add(key);
     final m = await _manager;
     for (final r in await m.listOfflineRegions()) {
       if (_read(r) case (final plan, _)? when plan.key == key) {
@@ -100,6 +101,9 @@ class PhoneAreas implements AreaStore {
   /// - A cancel while the region is still being made does not stop it. So a
   ///   cancel waits here until the first message.
   static const _makingTime = Duration(seconds: 10);
+
+  /// What the phone makes of these later has to go too.
+  final Set<String> _deleted = {};
 
   Stream<StoredPart> _follow(
     AreaPlan plan,
@@ -161,7 +165,15 @@ class PhoneAreas implements AreaStore {
         cancelled = true;
         final stopped = begun.future.then((_) => from?.cancel());
         // The phone may be busy for longer. It is stopped then a little later.
-        await stopped.timeout(_makingTime, onTimeout: () => null);
+        await stopped.timeout(
+          _makingTime,
+          onTimeout: () {
+            stopped.then((_) async {
+              if (_deleted.contains(plan.key)) await delete(plan.key);
+            }).ignore();
+            return null;
+          },
+        );
       },
     );
     return out.stream;

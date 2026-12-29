@@ -220,6 +220,59 @@ void main() {
       expect(a.state, AreaState.saving);
     });
 
+    test('half deleted, and the phone was read meanwhile', () async {
+      phone = SimpleAreas(whole('A', 1));
+      areas = SavedAreas(phone);
+      await areas.refresh();
+      final a = areas.all.single;
+      phone.half = true;
+      final waits = phone.deleting = Completer<void>();
+      final deleting = areas.delete(a);
+      await soon();
+      final slow = phone.slow = Completer<void>();
+      final reading = areas.refresh();
+      phone.slow = null;
+      waits.complete();
+      expect(await deleting, isFalse);
+      slow.complete();
+      await reading;
+      expect(a.state, AreaState.stopped);
+      areas.resume(a, language: 'ja');
+      await soon();
+      expect(phone.asked, hasLength(1));
+    });
+
+    test('half deleted while the end is checked', () async {
+      areas.save(plan('A'), language: 'ja');
+      final a = areas.all.single;
+      await phone.arrives(1);
+      await soon();
+      final slow = phone.slow = Completer<void>();
+      await phone.arrives(1);
+      await soon();
+      phone
+        ..slow = null
+        ..half = true;
+      expect(await areas.delete(a), isFalse);
+      slow.complete();
+      await soon();
+      expect(a.state, AreaState.stopped);
+      phone.asked.clear();
+      areas.resume(a, language: 'ja');
+      await soon();
+      expect(phone.asked, hasLength(1));
+    });
+
+    test('a language that is there twice', () async {
+      areas.save(plan('A'), language: 'ja');
+      await phone.arrives(1);
+      await soon();
+      phone.parts[9] = StoredPart(9, plan('A'), 'ja', share: 0.1);
+      await phone.arrives(1);
+      await soon();
+      expect(areas.all.single.ready, isTrue);
+    });
+
     test('one language becomes incomplete while the other loads', () async {
       areas.save(plan('A'), language: 'ja');
       await phone.arrives(1);
@@ -435,6 +488,25 @@ void main() {
         await settle(t);
         expect(to!.at.lat, 35.45);
         expect(SimpleMap.last.kind, MapKind.karida);
+        await close(t);
+      });
+    });
+
+    testWidgets('says when the saved maps cannot be read', (t) async {
+      await t.runAsync(() async {
+        final phone = SimpleAreas(whole('Tanzawa', 1));
+        await open(t, phone);
+        phone.broken = true;
+        await t.tap(find.byTooltip('Map type'));
+        await settle(t);
+        await t.tap(find.text('Offline maps'));
+        await settle(t);
+        expect(find.textContaining('cannot read'), findsOneWidget);
+        expect(find.text('Tanzawa'), findsOneWidget);
+        phone.broken = false;
+        await t.tap(find.text('Try again'));
+        await settle(t);
+        expect(find.textContaining('cannot read'), findsNothing);
         await close(t);
       });
     });

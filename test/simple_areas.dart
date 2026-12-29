@@ -33,6 +33,9 @@ class SimpleAreas implements AreaStore {
   /// The phone deletes the first part only and then fails.
   bool half = false;
 
+  /// Lets [delete] wait.
+  Completer<void>? deleting;
+
   @override
   Stream<StoredPart> save(AreaPlan plan, String language) {
     final id = parts.length + 1;
@@ -87,6 +90,7 @@ class SimpleAreas implements AreaStore {
 
   @override
   Future<void> delete(String key) async {
+    await deleting?.future;
     if (broken) throw StateError('broken');
     if (half) {
       parts.remove(parts.values.firstWhere((p) => p.plan.key == key).id);
