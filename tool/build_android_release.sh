@@ -34,7 +34,13 @@ export KARIDA_MESH_UPLOAD_PASSWORD="$KARIDA_MESH_UPLOAD_PASSWORD_REF"
 unset KARIDA_MESH_UPLOAD_PASSWORD_REF
 # A Gradle daemon would keep the password in memory for hours.
 export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.daemon=false"
-op run -- flutter build appbundle --release
+# The server for accounts, see README. The key in it is public.
+if [ -f cloud.json ]; then
+  op run -- flutter build appbundle --release --dart-define-from-file=cloud.json
+else
+  echo "No cloud.json: this build has no accounts." >&2
+  op run -- flutter build appbundle --release
+fi
 
 signer="$(keytool -printcert -jarfile "$built")" || fail "Cannot read who signed the bundle."
 case "$signer" in

@@ -42,7 +42,7 @@ With the upload key, set up once per computer:
 
 Then for every upload:
 
-1. Check out the tag of the version.
+1. Check out the tag of the version. Put `cloud.json` there with the server for accounts (see "Account" in the [README](../README.md)). Without it the app has no "Account" entry, and the script says so.
 2. Run `tool/build_android_release.sh`. It stops if the bundle is not signed or has the debug key, shows the fingerprint of the key, and uploads nothing.
 
 Google keeps the key the phones check (Play App Signing). The upload key only proves that a bundle comes from us, and Google can replace it if it gets lost.

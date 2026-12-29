@@ -28,6 +28,9 @@ class FakeCloud {
   /// Answers instead of the server, for example the page of a public Wi-Fi.
   http.Response? Function(http.Request)? instead;
 
+  /// Holds an answer back.
+  Future<void> Function(http.Request)? before;
+
   int _n = 0;
   String get lastCode => codes.values.last;
 
@@ -51,6 +54,7 @@ class FakeCloud {
 
   Future<http.Response> call(http.Request r) async {
     requests.add(r);
+    await before?.call(r);
     if (offline) throw http.ClientException('No route to host', r.url);
     if (instead?.call(r) case final answer?) return answer;
     final body = r.body.isEmpty

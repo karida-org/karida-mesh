@@ -21,16 +21,16 @@ class CloudSettings {
 
   static const _url = String.fromEnvironment('CLOUD_URL');
   static const _key = String.fromEnvironment('CLOUD_KEY');
-  static const _site = String.fromEnvironment(
-    'CLOUD_SITE',
-    defaultValue: 'https://preview.karida.jp',
-  );
+  static const _site = String.fromEnvironment('CLOUD_SITE');
 
   /// Null if the build has no settings. Then the app shows no account.
   static CloudSettings? fromBuild() => check(_url, _key, _site);
 
   static CloudSettings? check(String url, String key, String site) {
-    if (url.isEmpty || key.isEmpty || site.isEmpty) return null;
+    if (url.isEmpty && key.isEmpty && site.isEmpty) return null;
+    if (url.isEmpty || key.isEmpty || site.isEmpty) {
+      throw ArgumentError('CLOUD_URL, CLOUD_KEY and CLOUD_SITE go together.');
+    }
     if (isSecret(key)) {
       throw ArgumentError('CLOUD_KEY is a secret key. Never put it in an app.');
     }

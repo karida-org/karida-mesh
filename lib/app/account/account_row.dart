@@ -7,8 +7,11 @@ import 'cloud_settings.dart';
 
 /// The server answered, but not as needed.
 class AccountRowProblem implements Exception {
-  AccountRowProblem(this.status);
+  AccountRowProblem(this.status, [this.code]);
   final int status;
+
+  /// Of the database, for example 23505: this row exists already.
+  final String? code;
 }
 
 /// Everybody who signs in needs a row in the table of accounts. Signing in
@@ -53,7 +56,7 @@ class AccountRow {
         },
       );
     } on AccountRowProblem catch (e) {
-      if (e.status == 409) return true; // The website was faster.
+      if (e.code == '23505') return true; // The website was faster.
       rethrow;
     }
     if (_firstId(made) case final id?) {
@@ -93,6 +96,17 @@ class AccountRow {
     return rows.isEmpty ? null : (rows.first as Map)['id'];
   }
 
+  static String? _codeOf(http.Response answer) {
+    try {
+      final body = jsonDecode(utf8.decode(answer.bodyBytes));
+      return body is Map && body['code'] is String
+          ? body['code'] as String
+          : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
   Future<http.Response> _send(
     Session session,
     String method,
@@ -117,7 +131,7 @@ class AccountRow {
     }
     final answer = await http.Response.fromStream(await _client.send(request));
     if (answer.statusCode ~/ 100 != 2) {
-      throw AccountRowProblem(answer.statusCode);
+      throw AccountRowProblem(answer.statusCode, _codeOf(answer));
     }
     return answer;
   }

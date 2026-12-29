@@ -1435,8 +1435,20 @@ abstract class L10n {
   /// No description provided for @setupOpen.
   ///
   /// In en, this message translates to:
-  /// **'Your account is not complete yet. This needs the internet. If it stays incomplete for 24 hours, a new account is deleted.'**
+  /// **'We could not check your account yet. This needs the internet. An account you have just created is deleted if this does not work within 24 hours.'**
   String get setupOpen;
+
+  /// No description provided for @setupShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check your account'**
+  String get setupShort;
+
+  /// No description provided for @staySignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay signed out'**
+  String get staySignedOut;
 
   /// No description provided for @setupTerms.
   ///

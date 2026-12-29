@@ -92,6 +92,7 @@ void main() {
           ),
         ),
       );
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await account.begin();
       await t.pump();
       expect(find.text(l.accountNone), findsOneWidget);

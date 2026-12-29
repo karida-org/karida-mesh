@@ -16,8 +16,8 @@ class PhoneSessionStore implements SessionStore {
 
   static const _key = 'account';
   static const _storage = FlutterSecureStorage(
-    // Only on this phone and never in a backup: two phones with the same login
-    // would sign each other out. Also readable while the phone is locked,
+    // Only on this phone: two phones with the same login would sign each other
+    // out. Also readable while the phone is locked,
     // because the system may start the app then.
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
@@ -36,8 +36,12 @@ class PhoneSessionStore implements SessionStore {
       await _storage.write(key: _key, value: text);
     } catch (_) {
       if (!fresh) rethrow;
-      await _storage.deleteAll();
-      await _storage.write(key: _key, value: text);
+      // Android can lose the key of its storage. With this, the package throws
+      // everything away and starts anew. It can say that all is well before
+      // the text is really there.
+      const reset = AndroidOptions();
+      await _storage.write(key: _key, value: text, aOptions: reset);
+      if (await read() != text) await _storage.write(key: _key, value: text);
     }
   }
 

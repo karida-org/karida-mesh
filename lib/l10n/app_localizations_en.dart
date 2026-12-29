@@ -872,7 +872,13 @@ class L10nEn extends L10n {
 
   @override
   String get setupOpen =>
-      'Your account is not complete yet. This needs the internet. If it stays incomplete for 24 hours, a new account is deleted.';
+      'We could not check your account yet. This needs the internet. An account you have just created is deleted if this does not work within 24 hours.';
+
+  @override
+  String get setupShort => 'Please check your account';
+
+  @override
+  String get staySignedOut => 'Stay signed out';
 
   @override
   String get setupTerms => 'To complete your account, please accept the terms.';

@@ -66,6 +66,9 @@ void main() {
     now = DateTime.now();
     cloud = FakeCloud(clock: () => now);
     log = AppLog(File('${folder.path}/log.jsonl'));
+    TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(
+      AppLifecycleState.resumed,
+    );
   });
   tearDown(() {
     for (final a in open) {
@@ -102,11 +105,17 @@ void main() {
     expect(ok(), isTrue, reason: 'too slow');
   }
 
+  /// Types the code and waits until the account was checked.
+  Future<void> check(AccountController a, [String? code]) async {
+    await a.signIn.check(code ?? cloud.lastCode, 'en');
+    await until(() => a.setup != AccountSetup.working);
+  }
+
   Future<AccountController> signedIn() async {
     if (!cloud.people.containsKey(me)) cloud.addPerson(me);
     final a = await start();
     await a.signIn.start(me, 'en');
-    await a.signIn.check(cloud.lastCode, 'en');
+    await check(a);
     expect(a.state, AccountState.signedIn);
     return a;
   }
@@ -141,7 +150,8 @@ void main() {
     expect(() => check(jwt('service_role')), throwsArgumentError);
     expect(check(jwt('anon'))!.url, 'https://a.test');
     expect(check('sb_publishable_x'), isNotNull);
-    expect(check(''), isNull);
+    expect(() => check(''), throwsArgumentError);
+    expect(CloudSettings.check('', '', ''), isNull);
     expect(CloudSettings.fromBuild(), isNull);
   });
 
@@ -158,7 +168,7 @@ void main() {
       // The link has to work in the browser too.
       expect(jsonDecode(asked.body), containsPair('code_challenge', null));
 
-      await a.signIn.check('１２３ ４５６', 'ja');
+      await check(a, '１２３ ４５６');
       expect(a.state, AccountState.signedIn);
       expect(a.email, me);
       expect(a.setup, AccountSetup.done);
@@ -174,7 +184,7 @@ void main() {
 
       await a.signIn.createAccount('en');
       expect(a.signIn.step, SignInStep.code);
-      await a.signIn.check(cloud.lastCode, 'en');
+      await check(a);
       expect(a.setup, AccountSetup.done);
       final row = cloud.accounts.single;
       expect(DateTime.parse(row['terms_accepted_at']! as String), now.toUtc());
@@ -198,9 +208,22 @@ void main() {
       final a = await signedIn();
       expect(a.setup, AccountSetup.needsTerms);
       expect(cloud.accounts, isEmpty);
-      await a.finishSetup(acceptedAt: now, language: 'ja');
-      expect(a.setup, AccountSetup.done);
-      expect(cloud.accounts, hasLength(1));
+
+      // Accepted without internet: not asked again, also after a restart.
+      cloud.offline = true;
+      final accepted = now;
+      await a.finishSetup(acceptedAt: accepted, language: 'ja');
+      expect(a.setup, AccountSetup.open);
+      await until(() => stored().containsKey('accepted'));
+      close(a);
+      cloud.offline = false;
+      final b = await start();
+      await until(() => b.setup == AccountSetup.done);
+      expect(
+        DateTime.parse(cloud.accounts.single['terms_accepted_at']! as String),
+        accepted.toUtc(),
+      );
+      await until(() => !stored().containsKey('accepted'));
     });
 
     test('the connection breaks before the account is complete', () async {
@@ -210,7 +233,7 @@ void main() {
       final a = await start();
       await a.signIn.start(me, 'en');
       await a.signIn.createAccount('en');
-      await a.signIn.check(cloud.lastCode, 'en');
+      await check(a);
       expect(a.state, AccountState.signedIn);
       expect(a.setup, AccountSetup.open);
       expect(stored()['ready'], isFalse);
@@ -233,11 +256,38 @@ void main() {
         withAccount: false,
         data: {'terms_accepted_at': '2026-12-01T00:00:00Z'},
       );
+      var code = '23503'; // The person was deleted on the server.
       cloud.instead = (r) => r.method == 'POST' && r.url.path.contains('acc')
-          ? http.Response('{"code":"23505"}', 409)
+          ? http.Response('{"code":"$code"}', 409)
           : null;
       final a = await signedIn();
+      expect(a.setup, AccountSetup.open);
+      code = '23505'; // There is a row for this person.
+      await a.finishSetup();
       expect(a.setup, AccountSetup.done);
+    });
+
+    test('signing out while the account is checked', () async {
+      cloud.addPerson(me);
+      cloud.addPerson('other@example.com', withAccount: false);
+      final gate = Completer<void>();
+      cloud.before = (r) async {
+        if (r.url.path.startsWith('/rest')) await gate.future;
+      };
+      final a = await start();
+      await a.signIn.start(me, 'en');
+      await a.signIn.check(cloud.lastCode, 'en');
+      expect(a.setup, AccountSetup.working);
+      await a.signOut();
+      expect(a.signIn.busy, isFalse);
+      expect(a.signIn.step, SignInStep.email);
+
+      // The old check must not count for the next person.
+      await a.signIn.start('other@example.com', 'en');
+      await a.signIn.check(cloud.lastCode, 'en');
+      gate.complete();
+      await until(() => a.setup == AccountSetup.needsTerms);
+      expect(a.email, 'other@example.com');
     });
 
     test('problems are told apart', () async {
@@ -261,6 +311,9 @@ void main() {
       await s.check('999999', 'en');
       expect(s.problem, SignInProblem.offline);
       cloud.offline = false;
+      cloud.instead = (_) => http.Response('<html>', 403);
+      await s.check('999999', 'en');
+      expect(s.problem, SignInProblem.offline);
       cloud.instead = (_) =>
           FakeCloud.error(429, 'over_request_rate_limit', 'Rate limit');
       await s.check('999999', 'en');
@@ -307,7 +360,7 @@ void main() {
       expect(a.signIn.problem, SignInProblem.justSent);
       expect(a.signIn.step, SignInStep.code);
       expect(a.signIn.secondsLeft, 40);
-      await a.signIn.check('777777', 'en');
+      await check(a, '777777');
       expect(a.state, AccountState.signedIn);
     });
   });
@@ -330,6 +383,35 @@ void main() {
       expect(a.state, AccountState.signedIn);
       final session = stored()['session'] as Map;
       expect(cloud.logins.keys, [session['refresh_token']]);
+    });
+
+    test('without a screen nothing asks the internet', () async {
+      close(await signedIn());
+      expireStored();
+      cloud.requests.clear();
+      TestWidgetsFlutterBinding.instance.resetInternalState();
+      expect(WidgetsBinding.instance.lifecycleState, isNull);
+      final a = await start();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(a.state, AccountState.signedIn);
+      expect(cloud.requests, isEmpty);
+      await a.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await until(() => cloud.requests.isNotEmpty);
+    });
+
+    test('signing out while the login is renewed', () async {
+      close(await signedIn());
+      expireStored();
+      cloud.requests.clear();
+      final gate = Completer<void>();
+      cloud.before = (_) => gate.future;
+      final a = await start();
+      await until(() => cloud.requests.isNotEmpty);
+      await a.signOut();
+      gate.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(a.state, AccountState.signedOut);
+      expect(store.text, isNull);
     });
 
     final strange = {
@@ -372,9 +454,13 @@ void main() {
       final b = await start();
       expect(b.signInAgain, isTrue);
       expect(b.email, me);
+      await b.signOut(); // "Stay signed out"
+      expect(b.signInAgain, isFalse);
+      expect(b.email, isNull);
+      expect(store.text, isNull);
       now = now.add(const Duration(minutes: 2));
       await b.signIn.start(me, 'en');
-      await b.signIn.check(cloud.lastCode, 'en');
+      await check(b);
       expect(b.signInAgain, isFalse);
       expect(b.state, AccountState.signedIn);
     });
@@ -396,7 +482,7 @@ void main() {
       final a = await start();
       store.broken = true;
       await a.signIn.start(me, 'en');
-      await a.signIn.check(cloud.lastCode, 'en');
+      await check(a);
       expect(a.state, AccountState.signedIn);
       expect(store.text, isNull);
       store.broken = false;
@@ -421,6 +507,19 @@ void main() {
     });
   });
 
+  test('signed out also if the phone cannot delete the login', () async {
+    final a = await signedIn();
+    cloud.offline = true;
+    store.broken = true;
+    await a.signOut();
+    expect(store.text, isNotNull);
+    close(a);
+    store.broken = false;
+    final b = await start();
+    expect(b.state, AccountState.signedOut);
+    expect(store.text, isNull);
+  });
+
   test('sign out: only this phone, also offline', () async {
     final a = await signedIn();
     await a.signOut();
@@ -433,7 +532,7 @@ void main() {
 
     now = now.add(const Duration(minutes: 2));
     await a.signIn.start(me, 'en');
-    await a.signIn.check(cloud.lastCode, 'en');
+    await check(a);
     cloud.offline = true;
     await a.signOut();
     expect(a.state, AccountState.signedOut);
@@ -466,7 +565,7 @@ void main() {
         cloud.instead = (r) => r.url.path.startsWith('/rest')
             ? http.Response('for $me: ${r.headers}', 500)
             : null;
-        await s.check(cloud.lastCode, 'en');
+        await check(a);
         expect(a.setup, AccountSetup.open);
         store.broken = true;
         cloud.instead = null;

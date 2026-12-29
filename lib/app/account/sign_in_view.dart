@@ -68,6 +68,11 @@ class _EmailStepState extends State<_EmailStep> {
 
   void _send() => s.start(_text.text, languageOf(context));
 
+  void _forget() {
+    _text.clear();
+    widget.account.signOut();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
@@ -95,6 +100,11 @@ class _EmailStepState extends State<_EmailStep> {
       ),
       ..._status(context, s),
       FilledButton(onPressed: s.busy ? null : _send, child: Text(t.sendCode)),
+      if (again)
+        TextButton(
+          onPressed: s.busy ? null : _forget,
+          child: Text(t.staySignedOut),
+        ),
     ]);
   }
 }

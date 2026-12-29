@@ -147,6 +147,7 @@ class SignIn extends ChangeNotifier {
       // to an earlier try got lost.
       final left = Duration(seconds: int.parse(wait.group(1)!));
       _sentAt = _account.clock().subtract(pause - left);
+      sent++;
       step = SignInStep.code;
       problem = SignInProblem.justSent;
       return;
@@ -157,6 +158,8 @@ class SignIn extends ChangeNotifier {
       'validation_failed' when !checking => SignInProblem.badEmail,
       _ when e is AuthRetryableFetchException => SignInProblem.offline,
       _ when status == '429' => SignInProblem.tooManyTries,
+      // Not from the server, for example the page of a public Wi-Fi.
+      _ when e is AuthUnknownException => SignInProblem.offline,
       _ => SignInProblem.other,
     };
   }

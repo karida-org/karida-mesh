@@ -44,20 +44,21 @@ It does not change the settings of a real device yet (`mayChange` in `app_contro
 
 ## Account
 
-The server comes from the build. Without these settings the app has no "Account" entry, and everything else works the same. The key is the publishable one of Supabase, **never a secret key**: the app does not start with one.
+The server comes from the build. Without these three settings the app has no "Account" entry, and everything else works the same. The key is the publishable one of Supabase, **never a secret key**: the app does not start with one.
 
 ```sh
 flutter run --dart-define-from-file=cloud.json   # git ignores this file
 ```
 
 ```json
-{ "CLOUD_URL": "https://....supabase.co", "CLOUD_KEY": "sb_publishable_...", "CLOUD_SITE": "https://preview.karida.jp" }
+{ "CLOUD_URL": "https://....supabase.co", "CLOUD_KEY": "sb_publishable_...", "CLOUD_SITE": "https://..." }
 ```
 
 - "Signed in" means that there is a login on the phone, also when it has expired. Never ask `isExpired` to decide what somebody may see.
 - Only the server can end a login, and only with the answers listed in `cloud_client.dart`. Everything else counts as "no internet".
 - Only `AccountController` renews the login. Its key works once, so a second client would sign the person out.
-- The login is in the Keychain or behind the Android Keystore, only on this phone and in no backup.
+- The login is in the Keychain or behind the Android Keystore, and never moves to another phone, also not with a backup.
+- Without a screen, when the system starts the app for the radio, nothing asks the internet.
 - It uses the package `gotrue`, the sign-in part of `supabase_flutter`. The rest is for links, passkeys and live updates, which the app does not need.
 - Tests use `test/fake_cloud.dart` instead of a server.
 

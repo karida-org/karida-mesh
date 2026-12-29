@@ -37,7 +37,11 @@ class AccountEntry extends StatelessWidget {
         title: Text(t.account),
         subtitle: switch (account.state) {
           AccountState.loading => null,
-          AccountState.signedIn => Text(account.email ?? t.signedInAs),
+          AccountState.signedIn => Text(switch (account.setup) {
+            AccountSetup.done ||
+            AccountSetup.working => account.email ?? t.signedInAs,
+            AccountSetup.open || AccountSetup.needsTerms => t.setupShort,
+          }),
           AccountState.signedOut => Text(
             account.signInAgain ? t.accountAgain : t.accountNone,
           ),

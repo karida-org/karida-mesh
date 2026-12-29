@@ -91,18 +91,24 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
     await _load();
     _started = true;
     _changed();
+    // Null: the system started the app without a screen, for the radio. Then
+    // the internet is left alone, which saves the battery.
     final screen = WidgetsBinding.instance.lifecycleState;
-    if (screen == null ||
-        screen == AppLifecycleState.resumed ||
+    if (screen == AppLifecycleState.resumed ||
         screen == AppLifecycleState.inactive) {
       _online();
     }
   }
 
+  /// The app is on the screen.
+  bool _front = false;
+  Timer? _setupLater;
+
   /// Renews the login when needed, and tries again every 10 seconds.
   void _online() {
+    _front = true;
     _auth.startAutoRefresh();
-    if (_setup == AccountSetup.open) unawaited(finishSetup());
+    if (_setup == AccountSetup.open) unawaited(finishSetup(quiet: true));
   }
 
   @override
@@ -117,6 +123,8 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
         if (!_disposed) _online();
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
+        _front = false;
+        _setupLater?.cancel();
         _auth.stopAutoRefresh();
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
@@ -143,6 +151,7 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
       _endedEmail = m['ended'] as String?;
       if (m['session'] case final Map<String, dynamic> session) {
         _setup = m['ready'] == true ? AccountSetup.done : AccountSetup.open;
+        _acceptedAt = DateTime.tryParse('${m['accepted']}');
         await _auth.setInitialSession(jsonEncode(session));
       }
     } catch (e) {
@@ -155,7 +164,7 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
     switch (event.event) {
       case AuthChangeEvent.tokenRefreshed:
         unawaited(_save());
-        if (_setup == AccountSetup.open) unawaited(finishSetup());
+        if (_setup == AccountSetup.open) unawaited(finishSetup(quiet: true));
       case AuthChangeEvent.signedOut
           when event.signOutReason == SignOutReason.sessionExpired &&
               _auth.currentSession == null:
@@ -194,6 +203,8 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
                 'server': _settings.url,
                 'session': ?session?.toJson(),
                 if (session != null) 'ready': _setup == AccountSetup.done,
+                if (session != null)
+                  'accepted': ?_acceptedAt?.toUtc().toIso8601String(),
                 if (session == null) 'ended': _endedEmail,
               }),
               fresh: fresh,
@@ -237,6 +248,7 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
     _endedEmail = null;
     _unread = false;
     _language = language;
+    _acceptedAt = null;
     _setup = AccountSetup.open;
     log.add('account_signed_in');
     try {
@@ -246,54 +258,97 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
     }
     _changed();
     await _save(fresh: true);
-    await finishSetup();
+    unawaited(finishSetup());
   }
 
   /// The language the person signed in with. After a restart the one that the
   /// server knows.
   String? _language;
 
+  /// The terms were accepted on this phone, but the server may not know yet.
+  DateTime? _acceptedAt;
+
+  /// The person whose account is being checked.
+  String? _checking;
+
   /// Makes sure that the account is complete on the server. Can be repeated.
-  /// [acceptedAt]: the person has just accepted the terms.
-  Future<void> finishSetup({DateTime? acceptedAt, String? language}) async {
+  /// [acceptedAt]: the person has just accepted the terms. With [quiet], for
+  /// tries nobody asked for, the screen does not change until it worked.
+  Future<void> finishSetup({
+    DateTime? acceptedAt,
+    String? language,
+    bool quiet = false,
+  }) async {
     _language = language ?? _language;
-    if (_setup == AccountSetup.done || _setup == AccountSetup.working) return;
     final user = _auth.currentSession?.user.id;
-    if (user == null) return;
-    _setup = AccountSetup.working;
-    _changed();
+    if (user == null || _setup == AccountSetup.done) return;
+    _setupLater?.cancel();
+    if (acceptedAt != null) {
+      _acceptedAt = acceptedAt;
+      unawaited(_save());
+    }
+    if (!quiet) {
+      _setup = AccountSetup.working;
+      _changed();
+    }
+    if (_checking == user) return;
+    _checking = user;
     AccountSetup result;
     try {
       final session = await _auth.getSession();
-      if (session == null) return;
+      if (session == null) throw AuthSessionMissingException();
       final complete = await _row.ensure(
         session,
         language: _language ?? _languageOf(session),
-        acceptedAt: acceptedAt,
+        acceptedAt: _acceptedAt,
       );
       result = complete ? AccountSetup.done : AccountSetup.needsTerms;
     } catch (e) {
       result = AccountSetup.open;
-      log.add('account_setup_open', {
-        'reason': '${e.runtimeType}',
-        if (e is AccountRowProblem) 'status': e.status,
-      });
+      if (!quiet) {
+        log.add('account_setup_open', {
+          'reason': '${e.runtimeType}',
+          if (e is AccountRowProblem) 'status': e.status,
+        });
+      }
     }
+    if (_checking == user) _checking = null;
     // Signed out in the meantime, or somebody else signed in.
     if (_disposed || _auth.currentSession?.user.id != user) return;
+    // Accepted while the answer was on its way.
+    if (result == AccountSetup.needsTerms && _acceptedAt != null) {
+      return finishSetup();
+    }
     _setup = result;
     _changed();
-    if (result == AccountSetup.done) await _save();
+    if (result == AccountSetup.open && _front) {
+      _setupLater = Timer(
+        const Duration(seconds: 30),
+        () => finishSetup(quiet: true),
+      );
+    }
+    if (result == AccountSetup.done) {
+      _acceptedAt = null;
+      await _save();
+    }
   }
 
   static String _languageOf(Session session) =>
       session.user.userMetadata?['language'] == 'en' ? 'en' : 'ja';
 
-  /// Only this phone. Works without internet too: the login is deleted here,
-  /// and the server is told if it can be reached.
+  /// Only this phone. Works without internet too: the login is deleted here.
+  /// The server is told if it can be reached and the login has not expired.
   Future<void> signOut() async {
+    try {
+      // First, so that the login is not used again if deleting it fails.
+      if (_here.existsSync()) _here.deleteSync();
+    } on FileSystemException catch (e) {
+      log.add('account_not_saved', {'reason': '${e.osError?.errorCode}'});
+    }
+    _setupLater?.cancel();
     unawaited(_auth.signOut().catchError((Object _) {}));
     _endedEmail = null;
+    _acceptedAt = null;
     _setup = AccountSetup.done;
     log.add('account_signed_out');
     _changed();
@@ -305,6 +360,7 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _events?.cancel();
+    _setupLater?.cancel();
     signIn.dispose();
     _auth.dispose();
     _client.close();
