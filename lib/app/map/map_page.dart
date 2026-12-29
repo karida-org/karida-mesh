@@ -55,7 +55,7 @@ class _MapPageState extends State<MapPage> {
 
   late final _settings = MapSettings(widget.c.folder);
   late final _areas = SavedAreas(widget.areas);
-  late final _waypoints = Waypoints(widget.c.store.waypoints);
+  late final _waypoints = Waypoints(widget.c.waypoints);
   late final _flow = WaypointFlow(
     _waypoints,
     map: widget.map,

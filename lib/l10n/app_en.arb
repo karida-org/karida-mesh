@@ -734,5 +734,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "tryDemo": "Try without a device",
+  "tryDemoNote": "A demo with made-up people. Nothing is sent by radio.",
+  "demoLine": "Demo: made-up people, nothing is sent",
+  "demoDevice": "Made-up device",
+  "endDemo": "End demo",
+  "endDemoNote": "Messages and teams of the demo are deleted when you end it or the app closes. Your waypoints and saved map areas stay.",
+  "demoInvite": "This invitation is only for trying. Do not use it with a real device: nobody is in this team.",
+  "demoChange": "In the demo only the made-up device changes. You do not really join a team.",
+  "useDemoInvitation": "Use the demo invitation"
 }

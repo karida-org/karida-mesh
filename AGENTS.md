@@ -10,7 +10,8 @@ Org-wide rules: [Karida agent policy](https://github.com/karida-org/.github/blob
 - Never let a key from the device reach the log or the disk. The only way out is the invitation the user opens. The log holds no message texts, no places, and no email address, code or login key of the account. Tests check this.
 - Never commit the settings of a server for accounts (`cloud.json`, `cloud.release.json`), and never a secret key.
 - The app says only what the radio really knows. "Received" only after the person's own device confirmed it, never "read".
-- The app changes settings only on the simulated device. Do not remove that lock (`mayChange`) without Daniel's OK.
+- The app changes settings only on the simulated device (the demo). Do not remove that lock (`mayChange`) without Daniel's OK.
+- The demo is in the released app. Everything made up has to say so, nothing of it goes to the disk, and its key is never one from the source code.
 - Tests with real radios: only with the devices Daniel names. Messages really go out to other people.
 - Signing with an Apple account and anything in Google Play or the App Store: only Daniel decides.
 - `lib/proto/` is generated, `lib/theme/karida_colors.dart` and the icons are copied from `karida-org/brand`. Do not edit them here.

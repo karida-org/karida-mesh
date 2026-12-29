@@ -11,6 +11,7 @@ import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'invite_screen.dart';
 import 'team_text.dart';
+import 'widgets.dart';
 
 /// Says what joining changes on the device, does it after a yes, and tells
 /// what came out.
@@ -112,13 +113,16 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
           listenable: c,
           builder: (context, _) => ListView(
             padding: const EdgeInsets.all(20),
-            children: _busy
-                ? _working(context)
-                : _result != null
-                ? _finished(context, _result!)
-                : _canWrite
-                ? _question(context, JoinPlan(c.data!.settings, widget.link))
-                : [Text(L10n.of(context).deviceNeeded), ..._close(context)],
+            children: [
+              DemoNote(c, L10n.of(context).demoChange),
+              ..._busy
+                  ? _working(context)
+                  : _result != null
+                  ? _finished(context, _result!)
+                  : _canWrite
+                  ? _question(context, JoinPlan(c.data!.settings, widget.link))
+                  : [Text(L10n.of(context).deviceNeeded), ..._close(context)],
+            ],
           ),
         ),
       ),

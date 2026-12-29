@@ -1220,4 +1220,32 @@ class L10nJa extends L10n {
     });
     return '$_temp0';
   }
+
+  @override
+  String get tryDemo => 'デバイスなしで試す';
+
+  @override
+  String get tryDemoNote => '架空の仲間が登場するデモです。無線での送信は行いません。';
+
+  @override
+  String get demoLine => 'デモ：仲間は架空で、何も送信されません';
+
+  @override
+  String get demoDevice => '架空のデバイス';
+
+  @override
+  String get endDemo => 'デモを終了';
+
+  @override
+  String get endDemoNote =>
+      'デモを終了するかアプリを閉じると、デモのメッセージとチームは消えます。付けた目印と保存した地図は残ります。';
+
+  @override
+  String get demoInvite => 'これはお試し用の招待です。このチームには誰もいないので、実際のデバイスでは使わないでください。';
+
+  @override
+  String get demoChange => 'デモで変わるのは架空のデバイスだけです。実際のチームには参加しません。';
+
+  @override
+  String get useDemoInvitation => 'デモ用の招待を使う';
 }

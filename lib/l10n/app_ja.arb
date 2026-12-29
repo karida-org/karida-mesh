@@ -339,5 +339,14 @@
   "searchSimilar": "一致する場所は見つかりませんでした。名前が似ている場所：",
   "searchCount": "{count}件見つかりました",
   "searchFailed": "検索できませんでした。インターネット接続を確認してください。",
-  "placeKind": "{kind, select, peak{山} pass{峠} ridge{尾根} valley{谷} cape{岬} bay{湾・海峡} beach{浜} spring{湧水} onsen{温泉} cave{洞窟} rock{岩} wetland{湿原} lake{湖・池} waterfall{滝} dam{ダム} river{川・沢} hut{山小屋・避難小屋} camp{キャンプ場} viewpoint{展望地} sight{名所} island{島} town{都市・町村} hamlet{集落・地名} castle{城・城跡} lighthouse{灯台} station{駅} ski{スキー場} park{自然公園} trail{ハイキングコース} cycling{サイクリングルート} other{場所}}"
+  "placeKind": "{kind, select, peak{山} pass{峠} ridge{尾根} valley{谷} cape{岬} bay{湾・海峡} beach{浜} spring{湧水} onsen{温泉} cave{洞窟} rock{岩} wetland{湿原} lake{湖・池} waterfall{滝} dam{ダム} river{川・沢} hut{山小屋・避難小屋} camp{キャンプ場} viewpoint{展望地} sight{名所} island{島} town{都市・町村} hamlet{集落・地名} castle{城・城跡} lighthouse{灯台} station{駅} ski{スキー場} park{自然公園} trail{ハイキングコース} cycling{サイクリングルート} other{場所}}",
+  "tryDemo": "デバイスなしで試す",
+  "tryDemoNote": "架空の仲間が登場するデモです。無線での送信は行いません。",
+  "demoLine": "デモ：仲間は架空で、何も送信されません",
+  "demoDevice": "架空のデバイス",
+  "endDemo": "デモを終了",
+  "endDemoNote": "デモを終了するかアプリを閉じると、デモのメッセージとチームは消えます。付けた目印と保存した地図は残ります。",
+  "demoInvite": "これはお試し用の招待です。このチームには誰もいないので、実際のデバイスでは使わないでください。",
+  "demoChange": "デモで変わるのは架空のデバイスだけです。実際のチームには参加しません。",
+  "useDemoInvitation": "デモ用の招待を使う"
 }
