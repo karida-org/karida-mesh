@@ -231,21 +231,6 @@ void main() {
       (call) async =>
           call.method == 'Clipboard.getData' ? {'text': clipboard} : null,
     );
-    // A phone without a camera.
-    const camera = 'dev.steenbakker.mobile_scanner/scanner';
-    t.binding.defaultBinaryMessenger
-      ..setMockMethodCallHandler(
-        const MethodChannel('$camera/method'),
-        (call) async => call.method == 'state' ? 2 : null,
-      )
-      ..setMockStreamHandler(
-        const EventChannel('$camera/event'),
-        MockStreamHandler.inline(onListen: (_, _) {}),
-      )
-      ..setMockStreamHandler(
-        const EventChannel('$camera/deviceOrientation'),
-        MockStreamHandler.inline(onListen: (_, _) {}),
-      );
     await t.runAsync(() async {
       final c = make();
       await c.begin();

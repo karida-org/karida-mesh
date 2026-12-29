@@ -15,6 +15,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == CameraQuestion.REQUEST) CameraQuestion.answered(this)
         // The service started before the answer, and Android then hides its notification for good.
         val at = permissions.indexOf(android.Manifest.permission.POST_NOTIFICATIONS)
         if (at >= 0 && grantResults.getOrNull(at) == PackageManager.PERMISSION_GRANTED) KeepAliveService.showAgain()

@@ -12,3 +12,4 @@ First version, in development.
 - Notifications for new messages
 - Join a team by QR code or link, and invite others (with the simulated device only)
 - Start screen, light and dark
+- "About this app": version, source code and licences

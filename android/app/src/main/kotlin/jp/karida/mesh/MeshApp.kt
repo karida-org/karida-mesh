@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import androidx.core.content.pm.PackageInfoCompat
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -30,6 +31,7 @@ class MeshApp : Application() {
                     isNewScreen = false
                 }
                 "info" -> result.success(info())
+                "camera" -> CameraQuestion.answer(this, call.arguments as Boolean, result)
                 "keepAlive" -> result.success(keepAlive(call.arguments as Boolean))
                 else -> result.notImplemented()
             }
@@ -48,6 +50,7 @@ class MeshApp : Application() {
             "charging" to ((battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0),
             "lowPower" to power.isPowerSaveMode,
             "model" to "${Build.MANUFACTURER} ${Build.MODEL}",
+            "version" to packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${PackageInfoCompat.getLongVersionCode(it)})" },
             "system" to "Android ${Build.VERSION.RELEASE}",
             "unrestricted" to power.isIgnoringBatteryOptimizations(packageName),
         )

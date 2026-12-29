@@ -129,5 +129,15 @@
   "noRadioInLink": "この招待には、チームの無線設定が入っていません。デバイスの設定は「{radio}」のままです。誰ともつながらないときは、チームの無線設定を確認してください。",
   "newOne": "{name}（新しいチーム）",
   "oldOne": "{name}（デバイスにあるチーム）",
-  "unnamedTeam": "名前のないチーム"
+  "unnamedTeam": "名前のないチーム",
+  "aboutApp": "このアプリについて",
+  "version": "バージョン {version}",
+  "aboutLicence": "Karida Meshは、GNU General Public License バージョン3（GPL-3.0）で公開している自由ソフトウェアです。誰でも自由に使い、中身を調べ、改良し、配布できます。",
+  "sourceCode": "ソースコード",
+  "allLicences": "ライセンス一覧",
+  "allLicencesNote": "このアプリと、使用しているソフトウェアのライセンス",
+  "aboutMeshtastic": "デバイスとの通信には、Meshtasticプロジェクトが公開しているメッセージ定義を使っています。こちらのライセンスもGPL-3.0です。",
+  "messageDefinitions": "Meshtasticのメッセージ定義",
+  "trademark": "Meshtastic®は、Meshtastic LLCの登録商標です。Meshtasticの各ソフトウェアは、それぞれ異なるライセンスで公開されています。詳しくはGitHubをご覧ください。動作の保証はありません。ご自身の責任でお使いください。",
+  "independent": "Karida Meshは独自に開発したアプリです。Meshtastic LLCとの提携関係はなく、同社の承認を受けたものでもありません。"
 }

@@ -320,5 +320,22 @@
       }
     }
   },
-  "unnamedTeam": "Team without a name"
+  "unnamedTeam": "Team without a name",
+  "aboutApp": "About this app",
+  "version": "Version {version}",
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicence": "Karida Mesh is free software under the GNU General Public License, version 3 (GPL-3.0). Everybody may use, study, share and change it.",
+  "sourceCode": "Source code",
+  "allLicences": "All licences",
+  "allLicencesNote": "Of this app and of the software it contains",
+  "aboutMeshtastic": "To talk to the devices, the app uses the message definitions of the Meshtastic project, also under GPL-3.0.",
+  "messageDefinitions": "Meshtastic message definitions",
+  "trademark": "Meshtastic® is a registered trademark of Meshtastic LLC. Meshtastic software components are released under various licenses, see GitHub for details. No warranty is provided - use at your own risk.",
+  "independent": "Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC."
 }

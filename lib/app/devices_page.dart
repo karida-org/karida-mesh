@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../radio/radio_session.dart';
 import '../theme/mesh_theme.dart';
+import 'about_screen.dart';
 import 'app_controller.dart';
 import 'find_screen.dart';
 import 'my_device.dart';
@@ -45,6 +46,17 @@ class DevicesPage extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _DeviceCard(c, d),
                 ),
+              const SizedBox(height: 12),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AboutScreen(),
+                    ),
+                  ),
+                  child: Text(t.aboutApp),
+                ),
+              ),
             ],
           ),
         ),

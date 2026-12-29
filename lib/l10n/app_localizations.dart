@@ -873,6 +873,66 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Team without a name'**
   String get unnamedTeam;
+
+  /// No description provided for @aboutApp.
+  ///
+  /// In en, this message translates to:
+  /// **'About this app'**
+  String get aboutApp;
+
+  /// No description provided for @version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String version(String version);
+
+  /// No description provided for @aboutLicence.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida Mesh is free software under the GNU General Public License, version 3 (GPL-3.0). Everybody may use, study, share and change it.'**
+  String get aboutLicence;
+
+  /// No description provided for @sourceCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get sourceCode;
+
+  /// No description provided for @allLicences.
+  ///
+  /// In en, this message translates to:
+  /// **'All licences'**
+  String get allLicences;
+
+  /// No description provided for @allLicencesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Of this app and of the software it contains'**
+  String get allLicencesNote;
+
+  /// No description provided for @aboutMeshtastic.
+  ///
+  /// In en, this message translates to:
+  /// **'To talk to the devices, the app uses the message definitions of the Meshtastic project, also under GPL-3.0.'**
+  String get aboutMeshtastic;
+
+  /// No description provided for @messageDefinitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Meshtastic message definitions'**
+  String get messageDefinitions;
+
+  /// No description provided for @trademark.
+  ///
+  /// In en, this message translates to:
+  /// **'Meshtastic® is a registered trademark of Meshtastic LLC. Meshtastic software components are released under various licenses, see GitHub for details. No warranty is provided - use at your own risk.'**
+  String get trademark;
+
+  /// No description provided for @independent.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.'**
+  String get independent;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
