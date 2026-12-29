@@ -20,6 +20,8 @@ import 'package:karida_mesh/team/team_link.dart';
 import 'package:karida_mesh/theme/mesh_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'simple_map.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const device = MyDevice(SimulatedLink.id, 'Simulated');
@@ -99,7 +101,11 @@ void main() {
       await c.begin();
       await c.connect(device);
       await until(() => c.isReady);
-      await t.pumpWidget(KaridaMesh(c, locale: const Locale('ja')));
+      await t.pumpWidget(
+        KaridaMesh(c, locale: const Locale('ja'), map: SimpleMap.new),
+      );
+      await t.pump();
+      await t.tap(find.text('メッセージ').last);
       await t.pump();
       expect(find.text('了解'), findsOneWidget);
       await t.enterText(find.byType(TextField), 'half written');
@@ -198,7 +204,9 @@ void main() {
       await c.begin();
       await c.connect(device);
       await until(() => c.isReady);
-      await t.pumpWidget(KaridaMesh(c, locale: const Locale('en')));
+      await t.pumpWidget(
+        KaridaMesh(c, locale: const Locale('en'), map: SimpleMap.new),
+      );
       await t.pump();
       t
           .state<NavigatorState>(find.byType(Navigator).first)
@@ -364,7 +372,9 @@ void main() {
         await t.runAsync(() async {
           final c = make();
           await c.begin();
-          await t.pumpWidget(KaridaMesh(c, locale: Locale(lang)));
+          await t.pumpWidget(
+            KaridaMesh(c, locale: Locale(lang), map: SimpleMap.new),
+          );
           await t.pump();
           expect(t.takeException(), isNull);
           await c.connect(device);
@@ -391,8 +401,8 @@ void main() {
           t.view.resetViewInsets();
           await t.pump();
           final tabs = lang == 'ja'
-              ? ['メッセージ', 'チーム', 'デバイス']
-              : ['Messages', 'Team', 'Devices'];
+              ? ['地図', 'メッセージ', 'チーム', 'デバイス']
+              : ['Map', 'Messages', 'Team', 'Devices'];
           for (final tab in tabs) {
             await t.tap(find.text(tab).last);
             await t.pump(const Duration(milliseconds: 400));

@@ -12,6 +12,7 @@ import '../notify/notifier.dart';
 import '../radio/ble_mesh_link.dart';
 import '../radio/device_settings.dart';
 import '../radio/mesh_link.dart';
+import '../radio/place.dart';
 import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
 import '../radio/settings_writer.dart';
@@ -255,13 +256,15 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Map<int, Peer> _findPeers() {
     final own = current?.num;
     if (own == null) return const {};
+    final known = store.peers(own);
     return {
       // The device forgets people. Their messages must stay reachable, but
       // without a key nobody can write to them.
       for (final num in store.partners(own)) num: Peer(num),
-      for (final p in store.peers(own).values)
-        p.num: isReady ? p.with_(hasKey: false) : p,
-      if (isReady) ...data!.nodes,
+      for (final p in known.values) p.num: isReady ? p.with_(hasKey: false) : p,
+      if (isReady)
+        for (final p in data!.nodes.values)
+          p.num: p.with_(place: Place.newer(known[p.num]?.place, p.place)),
     };
   }
 

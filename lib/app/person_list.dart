@@ -59,28 +59,30 @@ class PersonList extends StatelessWidget {
               if (p.battery case final b?) Text(batteryText(t, b)),
             ],
           ),
-          onTap: () => _open(context, t, p),
+          onTap: () => tapPerson(context, c, p),
         );
       },
     );
   }
+}
 
-  void _open(BuildContext context, L10n t, Peer p) {
-    if (!p.hasKey && c.personMessages(p.num).isEmpty) {
-      showDialog<void>(
-        context: context,
-        builder: (x) => AlertDialog(
-          title: Text(t.noKeyTitle),
-          content: Text(t.noKey(p.label)),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(x), child: Text(t.close)),
-          ],
-        ),
-      );
-      return;
-    }
-    openPerson(context, c, p.num);
+/// Opens the messages with this person, or says why that is not possible.
+void tapPerson(BuildContext context, AppController c, Peer p) {
+  final t = L10n.of(context);
+  if (!p.hasKey && c.personMessages(p.num).isEmpty) {
+    showDialog<void>(
+      context: context,
+      builder: (x) => AlertDialog(
+        title: Text(t.noKeyTitle),
+        content: Text(t.noKey(p.label)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(x), child: Text(t.close)),
+        ],
+      ),
+    );
+    return;
   }
+  openPerson(context, c, p.num);
 }
 
 /// Opens the messages with one person.

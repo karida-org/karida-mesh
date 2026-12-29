@@ -1,0 +1,279 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:maplibre/maplibre.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/karida_colors.dart';
+import 'geo.dart';
+import 'map_input.dart';
+import 'map_kind.dart';
+import 'own_place.dart';
+import 'people_layer.dart';
+
+/// The real map, drawn by MapLibre.
+class PhoneMap extends StatefulWidget {
+  const PhoneMap(this.input, {super.key});
+  final MapInput input;
+
+  @override
+  State<PhoneMap> createState() => _PhoneMapState();
+}
+
+class _PhoneMapState extends State<PhoneMap> {
+  static const _area = 'mesh-area';
+  static const _patience = Duration(seconds: 12);
+  static const _slow = CameraAnimation.ease(
+    duration: Duration(milliseconds: 700),
+  );
+
+  MapController? _map;
+
+  /// Only while the style of [_in] is on the map.
+  StyleController? _style;
+  Timer? _tooLong;
+
+  /// Only while the map could not be loaded.
+  Timer? _offline;
+  late final AppLifecycleListener _life;
+
+  /// Names, trails and contour lines, if this style has a photo.
+  List<StyleLayer> _overPhoto = const [];
+
+  final _own = OwnPlace();
+
+  /// What the dot listens to. It begins with the last place.
+  late final Stream<UserLocation> _ownPlaces = Stream.multi((to) {
+    void tell() {
+      if (_own.value case final at?) to.add(at);
+    }
+
+    tell();
+    _own.addListener(tell);
+    to.onCancel = () => _own.removeListener(tell);
+  });
+
+  MapInput get _in => widget.input;
+
+  @override
+  void initState() {
+    super.initState();
+    _connect(_in.mover);
+    _life = AppLifecycleListener(onShow: _shownAgain, onResume: _shownAgain);
+    _own
+      ..addListener(_tellOwn)
+      ..wanted = _in.showOwn;
+    _startWaiting();
+  }
+
+  @override
+  void didUpdateWidget(PhoneMap old) {
+    super.didUpdateWidget(old);
+    _own.wanted = _in.showOwn;
+    if (old.input.style != _in.style) {
+      _style = null;
+      _startWaiting();
+      _watch();
+    }
+    if (_in.shown && !old.input.shown) _shownAgain();
+    if (old.input.names != _in.names) _showNames();
+    if (old.input.threeD != _in.threeD) {
+      _showRelief();
+      _move(
+        CameraUpdate.position(
+          pitch: _in.threeD ? MapCamera.tilt : 0,
+          bearing: 0,
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    _tooLong?.cancel();
+    _offline?.cancel();
+    _own
+      ..removeListener(_tellOwn)
+      ..dispose();
+    _in.mover
+      ..onGo = null
+      ..onNorth = null;
+    super.dispose();
+  }
+
+  /// Also called while the page is being built, so it answers a moment later.
+  void _tellOwn() => scheduleMicrotask(() {
+    if (!mounted) return;
+    _in.onOwn(switch (_own.value) {
+      null => null,
+      final l => Spot(
+        l.position.lat,
+        l.position.lon,
+        accuracy: l.accuracy ?? 0,
+      ),
+    });
+  });
+
+  void _connect(MapMover mover) => mover
+    ..onGo = ((c) => _move(
+      CameraUpdate.position(
+        center: Geographic(lon: c.at.lon, lat: c.at.lat),
+        zoom: c.zoom,
+      ),
+    ))
+    ..onNorth = (() => _move(const CameraUpdate.position(bearing: 0)));
+
+  void _move(CameraUpdate to) =>
+      unawaited(_map?.animateCamera(to, animation: _slow));
+
+  void _startWaiting() {
+    _tooLong?.cancel();
+    _tooLong = Timer(_patience, () {
+      // A hidden map does not load anything.
+      if (!_in.shown || !OwnPlace.appIsOpen) return _startWaiting();
+      _failed();
+    });
+  }
+
+  /// The time while nobody could see the map does not count.
+  void _shownAgain() {
+    if (_style == null && !_in.empty) _startWaiting();
+  }
+
+  void _watch() {
+    _offline?.cancel();
+    if (!_in.empty) return;
+    var was = MapLibreNetwork.deviceOnline ?? true;
+    _offline = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (!_in.shown || !OwnPlace.appIsOpen) return;
+      final online = MapLibreNetwork.deviceOnline ?? true;
+      // With a weak connection it is worth a try from time to time.
+      if (online && (!was || timer.tick >= 40)) return _in.onAgain();
+      was = online;
+    });
+  }
+
+  void _failed() {
+    _tooLong?.cancel();
+    if (mounted && _style == null && !_in.empty) _in.onFailed();
+  }
+
+  void _onStyle(StyleController style) {
+    if (!mounted) return;
+    _tooLong?.cancel();
+    _style = style;
+    final all = style.layers.toList();
+    final photo = all.indexWhere((l) => l.id == 'photo');
+    _overPhoto = photo < 0
+        ? const []
+        : [
+            for (final l in all.skip(photo + 1))
+              if (l.visible && !l.id.startsWith(_area)) l,
+          ];
+    _showNames();
+    style.sky
+      ..skyColor = const .literal(Color(0xFF8FC1EA))
+      ..horizonColor = const .literal(Color(0xFFE6EEF5))
+      ..fogColor = const .literal(Color(0xFFE6EEF5))
+      ..fogGroundBlend = const .literal(0.8);
+    _showRelief();
+  }
+
+  void _showNames() {
+    if (_style == null) return;
+    for (final l in _overPhoto) {
+      l.visible = _in.names;
+    }
+  }
+
+  void _showRelief() {
+    final style = _style;
+    if (style == null || _in.empty) return;
+    style.setTerrain(_in.threeD ? const StyleTerrain(sourceId: relief) : null);
+  }
+
+  @override
+  Widget build(BuildContext context) => MapLibreMap(
+    paused: !_in.shown,
+    options: MapOptions(
+      style: _in.style.startsWith('{')
+          ? MapStyle.json(_in.style)
+          : MapStyle.url(_in.style),
+      initCamera: CameraUpdate.position(
+        center: Geographic(lon: _in.start.at.lon, lat: _in.start.at.lat),
+        zoom: _in.start.zoom,
+        pitch: _in.threeD ? MapCamera.tilt : 0,
+      ),
+      minZoom: 4,
+      maxZoom: 18,
+      maxPitch: const PitchLimit.fixed(75),
+      // Without 3D, north is always up, so that nobody gets lost by a wrong
+      // touch.
+      movements: MapMovements(rotate: _in.threeD, pitch: _in.threeD),
+    ),
+    onMapCreated: (map) => _map = map,
+    onStyleLoaded: _onStyle,
+    onError: (e) {
+      if (e.kind == MapErrorKind.style || e.kind == MapErrorKind.styleParse) {
+        _failed();
+      }
+    },
+    onClick: (_) => _in.onGround(),
+    onCameraMoveEnd: (e) {
+      if (!mounted) return;
+      final c = e.camera;
+      _in.onMoved(
+        MapCamera(
+          Spot(c.center.lat, c.center.lon),
+          max(0, c.zoom),
+          bearing: c.bearing,
+          pitch: c.pitch,
+        ),
+      );
+    },
+    layers: [
+      if (_in.area case final a?) ...[
+        PolygonLayer(
+          id: '$_area-fill',
+          polygons: [
+            Feature(
+              geometry: Polygon.from([
+                [for (final s in a) Geographic(lon: s.lon, lat: s.lat)],
+              ]),
+            ),
+          ],
+          color: const .literal(KaridaLightColors.sky),
+          opacity: const .literal(0.2),
+          outlineColor: const .literal(Color(0x00000000)),
+        ),
+        PolylineLayer(
+          id: '$_area-line',
+          polylines: [
+            Feature(
+              geometry: LineString.from([
+                for (final s in a) Geographic(lon: s.lon, lat: s.lat),
+              ]),
+            ),
+          ],
+          color: const .literal(Color(0xFF3B4D8F)),
+          width: const .literal(2),
+          dashArray: const .literal([3, 2]),
+        ),
+      ],
+    ],
+    children: [
+      // Without a known place there is no dot, not even an old one.
+      ValueListenableBuilder(
+        valueListenable: _own,
+        builder: (_, at, _) => at == null
+            ? const SizedBox.shrink()
+            : UserLocationLayer(
+                locations: _ownPlaces,
+                style: const UserLocationStyle(color: KaridaLightColors.action),
+              ),
+      ),
+      PeopleLayer(_in.marks, selected: _in.selected, onMark: _in.onMark),
+    ],
+  );
+}

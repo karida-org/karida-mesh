@@ -127,6 +127,26 @@ class SimulatedLink implements MeshLink {
     ),
   );
 
+  void receivePlace(double lat, double lon, {int from = hana, int? time}) =>
+      receive(
+        FromRadio(
+          packet: MeshPacket(
+            from: from,
+            to: 0xffffffff,
+            rxTime: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+            decoded: Data(
+              portnum: PortNum.POSITION_APP,
+              payload: Position(
+                latitudeI: (lat * 1e7).round(),
+                longitudeI: (lon * 1e7).round(),
+                time: time,
+                precisionBits: 32,
+              ).writeToBuffer(),
+            ),
+          ),
+        ),
+      );
+
   void receiveBattery(int level) => receive(
     FromRadio(
       packet: MeshPacket(
@@ -316,6 +336,7 @@ class SimulatedLink implements MeshLink {
   static bool _isTeam(MeshPacket p) => p.to == 0xffffffff;
   static const own = 0x3f2a;
   static const hana = 0x91c4;
+  static const tanaka = 0x77aa;
 
   void report(int packetId, {required int from}) => receive(
     FromRadio(
@@ -337,11 +358,12 @@ class SimulatedLink implements MeshLink {
 
   void _answer(int number) {
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    NodeInfo node(int num, String name, int battery) => NodeInfo(
+    NodeInfo node(int num, String name, int battery, [Position? p]) => NodeInfo(
       num: num,
       user: User(longName: name, publicKey: List.filled(32, num & 0xff)),
       lastHeard: now - 60,
       deviceMetrics: DeviceMetrics(batteryLevel: battery),
+      position: p,
     );
     _queue.addAll([
       FromRadio(myInfo: MyNodeInfo(myNodeNum: own)),
@@ -362,9 +384,31 @@ class SimulatedLink implements MeshLink {
           ),
         ),
       ),
-      FromRadio(nodeInfo: node(hana, 'Hana', 64)),
       FromRadio(
-        nodeInfo: NodeInfo(num: 0x77aa, user: User(longName: 'Tanaka')),
+        nodeInfo: node(
+          hana,
+          'Hana',
+          64,
+          // In the Tanzawa mountains.
+          Position(
+            latitudeI: 354561230,
+            longitudeI: 1391647890,
+            time: now - 120,
+          ),
+        ),
+      ),
+      FromRadio(
+        nodeInfo: NodeInfo(
+          num: tanaka,
+          user: User(longName: 'Tanaka'),
+          lastHeard: now - 3 * 60,
+          // Rounded by the device: the middle of a square of about 1.5 km.
+          position: Position(
+            latitudeI: (354450000 >> 17 << 17) + (1 << 16),
+            longitudeI: (1391400000 >> 17 << 17) + (1 << 16),
+            time: now - 25 * 60,
+          ),
+        ),
       ),
       FromRadio(configCompleteId: number),
     ]);

@@ -4,22 +4,27 @@ import '../data/message.dart';
 import '../l10n/app_localizations.dart';
 import 'app_controller.dart';
 import 'devices_page.dart';
+import 'map/map_input.dart';
+import 'map/map_page.dart';
 import 'messages_page.dart';
 import 'person_list.dart';
 import 'team_page.dart';
 import 'widgets.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen(this.c, {super.key});
+  const HomeScreen(this.c, {required this.map, super.key});
   final AppController c;
+  final MapBuilder map;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const _map = 0, _messages = 1, _devices = 3;
+
   // Without a device there is nothing else to do than to add one.
-  late int _page = widget.c.current == null ? 2 : 0;
+  late int _page = widget.c.current == null ? _devices : _map;
 
   /// Messages: the whole team, or one person.
   bool _team = true;
@@ -51,7 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // A message to another own device: the user has to choose that one first.
     final here = person || talk == c.teamTalk;
     setState(() {
-      _page = here ? 0 : 2;
+      _page = here ? _messages : _devices;
       if (here) _team = !person;
     });
     if (person) openPerson(context, c, peer);
@@ -74,9 +79,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: IndexedStack(
                   index: _page,
                   children: [
+                    MapPage(
+                      c,
+                      visible: _page == _map && front,
+                      map: widget.map,
+                    ),
                     MessagesPage(
                       c,
-                      visible: _page == 0 && front,
+                      visible: _page == _messages && front,
                       team: _team,
                       onTeam: (v) => setState(() => _team = v),
                     ),
@@ -96,6 +106,10 @@ class _HomeScreenState extends State<HomeScreen> {
           setState(() => _page = i);
         },
         destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.map_outlined),
+            label: t.tabMap,
+          ),
           NavigationDestination(
             icon: ListenableBuilder(
               listenable: c,

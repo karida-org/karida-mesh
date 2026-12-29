@@ -1,1 +1,3 @@
 #include "Generated.xcconfig"
+// The map has no version for the simulator on Intel Macs.
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64
