@@ -5,6 +5,8 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 ## Unreleased
 
 - "Delete account" opens the page of Karida Cloud that explains the steps and what is kept (only in builds with sign-in)
+- Repaired: the page with all licences was empty and showed an error
+- iPhone (not released yet): a tap or a pull closes the keyboard, the questions of the system are in Japanese or English, a button opens the settings after the camera or Bluetooth was refused, and the notification for a quick answer arrives also after leaving the app
 
 ## 0.1.0 (2026-12-30)
 
