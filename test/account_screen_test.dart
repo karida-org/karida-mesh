@@ -169,11 +169,11 @@ void main() {
       expect(find.text('site.test/app/account/security'), findsOneWidget);
       expect(opened, isEmpty);
       await tap(l.deleteAccountOpen);
-      expect(opened, ['https://site.test/app/account/security']);
-      expect(find.text(l.deleteAccountHow), findsOneWidget);
+      expect(opened, ['https://site.test/app/account/security#delete-account']);
+      expect(find.text(l.deleteAccountWhat), findsOneWidget);
       browser = true;
       await tap(l.deleteAccountOpen);
-      expect(find.text(l.deleteAccountHow), findsNothing);
+      expect(find.text(l.deleteAccountWhat), findsNothing);
       expect(account.state, AccountState.signedIn);
 
       await tap(l.signOut);

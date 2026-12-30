@@ -997,10 +997,6 @@ class L10nJa extends L10n {
       '削除はKarida Cloudのウェブサイトで行います。アカウントと、Karida Cloudに保存したデータ（デバイス、位置情報、メンバーがあなただけの組織とそのデバイスなど）がすべて完全に削除され、元に戻せません。注文の記録は残ります。このアプリのメッセージやデバイスの情報は、スマートフォンに残ります。';
 
   @override
-  String get deleteAccountHow =>
-      'ウェブサイトでログインを求められた場合は、ログイン後にメニューの「アカウント」から「セキュリティ」を開いてください。削除ボタンはページの一番下にあります。';
-
-  @override
   String get deleteAccountOpen => 'ウェブサイトを開く';
 
   @override

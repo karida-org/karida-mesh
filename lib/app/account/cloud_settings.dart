@@ -19,8 +19,9 @@ class CloudSettings {
 
   String get confirmPage => '$site/confirm';
 
-  /// Here people delete their account.
-  Uri get deletePage => Uri.parse('$site/app/account/security');
+  /// Here people delete their account. Who is not signed in on the website comes
+  /// back to it after signing in.
+  Uri get deletePage => Uri.parse('$site/app/account/security#delete-account');
 
   static const _url = String.fromEnvironment('CLOUD_URL');
   static const _key = String.fromEnvironment('CLOUD_KEY');
