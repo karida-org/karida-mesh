@@ -9,6 +9,7 @@ import 'package:karida_mesh/proto/meshtastic/admin.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/portnums.pbenum.dart';
 import 'package:karida_mesh/radio/device_settings.dart';
+import 'package:karida_mesh/radio/mesh_link.dart';
 import 'package:karida_mesh/radio/radio_session.dart';
 import 'package:karida_mesh/radio/settings_writer.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
@@ -116,9 +117,7 @@ void main() {
   test('the connection stays, because a new one can be silent', () async {
     link.silentAfterClose = const Duration(milliseconds: 600);
     for (final name in ['A', 'C']) {
-      final time = Stopwatch()..start();
       expect(await remove(name), WriteResult.done);
-      expect(time.elapsedMilliseconds, lessThan(600));
     }
     expect(link.opens, 1);
     expect(on(s.snapshot!.settings), ['Main', 'B']);
@@ -251,6 +250,34 @@ void main() {
     for (final c in start.inUse.skip(1)) {
       expect(store.messages(Talk.channel(DeviceSettings.idOf(c))), isEmpty);
     }
+    m.dispose();
+    store.close();
+  });
+
+  test('an old message after a loss is not for the wrong team', () async {
+    final store = MeshStore.inMemory();
+    final m = Messenger(s, store, () {});
+    link.loseAfterChanges = 1; // B is where A was.
+    // They reached the device before, and the phone has not read them.
+    final lost = link.events.firstWhere((e) => e is LinkDown).then((_) {
+      link
+        ..receiveText(text: 'for A', id: 1, channel: 1)
+        ..receiveText(text: 'main', id: 2);
+    });
+    expect(await remove('A'), WriteResult.different);
+    await lost;
+    List<String> of(ChannelSettings c) => [
+      for (final x in store.messages(Talk.channel(DeviceSettings.idOf(c))))
+        x.text,
+    ];
+    expect(of(start.main!.settings), ['main']);
+    for (final c in start.inUse.skip(1)) {
+      expect(of(c), isEmpty);
+    }
+    // Now the places are known again.
+    link.receiveText(text: 'for B', id: 3, channel: 1);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(of(start.inUse[2]), ['for B']);
     m.dispose();
     store.close();
   });

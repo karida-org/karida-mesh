@@ -226,7 +226,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   void _onSession() {
     final s = session;
     if (s == null || _disposed) return;
-    if (s.state == RadioState.ready && _lastState != RadioState.ready) {
+    if (s.state == RadioState.ready &&
+        (_lastState != RadioState.ready ||
+            current?.channelId != s.snapshot!.main?.id)) {
       _onReady(s);
     }
     _lastState = s.state;

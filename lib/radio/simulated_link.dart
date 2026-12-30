@@ -136,7 +136,8 @@ class SimulatedLink implements MeshLink {
 
   void _drop(String why) {
     _up = false;
-    _queue.clear();
+    // Messages wait in the device until the phone is back.
+    _queue.removeWhere((m) => !m.hasPacket());
     _events.add(LinkDown(why));
   }
 
@@ -325,6 +326,7 @@ class SimulatedLink implements MeshLink {
     current = saved;
     _editing = false;
     if (_up) _drop('restart');
+    _queue.clear();
     _tryConnect();
   }
 
@@ -458,6 +460,8 @@ class SimulatedLink implements MeshLink {
       deviceMetrics: DeviceMetrics(batteryLevel: battery),
       position: p,
     );
+    final waiting = _queue.where((m) => m.hasPacket()).toList();
+    _queue.clear();
     _queue.addAll([
       FromRadio(myInfo: MyNodeInfo(myNodeNum: own)),
       FromRadio(nodeInfo: node(own, 'T1000-E$_mark', 82)),
@@ -501,6 +505,7 @@ class SimulatedLink implements MeshLink {
         ),
       ),
       FromRadio(configCompleteId: number),
+      ...waiting,
     ]);
   }
 

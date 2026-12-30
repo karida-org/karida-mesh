@@ -179,7 +179,14 @@ class SettingsWriter {
       look();
       // If the connection has ended, it comes back and reads by itself.
       if (session.state == RadioState.ready) unawaited(session.readAgain());
-      return await back.future.timeout(restartTime, onTimeout: () => null);
+      final fresh = await back.future.timeout(
+        restartTime,
+        onTimeout: () => null,
+      );
+      // Without a restart, messages from before can still wait in the device,
+      // with the old places of the teams. This answer comes after them.
+      if (fresh != null) await _channel(0);
+      return fresh;
     } finally {
       session.removeListener(look);
     }
