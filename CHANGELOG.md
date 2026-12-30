@@ -4,6 +4,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- Sign in to your Karida account with a code by email, now also in the builds for the internal test. The builds for closed and public tests still have no sign-in
 - "Delete account" opens the page of Karida Cloud that explains the steps and what is kept (only in builds with sign-in)
 
 ## 0.1.0 (2026-12-30)
