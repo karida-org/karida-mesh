@@ -24,6 +24,7 @@ class _NoBluetooth extends Fake implements UniversalBlePlatform {
 class _Off extends Fake implements UniversalBlePlatform {
   final power = StreamController<AvailabilityState>.broadcast();
   int scans = 0;
+  int asked = 0;
   AvailabilityState now = AvailabilityState.poweredOn;
 
   void turn(AvailabilityState s) {
@@ -32,7 +33,10 @@ class _Off extends Fake implements UniversalBlePlatform {
   }
 
   @override
-  Future<AvailabilityState> getBluetoothAvailabilityState() async => now;
+  Future<AvailabilityState> getBluetoothAvailabilityState() async {
+    asked++;
+    return now;
+  }
 
   @override
   Stream<AvailabilityState> get availabilityStream => power.stream;
@@ -108,7 +112,7 @@ void main() {
       final phone = _Off();
       UniversalBle.setInstance(phone);
       // Nothing comes from the stream then: a connection already listens.
-      if (fromTheStart) phone.now = AvailabilityState.poweredOff;
+      if (fromTheStart) phone.now = AvailabilityState.resetting;
       await t.pumpWidget(
         MaterialApp(
           theme: MeshTheme.light,
@@ -147,4 +151,25 @@ void main() {
       await phone.power.close();
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
+
+  testWidgets('Android: as before, no question and no hint', (t) async {
+    final phone = _Off()..now = AvailabilityState.poweredOff;
+    UniversalBle.setInstance(phone);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: MeshTheme.light,
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: const FindScreen(),
+      ),
+    );
+    phone.turn(AvailabilityState.poweredOff);
+    await t.pump();
+    await t.pump();
+    final hint = lookupL10n(const Locale('en')).btProblem;
+    expect(find.text(hint), findsNothing);
+    expect((phone.asked, phone.scans), (0, 1));
+    await t.pumpWidget(const SizedBox());
+    await phone.power.close();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }
