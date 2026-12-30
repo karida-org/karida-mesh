@@ -2,7 +2,9 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../radio/place.dart';
 import '../radio/radio_snapshot.dart';
+import 'block_store.dart';
 import 'message.dart';
+import 'rules_store.dart';
 import 'track_store.dart';
 import 'waypoint_store.dart';
 
@@ -18,6 +20,8 @@ class MeshStore {
   final Database _db;
   late final waypoints = WaypointStore(_db);
   late final tracks = TrackStore(_db);
+  late final blocked = BlockStore(_db);
+  late final rules = RulesStore(_db);
 
   void _setUp() {
     if (_db.userVersion < 1) {
@@ -78,6 +82,22 @@ class MeshStore {
         COMMIT;
       ''');
     }
+    if (_db.userVersion < 5) {
+      _db.execute('''
+        BEGIN;
+        ${BlockStore.table}
+        PRAGMA user_version = 5;
+        COMMIT;
+      ''');
+    }
+    if (_db.userVersion < 6) {
+      _db.execute('''
+        BEGIN;
+        ${RulesStore.table}
+        PRAGMA user_version = 6;
+        COMMIT;
+      ''');
+    }
     _db.execute('BEGIN; ${TrackStore.tables} COMMIT;');
     // The app was closed while a message was on its way to the device.
     _db.execute(
@@ -102,10 +122,12 @@ class MeshStore {
     return _db.updatedRows > 0;
   }
 
-  /// The newest messages of a conversation, oldest first.
+  /// The newest messages of a conversation, oldest first. Those of blocked
+  /// people stay in the database, but nothing here gives them out.
   List<Message> messages(String talk, {int limit = 200}) => [
     for (final r in _db.select(
-      'SELECT * FROM messages WHERE talk = ? ORDER BY id DESC LIMIT ?',
+      'SELECT * FROM messages WHERE talk = ? AND ${BlockStore.notBlocked} '
+      'ORDER BY id DESC LIMIT ?',
       [talk, limit],
     ))
       _message(r),
@@ -115,7 +137,8 @@ class MeshStore {
   List<Message> unseen(String talk) => [
     for (final r in _db.select(
       'SELECT * FROM messages WHERE talk = ?1 AND delivery IS NULL AND id > '
-      'coalesce((SELECT message FROM seen WHERE talk = ?1), 0) ORDER BY id',
+      'coalesce((SELECT message FROM seen WHERE talk = ?1), 0) '
+      'AND ${BlockStore.notBlocked} ORDER BY id',
       [talk],
     ))
       _message(r),
@@ -127,10 +150,24 @@ class MeshStore {
       'SELECT m.talk, count(*) AS n FROM messages m '
       'LEFT JOIN seen s ON s.talk = m.talk '
       'WHERE m.delivery IS NULL AND m.id > coalesce(s.message, 0) '
+      'AND ${BlockStore.notBlocked} '
       'GROUP BY m.talk',
     ))
       r['talk'] as String: r['n'] as int,
   };
+
+  /// The conversations with a new message from [num], also of other teams and
+  /// other own devices.
+  List<String> newTalksOf(int num) => [
+    for (final r in _db.select(
+      'SELECT DISTINCT m.talk FROM messages m '
+      'LEFT JOIN seen s ON s.talk = m.talk '
+      'WHERE m.sender = ? AND m.delivery IS NULL '
+      'AND m.id > coalesce(s.message, 0)',
+      [num],
+    ))
+      r['talk'] as String,
+  ];
 
   void markSeen(String talk) => _db.execute(
     'INSERT OR REPLACE INTO seen '

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_code_scanner_plus/qr_code_scanner_plus.dart';
 
@@ -99,11 +100,17 @@ class _QrScannerState extends State<QrScanner> {
                 child: Text(t.cameraRefused, textAlign: TextAlign.center),
               ),
             ),
-            // After allowing the camera in the settings of the phone.
-            TextButton(
-              onPressed: () => _check(ask: true),
-              child: Text(t.tryAgain),
-            ),
+            // An iPhone asks only once. Android can ask again.
+            if (defaultTargetPlatform == TargetPlatform.iOS)
+              TextButton(
+                onPressed: Phone.openSettings,
+                child: Text(t.openSettings),
+              )
+            else
+              TextButton(
+                onPressed: () => _check(ask: true),
+                child: Text(t.tryAgain),
+              ),
           ],
         ),
       ),

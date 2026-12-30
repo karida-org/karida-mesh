@@ -6,7 +6,13 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 - Record your track on Android: start it under "Records" on the map, pause, continue and finish, also in the notification and with the screen off. Every position is saved at once. After a crash, an update or a restart of the phone you can continue or finish it. Your tracks are on the map and in a list, with date, distance and time. They stay on the phone, unless you share one as a GPX file
 - Share all waypoints as a GPX file
+- Removing a team normally no longer restarts the device. If a restart is needed, the app says so before. Undo still restarts it
+- Block a person, with the button next to a message: their messages and notifications are hidden on your phone. "Blocked people" in the "Team" tab undoes it. The person stays in the team
+- Report a message or a person to Karida, by an email that you see and send yourself
+- Short rules for messages, to agree to once before the first message. They are also under "About this app", with an address to contact
 - "Delete account" opens the page of Karida Cloud that explains the steps and what is kept (only in builds with sign-in)
+- Repaired: the page with all licences was empty and showed an error
+- iPhone (not released yet): a tap or a pull closes the keyboard, the questions of the system are in Japanese or English, a button opens the settings after the camera or Bluetooth was refused, the search for a device says when Bluetooth is off, and the notification for a quick answer arrives also after leaving the app
 
 ## 0.1.0 (2026-12-30)
 

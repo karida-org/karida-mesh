@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -9,7 +7,9 @@ import 'app/account/account_controller.dart';
 import 'app/account/account_scope.dart';
 import 'app/account/cloud_settings.dart';
 import 'app/app_controller.dart';
+import 'app/close_keyboard.dart';
 import 'app/home_screen.dart';
+import 'app/licences.dart';
 import 'app/map/map_input.dart';
 import 'app/map/phone_areas.dart';
 import 'app/map/phone_map.dart';
@@ -24,12 +24,7 @@ import 'report/error_reports.dart';
 import 'theme/mesh_theme.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(const [
-      'M PLUS Rounded 1c',
-    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
-  });
+  startWithLicences();
   final folder = await getApplicationSupportDirectory();
   // Only Karida's own builds have an address, see docs/releasing.md.
   final address = ReportAddress.from(
@@ -86,9 +81,12 @@ class KaridaMesh extends StatelessWidget {
     locale: locale,
     localizationsDelegates: L10n.localizationsDelegates,
     supportedLocales: L10n.supportedLocales,
-    builder: opening
-        ? (_, app) => Opening(skip: controller.openTalk, child: app!)
-        : null,
+    builder: (_, app) {
+      final screens = CloseKeyboard(child: app!);
+      return opening
+          ? Opening(skip: controller.openTalk, child: screens)
+          : screens;
+    },
     home: HomeScreen(controller, map: map, areas: areas, search: search),
   );
 }

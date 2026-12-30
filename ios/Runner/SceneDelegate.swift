@@ -19,4 +19,48 @@ class SceneDelegate: FlutterSceneDelegate {
     window.makeKeyAndVisible()
     super.scene(scene, willConnectTo: session, options: connectionOptions)
   }
+
+  private let aWhile = AWhileLonger()
+
+  override func sceneDidEnterBackground(_ scene: UIScene) {
+    super.sceneDidEnterBackground(scene)
+    aWhile.begin()
+  }
+
+  override func sceneWillEnterForeground(_ scene: UIScene) {
+    aWhile.end()
+    super.sceneWillEnterForeground(scene)
+  }
+
+  override func sceneDidDisconnect(_ scene: UIScene) {
+    aWhile.end()
+    super.sceneDidDisconnect(scene)
+  }
+}
+
+/// iOS stops an app about a second after the user leaves it. Later only the
+/// radio wakes it up. This asks for some more time, so that what was just
+/// started can end: a message on its way, a map area, the answer in the demo.
+final class AWhileLonger {
+  private static let seconds: TimeInterval = 20
+  private var task = UIBackgroundTaskIdentifier.invalid
+  private var timer: Timer?
+
+  func begin() {
+    end()
+    // iOS may want it back earlier, and closes the app if it does not get it.
+    task = UIApplication.shared.beginBackgroundTask { [weak self] in self?.end() }
+    if task == .invalid { return }
+    timer = Timer.scheduledTimer(withTimeInterval: Self.seconds, repeats: false) { [weak self] _ in
+      self?.end()
+    }
+  }
+
+  func end() {
+    timer?.invalidate()
+    timer = nil
+    if task == .invalid { return }
+    UIApplication.shared.endBackgroundTask(task)
+    task = .invalid
+  }
 }

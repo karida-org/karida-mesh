@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../log/app_log.dart';
+import '../proto/meshtastic/channel.pb.dart';
 import '../proto/meshtastic/mesh.pb.dart';
 import '../proto/meshtastic/portnums.pbenum.dart';
 import 'mesh_link.dart';
@@ -66,9 +67,16 @@ class RadioSession extends ChangeNotifier {
   /// The device may report settings that it has not saved.
   bool unsaved = false;
 
+  /// The device may still wait for the end of a change that was cut off. Until
+  /// it restarts, it then keeps every change in its memory only.
+  bool editing = false;
+
   /// [SettingsWriter] is at work. The device may already use other channels
   /// than the ones in [snapshot].
   bool changing = false;
+
+  /// While [changing]: the first channel, the team in use, stays the same.
+  bool mainStays = false;
   int packets = 0;
 
   final _packets = StreamController<MeshPacket>.broadcast(sync: true);
@@ -145,6 +153,12 @@ class RadioSession extends ChangeNotifier {
   /// Reads everything again, with a new connection.
   Future<void> readAgain() async {
     if (_isUp) await _restart('settings changed');
+  }
+
+  /// The device was asked for all its channels, and has answered this.
+  void takeChannels(List<Channel> all) {
+    snapshot!.takeChannels(all);
+    notifyListeners();
   }
 
   void _onEvent(LinkEvent e) {
