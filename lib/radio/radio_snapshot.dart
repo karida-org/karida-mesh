@@ -132,23 +132,32 @@ class RadioSnapshot {
       case FromRadio_PayloadVariant.nodeInfo:
         _addNode(m.nodeInfo);
       case FromRadio_PayloadVariant.channel:
-        final c = m.channel;
-        _channels.add(c);
-        if (c.role != Channel_Role.DISABLED) {
-          final real = settings.channels[c.index].settings;
-          channels[c.index] = ChannelInfo(
-            c.index,
-            DeviceSettings.idOf(real),
-            c.settings.name,
-            isMain: c.role == Channel_Role.PRIMARY,
-            isPublic: DeviceSettings.isPublic(real),
-          );
-        }
+        _addChannel(m.channel);
       case FromRadio_PayloadVariant.config:
         if (m.config.hasLora()) _addLora(m.config.lora);
       default:
         break; // The security part holds keys: not kept on purpose.
     }
+  }
+
+  /// All channels, read again later.
+  void takeChannels(List<Channel> all) {
+    _channels.clear();
+    channels.clear();
+    all.forEach(_addChannel);
+  }
+
+  void _addChannel(Channel c) {
+    _channels.add(c);
+    if (c.role == Channel_Role.DISABLED) return;
+    final real = settings.channels[c.index].settings;
+    channels[c.index] = ChannelInfo(
+      c.index,
+      DeviceSettings.idOf(real),
+      c.settings.name,
+      isMain: c.role == Channel_Role.PRIMARY,
+      isPublic: DeviceSettings.isPublic(real),
+    );
   }
 
   void _addLora(Config_LoRaConfig c) {

@@ -121,6 +121,7 @@ class SettingsWriter {
     final before = session.snapshot!.settings;
     if (before.sameAs(target)) return WriteResult.done;
     DeviceSettings? fresh;
+    var answers = true;
     try {
       session.changing = session.mainStays = true;
       try {
@@ -129,6 +130,7 @@ class SettingsWriter {
           // The device keeps only a few messages that it has not handled yet,
           // and drops the oldest. So never send the next one too early.
           final now = await _channel(c.index);
+          answers = now != null;
           if (now == null || !DeviceSettings.sameChannel(now, c)) {
             session.log.add('settings_write_stopped');
             break;
@@ -136,9 +138,10 @@ class SettingsWriter {
         }
       } catch (_) {
         // Reading tells us how far we came.
+        answers = false;
         session.log.add('settings_write_interrupted');
       }
-      fresh = await _readBack();
+      fresh = await _readBack(answers: answers);
     } finally {
       session.changing = session.mainStays = false;
     }
@@ -153,8 +156,13 @@ class SettingsWriter {
   }
 
   /// Everything the device has now, or null if it does not come back in time.
-  Future<DeviceSettings?> _readBack() async {
+  ///
+  /// As long as the device [answers], the connection stays. A new one right
+  /// after the old one can be silent for 30 seconds on Android, because the
+  /// phone has not really ended the old one yet.
+  Future<DeviceSettings?> _readBack({required bool answers}) async {
     final old = session.snapshot;
+    if (answers && await _readChannels()) return session.snapshot!.settings;
     final back = Completer<DeviceSettings?>();
     void look() {
       final state = session.state;
@@ -175,6 +183,18 @@ class SettingsWriter {
     } finally {
       session.removeListener(look);
     }
+  }
+
+  /// Asks for all channels, one by one. False if an answer is missing.
+  Future<bool> _readChannels() async {
+    final all = <Channel>[];
+    for (var i = 0; i < DeviceSettings.places; i++) {
+      final c = await _channel(i);
+      if (c == null) return false;
+      all.add(c);
+    }
+    session.takeChannels(all);
+    return true;
   }
 
   /// Sends [changes] and the commit. Returns what the device reports after

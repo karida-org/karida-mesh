@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../log/app_log.dart';
+import '../proto/meshtastic/channel.pb.dart';
 import '../proto/meshtastic/mesh.pb.dart';
 import '../proto/meshtastic/portnums.pbenum.dart';
 import 'mesh_link.dart';
@@ -152,6 +153,12 @@ class RadioSession extends ChangeNotifier {
   /// Reads everything again, with a new connection.
   Future<void> readAgain() async {
     if (_isUp) await _restart('settings changed');
+  }
+
+  /// The device was asked for all its channels, and has answered this.
+  void takeChannels(List<Channel> all) {
+    snapshot!.takeChannels(all);
+    notifyListeners();
   }
 
   void _onEvent(LinkEvent e) {

@@ -106,8 +106,51 @@ void main() {
     // The next one waits until the device has answered for the one before.
     expect(
       [for (final m in admin()) m.hasSetChannel() ? 'set' : 'ask'],
-      ['set', 'ask', 'set', 'ask', 'set', 'ask'],
+      [
+        for (var i = 0; i < 3; i++) ...['set', 'ask'],
+        for (var i = 0; i < DeviceSettings.places; i++) 'ask', // To compare.
+      ],
     );
+  });
+
+  test('the connection stays, because a new one can be silent', () async {
+    link.silentAfterClose = const Duration(milliseconds: 600);
+    for (final name in ['A', 'C']) {
+      final time = Stopwatch()..start();
+      expect(await remove(name), WriteResult.done);
+      expect(time.elapsedMilliseconds, lessThan(600));
+    }
+    expect(link.opens, 1);
+    expect(on(s.snapshot!.settings), ['Main', 'B']);
+    expect(s.snapshot!.channels.keys, [0, 1]);
+    expect(s.snapshot!.channels[1]!.name, 'B');
+
+    // This is what would happen with a new connection.
+    final time = Stopwatch()..start();
+    await s.readAgain();
+    await ready();
+    expect(time.elapsedMilliseconds, greaterThanOrEqualTo(600));
+    expect(on(s.snapshot!.settings), ['Main', 'B']);
+  });
+
+  test(
+    'no answer, and the new connection is silent: it takes longer',
+    () async {
+      link
+        ..hidesChannels = true
+        ..silentAfterClose = const Duration(milliseconds: 300);
+      expect(await remove('C'), WriteResult.done);
+      expect(on(s.snapshot!.settings), ['Main', 'A', 'B']);
+    },
+  );
+
+  test('connection lost while comparing: reads with the next one', () async {
+    link.loseAfterAnswers = 3;
+    expect(await remove('C'), WriteResult.done);
+    expect(written(), [3]);
+    expect(link.opens, 2);
+    expect(on(s.snapshot!.settings), ['Main', 'A', 'B']);
+    noRestart();
   });
 
   for (final n in [0, 1, 2]) {

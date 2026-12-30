@@ -68,6 +68,12 @@ class SimulatedLink implements MeshLink {
   /// Lose the connection after this many reads.
   int? loseAfterReads;
 
+  /// After the app has closed the connection, the next one is silent for this
+  /// time and then ends. Seen on Android, when the phone had not really ended
+  /// the old one yet.
+  Duration? silentAfterClose;
+  bool _closed = false;
+
   /// Every message is followed by an empty answer, although more will come.
   bool pauses = false;
 
@@ -196,6 +202,13 @@ class SimulatedLink implements MeshLink {
   @override
   Future<void> prepare() async {
     await Future<void>.delayed(delay);
+    final silence = silentAfterClose;
+    if (_closed && silence != null) {
+      _closed = false;
+      await Future<void>.delayed(silence);
+      if (_up) _drop('connectionTimeout');
+      throw const LinkError('subscribe: deviceDisconnected');
+    }
     if (refusePairing) throw const PairingFailed('simulated');
   }
 
@@ -262,6 +275,9 @@ class SimulatedLink implements MeshLink {
 
   /// It does not answer the question for a channel.
   bool hidesChannels = false;
+
+  /// Lose the connection instead of the answer after this many.
+  int? loseAfterAnswers;
 
   /// Lose the connection after this many changes.
   int? loseAfterChanges;
@@ -369,7 +385,15 @@ class SimulatedLink implements MeshLink {
     if (p.decoded.portnum == PortNum.ADMIN_APP) {
       final a = AdminMessage.fromBuffer(p.decoded.payload);
       if (a.hasGetChannelRequest()) {
-        if (!hidesChannels) _tellChannel(p, a.getChannelRequest - 1);
+        final left = loseAfterAnswers;
+        if (left != null) loseAfterAnswers = left - 1;
+        if (left == 0) {
+          loseAfterAnswers = null;
+          _drop('connectionTimeout');
+          _tryConnect();
+        } else if (!hidesChannels) {
+          _tellChannel(p, a.getChannelRequest - 1);
+        }
       } else {
         _change(a);
       }
@@ -486,6 +510,7 @@ class SimulatedLink implements MeshLink {
   @override
   Future<void> close() async {
     _asked = false;
+    _closed = true;
     if (_up) _drop('closed');
     await Future<void>.delayed(delay);
   }
