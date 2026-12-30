@@ -3,10 +3,13 @@ import 'track_shape.dart';
 
 /// One position from the phone.
 class Fix {
-  const Fix(this.time, this.at, {this.height, this.seaHeight});
+  const Fix(this.time, this.at, {this.height, this.seaHeight, this.steady});
   final DateTime time;
   final Spot at;
   final double? height, seaHeight;
+
+  /// When it arrived, in milliseconds of a clock that nobody can set.
+  final int? steady;
 }
 
 /// What became of a position.

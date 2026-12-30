@@ -198,6 +198,7 @@ void main() {
       5.0,
       null,
       null,
+      0,
     ]);
     expect(onDisk(), 0);
   });
@@ -229,8 +230,20 @@ void main() {
     await phone.walk(40);
     await phone.walk(60);
     expect((r.signal, onDisk()), (TrackSignal.good, 4));
-    expect(r.time, const Duration(seconds: 30));
+    expect(r.time, const Duration(seconds: 40));
     expect(r.metres, closeTo(60, 0.1));
+  });
+
+  test('the clock is a day ahead for a while', () async {
+    await r.start();
+    await phone.walk(0);
+    phone.now = phone.now.add(const Duration(days: 1));
+    await phone.walk(20);
+    phone.now = phone.now.subtract(const Duration(days: 1));
+    await phone.walk(40);
+    expect(r.time, const Duration(seconds: 30));
+    await r.finish();
+    expect(db.tracks.all().single.time, const Duration(seconds: 30));
   });
 
   test('a full phone at the start', () async {

@@ -80,7 +80,10 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync('x');
     }
-    clearShared(cache);
+    final now = DateTime.now();
+    clearShared(cache, now.subtract(const Duration(hours: 1)));
+    expect(cache.listSync(), hasLength(3));
+    clearShared(cache, now.add(const Duration(seconds: 5)));
     expect([for (final f in cache.listSync()) f.path], [endsWith('/other')]);
   });
 }

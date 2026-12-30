@@ -65,15 +65,27 @@ class TrackRecorder extends ChangeNotifier {
   /// When it was started or continued. Null while it does not run.
   DateTime? _since;
 
-  /// Adds the time in small steps, so that little is lost when somebody sets
-  /// the clock back. Positions from then on must not look too old.
-  void _count() {
-    final since = _since;
-    if (since == null) return;
+  /// The steady clock at the last position.
+  int? _steady;
+
+  /// Adds the time up to now. With each position comes a clock that nobody can
+  /// set, so a wrong clock of the phone does not stay in the time.
+  void _count({int? steady}) {
     final now = _clock();
-    _before += _running(now);
+    final last = _steady;
+    _before += steady != null && last != null
+        ? Duration(milliseconds: steady - last)
+        : _running(now);
     _counted = now;
-    if (now.isBefore(since)) _since = now;
+    if (steady != null) _steady = steady;
+  }
+
+  /// Somebody has set the clock back. Positions from now on must not look too
+  /// old.
+  void _checkClock() {
+    final now = _clock(), counted = _counted, since = _since;
+    if (counted != null && now.isBefore(counted)) _counted = now;
+    if (since != null && now.isBefore(since)) _since = now;
   }
 
   DateTime? _pausedAt;
@@ -230,8 +242,9 @@ class TrackRecorder extends ChangeNotifier {
   });
 
   void _stopClock() {
-    _count();
+    if (_since != null) _count();
     _since = _counted = null;
+    _steady = null;
   }
 
   void _stopTick() {
@@ -243,17 +256,13 @@ class TrackRecorder extends ChangeNotifier {
   Future<bool> finish() => _inTurn(() async {
     final id = _id;
     if (id == null) return true;
-    // Nothing was recorded since then.
-    final at = switch (_state) {
-      TrackState.interrupted => _seen!,
-      TrackState.paused => _pausedAt!,
-      _ => _clock(),
-    };
+    final at = _last();
     final empty = _line.isEmpty;
     try {
       empty ? _store.delete(id) : _write(at, ended: at);
     } on SqliteException {
       _full = true;
+      _tick ??= Timer.periodic(_minute, (_) => _alive());
       notifyListeners();
       await _show();
       return false;
@@ -268,6 +277,13 @@ class TrackRecorder extends ChangeNotifier {
     await _close();
     return true;
   });
+
+  /// The last moment of the recording. Nothing was recorded after it.
+  DateTime _last() => switch (_state) {
+    TrackState.interrupted => _seen!,
+    TrackState.paused => _pausedAt!,
+    _ => _clock(),
+  };
 
   void _write(DateTime now, {DateTime? ended}) {
     _store.save(
@@ -286,7 +302,7 @@ class TrackRecorder extends ChangeNotifier {
 
   void _save() {
     try {
-      _write(_state == TrackState.paused ? _pausedAt! : _clock());
+      _write(_last());
     } on SqliteException {
       // The phone is full. The positions wait for the next try.
       _full = true;
@@ -294,10 +310,10 @@ class TrackRecorder extends ChangeNotifier {
   }
 
   void _alive() {
-    _count();
+    _checkClock();
     _save();
-    // In a pause it is only for what the phone could not store.
-    if (_state == TrackState.paused && !_full) _stopTick();
+    // Otherwise it is only for what the phone could not store.
+    if (_state != TrackState.recording && !_full) _stopTick();
     unawaited(_show());
     notifyListeners();
   }
@@ -335,11 +351,12 @@ class TrackRecorder extends ChangeNotifier {
   }
 
   void _onFix(Fix f) {
-    _count();
+    _checkClock();
     // One that was on its way when the user pressed "Pause", or one the phone
     // still knew from before the start.
     if (_state != TrackState.recording || f.time.isBefore(_since!)) return;
     _off = false;
+    _count(steady: f.steady);
     final kept = _line.add(f) == FixUse.kept;
     if (kept) {
       _waiting.add(

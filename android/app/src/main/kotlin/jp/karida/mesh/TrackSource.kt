@@ -106,6 +106,8 @@ class TrackSource(private val app: MeshApp, messenger: BinaryMessenger) :
                 if (location.hasAccuracy()) location.accuracy.toDouble() else 9999.0,
                 if (location.hasAltitude()) location.altitude else null,
                 if (Build.VERSION.SDK_INT >= 34 && location.hasMslAltitude()) location.mslAltitudeMeters else null,
+                // Nobody can set this clock, and it goes on while the phone sleeps.
+                SystemClock.elapsedRealtime(),
             ),
         )
     }

@@ -56,7 +56,7 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 
 ## Tracks
 
-- Only `TrackSource.kt` asks for positions during a recording. `KeepAliveService.kt` keeps the app running with one permanent notification, for the device and the recording together. The permission "while using the app" is enough, because a recording always starts on the screen. The app never asks for "all the time".
+- The positions of a recording come only from `TrackSource.kt`. `KeepAliveService.kt` keeps the app running with one permanent notification, for the device and the recording together. The permission "while using the app" is enough, because a recording always starts on the screen. The app never asks for "all the time".
 - Every position that counts goes to the database at once, together with the distance and the time. A track without an end is a recording that is running, paused or was interrupted.
 - When Android closed the app, a recording cannot go on by itself. The app says so in a notification (`TrackReminder.kt`, also after an update or a restart) and asks whether to continue or finish.
 - No position for 2 minutes, a pause or a jump makes a gap: a dotted line on the map, not counted in the distance, and an own segment in the GPX file.

@@ -20,6 +20,9 @@ class TrackPhoneMock {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   DateTime now;
+
+  /// The clock that nobody can set.
+  int steady = 5000;
   final calls = <MethodCall>[];
   String? refuseBegin, refuseListen;
 
@@ -38,6 +41,7 @@ class TrackPhoneMock {
   /// The phone is so many metres north of the first place, [seconds] later.
   Future<void> walk(double metres, {int seconds = 10, double accuracy = 5}) {
     now = now.add(Duration(seconds: seconds));
+    steady += seconds * 1000;
     final f = fixAt(now, metres, accuracy: accuracy);
     return tell('fix', [
       f.time.millisecondsSinceEpoch,
@@ -46,6 +50,7 @@ class TrackPhoneMock {
       f.at.accuracy,
       812.0,
       775.0,
+      steady,
     ]);
   }
 }

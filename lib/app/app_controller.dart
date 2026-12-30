@@ -95,7 +95,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
     unawaited(recorder.begin());
-    clearSharedFiles();
+    clearSharedFiles(old: true);
     _load();
     try {
       await notifier.start((talk) => openTalk.value = talk);

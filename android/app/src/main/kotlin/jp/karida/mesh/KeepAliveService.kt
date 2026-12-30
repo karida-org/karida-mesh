@@ -61,8 +61,10 @@ class KeepAliveService : Service() {
                 now != null -> now.show(types())
                 else -> {
                     starting = types()
-                    if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(service) else context.startService(service)
-                    null
+                    val made =
+                        if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(service) else context.startService(service)
+                    // Android can also say no without an error.
+                    if (made != null) null else "NotStarted".also { starting = null }
                 }
             }
         } catch (e: RuntimeException) {

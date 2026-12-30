@@ -32,6 +32,7 @@ class TrackPhone {
           final double accuracy,
           final double? height,
           final double? seaHeight,
+          final int steady,
         ],
       ):
         onFix(
@@ -40,6 +41,7 @@ class TrackPhone {
             Spot(lat, lon, accuracy: accuracy),
             height: height,
             seaHeight: seaHeight,
+            steady: steady,
           ),
         );
       case ('action', final String action):

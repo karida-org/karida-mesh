@@ -63,25 +63,29 @@ Future<void> shareGpx(
 
 const _folder = 'karida-gpx';
 
-/// Removes what sharing has left on the phone. Not right after sharing, when
-/// the other app can still be reading: at the start of the app, and when a
-/// track is deleted.
-void clearSharedFiles() {
+/// Removes what sharing has left on the phone: all of it when a track is
+/// deleted, and [old] files at the start of the app. The other app can still be
+/// reading a new one.
+void clearSharedFiles({bool old = false}) {
   if (!Platform.isAndroid && !Platform.isIOS) return;
   final own = Directory.systemTemp;
-  clearShared(own);
+  final before = DateTime.now().subtract(
+    old ? const Duration(hours: 1) : Duration.zero,
+  );
+  clearShared(own, before);
   // On Android the package share_plus uses the other folder for such files.
-  if (Platform.isAndroid) clearShared(Directory('${own.parent.path}/cache'));
+  if (Platform.isAndroid) {
+    clearShared(Directory('${own.parent.path}/cache'), before);
+  }
 }
 
 @visibleForTesting
-void clearShared(Directory cache) {
+void clearShared(Directory cache, DateTime before) {
   try {
     for (final f in cache.listSync()) {
       final name = f.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
-      if (name == 'share_plus' || name.startsWith(_folder)) {
-        f.deleteSync(recursive: true);
-      }
+      if (name != 'share_plus' && !name.startsWith(_folder)) continue;
+      if (!f.statSync().modified.isAfter(before)) f.deleteSync(recursive: true);
     }
   } on FileSystemException {
     // Next time.
