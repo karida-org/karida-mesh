@@ -23,6 +23,12 @@ class KeepAliveService : Service() {
     companion object {
         private var running: KeepAliveService? = null
 
+        /**
+         * What it was started for, until it shows its notification. Android
+         * closes the app if a service is stopped before that.
+         */
+        private var starting: Int? = null
+
         /** What the service is needed for. */
         private var device = false
         var track: TrackNote? = null
@@ -33,6 +39,11 @@ class KeepAliveService : Service() {
             notes(context).edit().putBoolean("device", on).apply()
         }
 
+        /** The types of the service that are needed now. */
+        private fun types() =
+            (if (device) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0) or
+                (if (track != null) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
+
         private fun notes(context: Context) = context.getSharedPreferences("keep", MODE_PRIVATE)
 
         /** Starts, changes or stops it. Returns null if it worked, otherwise the reason. */
@@ -40,17 +51,22 @@ class KeepAliveService : Service() {
             val service = Intent(context, KeepAliveService::class.java)
             val now = running
             when {
-                !device && track == null -> {
+                // It looks by itself what is needed, as soon as it is there.
+                starting != null -> null
+                types() == 0 -> {
+                    running = null
                     context.stopService(service)
                     null
                 }
-                now != null -> now.show()
+                now != null -> now.show(types())
                 else -> {
+                    starting = types()
                     if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(service) else context.startService(service)
                     null
                 }
             }
         } catch (e: RuntimeException) {
+            starting = null
             e.javaClass.simpleName
         }
 
@@ -63,7 +79,7 @@ class KeepAliveService : Service() {
     }
 
     override fun onDestroy() {
-        running = null
+        if (running === this) running = null
         super.onDestroy()
     }
 
@@ -79,10 +95,22 @@ class KeepAliveService : Service() {
         // Android closed the app and starts it again. The connection to the
         // device can go on from here, a recording cannot.
         if (intent == null) device = notes(this).getBoolean("device", false)
-        val needed = device || track != null
-        if (!needed || show() != null) {
-            if (track != null) (application as MeshApp).track.tell("refused")
+        val promised = starting
+        starting = null
+        if (types() == 0) {
+            // Not needed any more. Android still wants to see the notification.
+            if (promised != null) show(promised)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        var refused = show(types())
+        if (refused != null && track != null) {
+            (application as MeshApp).track.tell("refused")
             track = null
+            // The connection to the device can still go on.
+            if (device) refused = show(types())
+        }
+        if (refused != null) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -90,11 +118,8 @@ class KeepAliveService : Service() {
         return START_STICKY
     }
 
-    private fun show(): String? = try {
+    private fun show(types: Int): String? = try {
         if (Build.VERSION.SDK_INT >= 29) {
-            var types = 0
-            if (device) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-            if (track != null) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
             startForeground(ID, notification(), types)
         } else {
             startForeground(ID, notification())

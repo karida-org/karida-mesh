@@ -2269,7 +2269,7 @@ abstract class L10n {
   /// No description provided for @trackPlaceOnly.
   ///
   /// In en, this message translates to:
-  /// **'Uses your location only while recording'**
+  /// **'Location in the background only while recording'**
   String get trackPlaceOnly;
 
   /// No description provided for @trackPlaceOnlyMore.
@@ -2383,7 +2383,7 @@ abstract class L10n {
   /// No description provided for @trackStoppedText.
   ///
   /// In en, this message translates to:
-  /// **'The app was closed at {time}. Your track until then is saved. Nothing has been recorded since.'**
+  /// **'Your track until {time} is saved. Nothing has been recorded since.'**
   String trackStoppedText(String time);
 
   /// No description provided for @continueRecording.
@@ -2403,6 +2403,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Location is switched off on this phone, so nothing is being recorded.'**
   String get trackOff;
+
+  /// No description provided for @trackSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for your position'**
+  String get trackSearching;
 
   /// No description provided for @trackOffShort.
   ///

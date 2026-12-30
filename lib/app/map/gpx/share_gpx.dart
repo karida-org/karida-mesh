@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -36,7 +37,7 @@ Future<void> shareGpx(
   final origin = box.localToGlobal(Offset.zero) & box.size;
   Directory? folder;
   try {
-    folder = Directory.systemTemp.createTempSync('gpx');
+    folder = Directory.systemTemp.createTempSync(_folder);
     final file = File('${folder.path}/${gpxFileName(name)}')
       ..writeAsStringSync(content(), flush: true);
     await SharePlus.instance.share(
@@ -45,7 +46,8 @@ Future<void> shareGpx(
         sharePositionOrigin: origin,
       ),
     );
-  } on FileSystemException {
+  } on Exception catch (e) {
+    if (e is! FileSystemException && e is! PlatformException) rethrow;
     if (!button.mounted) return;
     ScaffoldMessenger.of(button)
         .showSnackBar(SnackBar(content: Text(t.shareFailed)));
@@ -56,6 +58,33 @@ Future<void> shareGpx(
     } on FileSystemException {
       // The phone empties this folder by itself.
     }
+  }
+}
+
+const _folder = 'karida-gpx';
+
+/// Removes what sharing has left on the phone. Not right after sharing, when
+/// the other app can still be reading: at the start of the app, and when a
+/// track is deleted.
+void clearSharedFiles() {
+  if (!Platform.isAndroid && !Platform.isIOS) return;
+  final own = Directory.systemTemp;
+  clearShared(own);
+  // On Android the package share_plus uses the other folder for such files.
+  if (Platform.isAndroid) clearShared(Directory('${own.parent.path}/cache'));
+}
+
+@visibleForTesting
+void clearShared(Directory cache) {
+  try {
+    for (final f in cache.listSync()) {
+      final name = f.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+      if (name == 'share_plus' || name.startsWith(_folder)) {
+        f.deleteSync(recursive: true);
+      }
+    }
+  } on FileSystemException {
+    // Next time.
   }
 }
 

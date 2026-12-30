@@ -190,8 +190,15 @@ void main() {
   test('a position from before the start is not used', () async {
     await r.start();
     final now = phone.now;
-    phone.now = now.subtract(const Duration(minutes: 1));
-    await phone.walk(0);
+    final before = now.subtract(const Duration(minutes: 1));
+    await phone.tell('fix', [
+      before.millisecondsSinceEpoch,
+      30.0,
+      139.0,
+      5.0,
+      null,
+      null,
+    ]);
     expect(onDisk(), 0);
   });
 
@@ -214,8 +221,63 @@ void main() {
 
   test('the clock is set back', () async {
     await r.start();
+    await phone.walk(0);
+    await phone.walk(20);
     phone.now = phone.now.subtract(const Duration(hours: 1));
-    expect(r.time, Duration.zero);
+    expect(r.time, const Duration(seconds: 20));
+    expect(r.signal, TrackSignal.searching);
+    await phone.walk(40);
+    await phone.walk(60);
+    expect((r.signal, onDisk()), (TrackSignal.good, 4));
+    expect(r.time, const Duration(seconds: 30));
+    expect(r.metres, closeTo(60, 0.1));
+  });
+
+  test('a full phone at the start', () async {
+    final other = sqlite3.open(path())..execute('BEGIN EXCLUSIVE');
+    expect(await r.start(), TrackProblem.storage);
+    expect(r.state, TrackState.idle);
+    expect(phone.names, isEmpty);
+    other
+      ..execute('ROLLBACK')
+      ..close();
+    expect(await r.start(), isNull);
+  });
+
+  test('finished in a pause: ends when the pause began', () async {
+    await r.start();
+    await phone.walk(0);
+    await phone.walk(20);
+    final paused = phone.now;
+    await r.pause();
+    phone.now = phone.now.add(const Duration(days: 3));
+    await r.finish();
+    expect(db.tracks.all().single.ended, paused);
+  });
+
+  test('a full phone during a pause: the notification says so', () async {
+    await r.start();
+    await phone.walk(0);
+    final other = sqlite3.open(path())..execute('BEGIN EXCLUSIVE');
+    await phone.walk(20);
+    await r.pause();
+    expect(await r.finish(), isFalse);
+    expect(phone.calls.last.arguments['text'], contains('free space'));
+    other
+      ..execute('ROLLBACK')
+      ..close();
+    expect(await r.finish(), isTrue);
+    expect(onDisk(), 2);
+  });
+
+  test('the notification says when no positions arrive', () async {
+    String text() => phone.calls.last.arguments['text'] as String;
+    await r.start();
+    expect(text(), contains('Looking for'));
+    await phone.walk(0);
+    expect(text(), isNot(contains('Looking for')));
+    await phone.tap('off');
+    expect(text(), contains('location is off'));
   });
 
   test('no place in the log', () async {

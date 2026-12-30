@@ -1404,7 +1404,8 @@ class L10nEn extends L10n {
   String get trackScreenOffMore => 'Also while you use other apps.';
 
   @override
-  String get trackPlaceOnly => 'Uses your location only while recording';
+  String get trackPlaceOnly =>
+      'Location in the background only while recording';
 
   @override
   String get trackPlaceOnlyMore => 'From start to finish, not while paused.';
@@ -1463,7 +1464,7 @@ class L10nEn extends L10n {
 
   @override
   String trackStoppedText(String time) {
-    return 'The app was closed at $time. Your track until then is saved. Nothing has been recorded since.';
+    return 'Your track until $time is saved. Nothing has been recorded since.';
   }
 
   @override
@@ -1475,6 +1476,9 @@ class L10nEn extends L10n {
   @override
   String get trackOff =>
       'Location is switched off on this phone, so nothing is being recorded.';
+
+  @override
+  String get trackSearching => 'Looking for your position';
 
   @override
   String get trackOffShort => 'Not recording: location is off';

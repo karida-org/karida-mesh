@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
@@ -100,6 +101,14 @@ void main() {
     if (first) await tap(t, find.text('Start recording'));
   }
 
+  /// The first position. The phone looks for it a moment after the start.
+  Future<void> found(WidgetTester t) async {
+    phone.now = DateTime.now().add(const Duration(milliseconds: 1));
+    await phone.walk(0, seconds: 0);
+    await t.pumpAndSettle();
+    expect(find.text('Recording your track'), findsOneWidget);
+  }
+
   /// A finished track, or an open one, as an earlier start of the app left it.
   void seed({String name = '', bool ended = true, bool paused = false}) {
     final db = MeshStore('${folder.path}/mesh.db');
@@ -132,8 +141,8 @@ void main() {
     await open(t);
     await toMap(t);
     await start(t);
-    expect(find.text('Recording your track'), findsOneWidget);
-    await walk(t, 0);
+    expect(find.text('Looking for your position'), findsOneWidget);
+    await found(t);
     await walk(t, 100);
     expect(find.text('100 m'), findsOneWidget);
     expect(SimpleMap.last.tracks.single.all, hasLength(2));
@@ -141,7 +150,7 @@ void main() {
     await tap(t, find.text('Pause'));
     expect(find.text('Recording paused'), findsOneWidget);
     await tap(t, find.text('Continue'));
-    expect(find.text('Recording your track'), findsOneWidget);
+    expect(find.text('Recording paused'), findsNothing);
 
     await tap(t, find.text('Finish'));
     expect(find.text('Track saved'), findsOneWidget);
@@ -163,6 +172,7 @@ void main() {
     await open(t);
     await toMap(t);
     await start(t);
+    await found(t);
     for (final tab in ['Messages', 'Team', 'Devices']) {
       await tap(t, find.text(tab).last);
       expect(find.text('Recording your track'), findsOneWidget);
@@ -217,7 +227,7 @@ void main() {
     expect(phone.calls.last.arguments['text'], contains('location is off'));
     await phone.tap('on');
     await t.pumpAndSettle();
-    expect(find.text('Recording your track'), findsOneWidget);
+    expect(find.text('Looking for your position'), findsOneWidget);
     await tap(t, find.text('Finish'));
     expect(find.textContaining('No position was found'), findsOneWidget);
     expect(c.tracks.all(), isEmpty);
@@ -326,6 +336,41 @@ void main() {
     // Nothing stays behind.
     expect(File(shared.single).existsSync(), isFalse);
     await close(t);
+  });
+
+  testWidgets('says so when the file cannot be shared', (t) async {
+    seed();
+    const channel = MethodChannel('dev.fluttercommunity.plus/share');
+    messenger.setMockMethodCallHandler(
+      channel,
+      (_) async => throw PlatformException(code: 'no'),
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await open(t);
+    await toMap(t);
+    await tap(t, find.text('Records'));
+    await tap(t, find.text('Tracks'));
+    await tap(t, find.text('Track of December 26'));
+    await tap(t, find.text('Share as GPX file'));
+    await tap(t, find.text('Choose an app'));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await t.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('nothing about tracks on an iPhone yet', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await open(t);
+    await toMap(t);
+    await tap(t, find.text('Records'));
+    expect(find.text('Waypoints'), findsOneWidget);
+    expect(find.text('Tracks'), findsNothing);
+    expect(find.text('Record my track'), findsNothing);
+    await close(t);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   for (final lang in ['ja', 'en']) {

@@ -792,7 +792,7 @@
   "tracksEmpty": "Record the way you walk, for example on a hike. Tracks are not sent to anybody.",
   "trackScreenOff": "Goes on with the screen off",
   "trackScreenOffMore": "Also while you use other apps.",
-  "trackPlaceOnly": "Uses your location only while recording",
+  "trackPlaceOnly": "Location in the background only while recording",
   "trackPlaceOnlyMore": "From start to finish, not while paused.",
   "trackStays": "Stays on this phone",
   "trackStaysMore": "Not sent by radio or internet.",
@@ -811,7 +811,7 @@
   "trackDone": "Done",
   "trackNothing": "No position was found, so there is no track to keep.",
   "trackStoppedTitle": "The recording was interrupted",
-  "trackStoppedText": "The app was closed at {time}. Your track until then is saved. Nothing has been recorded since.",
+  "trackStoppedText": "Your track until {time} is saved. Nothing has been recorded since.",
   "@trackStoppedText": {
     "placeholders": {
       "time": {
@@ -822,6 +822,7 @@
   "continueRecording": "Continue recording",
   "finishHere": "Finish here",
   "trackOff": "Location is switched off on this phone, so nothing is being recorded.",
+  "trackSearching": "Looking for your position",
   "trackOffShort": "Not recording: location is off",
   "trackFull": "The track cannot be saved. Is there free space on the phone?",
   "trackExact": "A track needs your exact location. In the settings of your phone, please allow the precise location for this app.",

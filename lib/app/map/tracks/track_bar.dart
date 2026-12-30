@@ -24,7 +24,8 @@ class TrackBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final runs = recorder.state == TrackState.recording;
     // Green only as long as positions really arrive.
-    final well = runs && recorder.signal != TrackSignal.off && !recorder.full;
+    final trouble = trackTrouble(t, recorder);
+    final well = runs && trouble == null;
     final color = well ? scheme.primary : MeshColors.of(context).warning;
     return Material(
       color: well ? scheme.secondaryContainer : color.withValues(alpha: 0.12),
@@ -45,11 +46,7 @@ class TrackBar extends StatelessWidget {
                   liveRegion: true,
                   child: Text(
                     switch (recorder.state) {
-                      TrackState.recording when recorder.full => t.trackFull,
-                      TrackState.recording
-                          when recorder.signal == TrackSignal.off =>
-                        t.trackOffShort,
-                      TrackState.recording => t.trackRunning,
+                      TrackState.recording => trouble ?? t.trackRunning,
                       TrackState.paused => t.trackPaused,
                       _ => t.trackStopped,
                     },

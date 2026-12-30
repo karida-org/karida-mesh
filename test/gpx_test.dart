@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/map/gpx/gpx.dart';
 import 'package:karida_mesh/app/map/gpx/share_gpx.dart';
@@ -68,5 +70,17 @@ void main() {
     expect(gpxFileName('12月26日の軌跡'), '12月26日の軌跡.gpx');
     expect(gpxFileName('a/b: c?'), 'a_b_ c_.gpx');
     expect(gpxFileName(' .. '), 'Karida Mesh.gpx');
+  });
+
+  test('what sharing left behind is removed, and nothing else', () {
+    final cache = Directory.systemTemp.createTempSync();
+    addTearDown(() => cache.deleteSync(recursive: true));
+    for (final name in ['share_plus', 'karida-gpxAb1', 'other']) {
+      File('${cache.path}/$name/a.gpx')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('x');
+    }
+    clearShared(cache);
+    expect([for (final f in cache.listSync()) f.path], [endsWith('/other')]);
   });
 }

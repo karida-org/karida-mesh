@@ -20,6 +20,7 @@ import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
 import '../radio/settings_writer.dart';
 import '../radio/simulated_link.dart';
+import 'map/gpx/share_gpx.dart';
 import 'map/tracks/track_recorder.dart';
 import 'my_device.dart';
 import 'phone.dart';
@@ -94,6 +95,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
     unawaited(recorder.begin());
+    clearSharedFiles();
     _load();
     try {
       await notifier.start((talk) => openTalk.value = talk);

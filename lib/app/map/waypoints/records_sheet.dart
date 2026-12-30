@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
 import '../sheet_title.dart';
+import '../tracks/track_phone.dart';
 
 enum RecordsChoice { setHere, recordTrack, waypoints, tracks }
 
@@ -65,13 +66,15 @@ class _Records extends StatelessWidget {
               waypoints,
               RecordsChoice.waypoints,
             ),
-            _list(
-              context,
-              Icons.route_rounded,
-              t.tracks,
-              tracks,
-              RecordsChoice.tracks,
-            ),
+            // Without a way to record one, an empty list helps nobody.
+            if (TrackPhone.supported || tracks > 0)
+              _list(
+                context,
+                Icons.route_rounded,
+                t.tracks,
+                tracks,
+                RecordsChoice.tracks,
+              ),
           ],
         ),
       ),

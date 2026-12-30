@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/track.dart';
 import '../../../l10n/app_localizations.dart';
+import '../gpx/share_gpx.dart';
 import 'track_text.dart';
 import 'tracks.dart';
 
@@ -52,7 +53,10 @@ Future<bool> deleteTrack(
     ),
   );
   if (!(yes ?? false)) return false;
-  if (tracks.delete(track.id)) return true;
+  if (tracks.delete(track.id)) {
+    clearSharedFiles();
+    return true;
+  }
   if (context.mounted) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(t.deleteTrackFailed)));

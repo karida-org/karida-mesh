@@ -22,6 +22,8 @@ class Track {
 
   /// Without pauses and gaps.
   final double metres;
+
+  /// Without pauses.
   final Duration time;
 
   /// The last moment the recording was certainly running.

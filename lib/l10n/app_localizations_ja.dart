@@ -1298,7 +1298,7 @@ class L10nJa extends L10n {
   String get trackScreenOffMore => 'ほかのアプリを使っていても記録します。';
 
   @override
-  String get trackPlaceOnly => '位置情報を使うのは記録中だけ';
+  String get trackPlaceOnly => 'バックグラウンドで位置情報を使うのは記録中だけ';
 
   @override
   String get trackPlaceOnlyMore => '開始から終了まで。一時停止中は使いません。';
@@ -1356,7 +1356,7 @@ class L10nJa extends L10n {
 
   @override
   String trackStoppedText(String time) {
-    return '$timeにアプリが終了しました。それまでの軌跡は保存されています。そのあとの記録はありません。';
+    return '$timeまでの軌跡は保存されています。そのあとの記録はありません。';
   }
 
   @override
@@ -1367,6 +1367,9 @@ class L10nJa extends L10n {
 
   @override
   String get trackOff => 'スマートフォンの位置情報がオフになっているため、記録できていません。';
+
+  @override
+  String get trackSearching => '現在地を探しています';
 
   @override
   String get trackOffShort => '位置情報がオフのため記録できていません';

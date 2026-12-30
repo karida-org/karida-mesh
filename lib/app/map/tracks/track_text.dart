@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../data/track.dart';
 import '../../../l10n/app_localizations.dart';
+import 'track_recorder.dart';
 
 /// The texts in the language of the phone. For notifications, when there may
 /// be no screen.
@@ -31,6 +32,16 @@ String trackClock(Duration d) =>
 /// "4.5 km, 2 h 14 min"
 String trackLine(L10n t, Duration time, double metres) =>
     t.trackLine(trackLength(metres), trackTime(t, time));
+
+/// In a few words why nothing, or not everything, is recorded. Null if all is
+/// well.
+String? trackTrouble(L10n t, TrackRecorder r) => switch (r) {
+  TrackRecorder(full: true) => t.trackFull,
+  _ when r.state != TrackState.recording => null,
+  TrackRecorder(signal: TrackSignal.off) => t.trackOffShort,
+  TrackRecorder(signal: TrackSignal.searching) => t.trackSearching,
+  _ => null,
+};
 
 /// A time of today, or with its day.
 String trackMoment(L10n t, DateTime time, DateTime now) {
