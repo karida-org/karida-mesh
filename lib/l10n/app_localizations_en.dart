@@ -1386,7 +1386,7 @@ class L10nEn extends L10n {
 
   @override
   String get demoChange =>
-      'In the demo only the made-up device changes. You do not really join a team, and no position is sent.';
+      'In the demo only the made-up device changes. It has nothing to do with real teams, and no position is sent.';
 
   @override
   String get useDemoInvitation => 'Use the demo invitation';

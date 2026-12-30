@@ -2233,7 +2233,7 @@ abstract class L10n {
   /// No description provided for @demoChange.
   ///
   /// In en, this message translates to:
-  /// **'In the demo only the made-up device changes. You do not really join a team, and no position is sent.'**
+  /// **'In the demo only the made-up device changes. It has nothing to do with real teams, and no position is sent.'**
   String get demoChange;
 
   /// No description provided for @useDemoInvitation.

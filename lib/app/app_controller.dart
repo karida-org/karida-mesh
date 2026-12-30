@@ -377,7 +377,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     final s = session!;
     changing = true;
     try {
-      _unsaved.add(s.link.deviceId);
+      if (!isDemo) _unsaved.add(s.link.deviceId); // Nothing of it is saved.
       _save();
       return await makeWriter(s).write(target);
     } finally {

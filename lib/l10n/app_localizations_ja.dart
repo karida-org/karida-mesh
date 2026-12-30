@@ -1281,7 +1281,7 @@ class L10nJa extends L10n {
   String get demoInvite => 'デモ中です。この招待は実際のデバイスでは使わないでください。';
 
   @override
-  String get demoChange => 'デモで変わるのは架空のデバイスだけです。実際のチームには参加せず、位置も送信されません。';
+  String get demoChange => 'デモで変わるのは架空のデバイスだけです。実際のチームには影響せず、位置も送信されません。';
 
   @override
   String get useDemoInvitation => 'デモ用の招待を使う';

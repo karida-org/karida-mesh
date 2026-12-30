@@ -786,6 +786,6 @@
   "endDemo": "End demo",
   "endDemoNote": "Messages and teams of the demo are deleted when you end it or the app closes. Your waypoints and saved map areas stay.",
   "demoInvite": "You are in the demo. Do not use this invitation with a real device.",
-  "demoChange": "In the demo only the made-up device changes. You do not really join a team, and no position is sent.",
+  "demoChange": "In the demo only the made-up device changes. It has nothing to do with real teams, and no position is sent.",
   "useDemoInvitation": "Use the demo invitation"
 }
