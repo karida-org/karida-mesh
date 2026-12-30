@@ -66,20 +66,26 @@ class TeamPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PageTitle(title),
-        _actions(context, t),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          // Not "members": a device hears others too.
-          child: Text(
-            t.people,
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: MeshColors.of(context).heading,
-            ),
-          ),
-        ),
-        Expanded(child: PersonList(c)),
+        Expanded(child: PersonList(c, top: _top(context, t))),
       ],
     );
   }
+
+  Widget _top(BuildContext context, L10n t) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _actions(context, t),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        // Not "members": a device hears others too.
+        child: Text(
+          t.people,
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: MeshColors.of(context).heading,
+          ),
+        ),
+      ),
+    ],
+  );
 }

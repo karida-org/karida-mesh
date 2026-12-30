@@ -1,12 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ble/universal_ble.dart';
 
 import '../l10n/app_localizations.dart';
 import '../radio/ble_mesh_link.dart';
-import '../radio/simulated_link.dart';
 import '../theme/mesh_theme.dart';
 import 'my_device.dart';
 
@@ -125,10 +123,6 @@ class _FindScreenState extends State<FindScreen> {
             for (final d in list) ...[
               tile(d.deviceId, d.name ?? d.deviceId, _distance(t, d.rssi)),
               const SizedBox(height: 10),
-            ],
-            if (kDebugMode) ...[
-              const SizedBox(height: 10),
-              tile(SimulatedLink.id, 'Simulated device', 'Only in test builds'),
             ],
             const SizedBox(height: 16),
             Container(

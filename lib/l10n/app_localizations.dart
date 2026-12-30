@@ -2187,6 +2187,60 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{kind, select, peak{Mountain} pass{Pass} ridge{Ridge} valley{Valley} cape{Cape} bay{Bay or strait} beach{Beach} spring{Spring} onsen{Hot spring} cave{Cave} rock{Rock} wetland{Wetland} lake{Lake or pond} waterfall{Waterfall} dam{Dam} river{River or stream} hut{Hut or shelter} camp{Campsite} viewpoint{Viewpoint} sight{Sight} island{Island} town{Town} hamlet{Small place} castle{Castle} lighthouse{Lighthouse} station{Station} ski{Ski area} park{Nature park} trail{Hiking route} cycling{Cycle route} other{Place}}'**
   String placeKind(String kind);
+
+  /// No description provided for @tryDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Try without a device'**
+  String get tryDemo;
+
+  /// No description provided for @tryDemoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A demo with made-up people. Nothing is sent by radio.'**
+  String get tryDemoNote;
+
+  /// No description provided for @demoLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo: nothing sent by radio'**
+  String get demoLine;
+
+  /// No description provided for @demoDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Made-up device'**
+  String get demoDevice;
+
+  /// No description provided for @endDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'End demo'**
+  String get endDemo;
+
+  /// No description provided for @endDemoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and teams of the demo are deleted when you end it or the app closes. Your waypoints and saved map areas stay.'**
+  String get endDemoNote;
+
+  /// No description provided for @demoInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'You are in the demo. Do not use this invitation with a real device.'**
+  String get demoInvite;
+
+  /// No description provided for @demoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'In the demo only the made-up device changes. You do not really join a team, and no position is sent.'**
+  String get demoChange;
+
+  /// No description provided for @useDemoInvitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the demo invitation'**
+  String get useDemoInvitation;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -22,9 +22,13 @@ class FakeNotifier extends NoNotifier {
   bool broken = false;
   String? launchedBy;
   int asked = 0;
+  bool? askedInDemo;
 
   @override
-  Future<void> askPermission() async => asked++;
+  Future<void> askPermission({bool demo = false}) async {
+    asked++;
+    askedInDemo = demo;
+  }
 
   @override
   Future<void> start(void Function(String talk) onTap) async => tap = onTap;
@@ -351,6 +355,7 @@ void main() {
     expect(n.asked, 0);
     screen(AppLifecycleState.resumed);
     expect(n.asked, 1);
+    expect(n.askedInDemo, isFalse);
     c.dispose();
   });
 

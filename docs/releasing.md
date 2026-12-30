@@ -44,7 +44,7 @@ With the upload key, set up once per computer:
 
 Then for every upload:
 
-1. Check out the tag of the version. Put `cloud.release.json` there with the production server for accounts (the format is under "Account" in the [README](../README.md)). The script checks it and shows the address: make sure that it is not a test server. Without the file the app has no "Account" entry, and the script says so.
+1. Check out the tag of the version. For a build with accounts, put `cloud.release.json` there with the production server for accounts (the format is under "Account" in the [README](../README.md)). The script checks it and shows the address: make sure that it is not a test server. Without the file the app has no "Account" entry, and the script says so. **For a closed or public track, delete the file if it is there**, because git ignores it and the script includes it. These builds have no accounts for now: reviewers cannot get the code by email, and the review form says that they can use everything. For the radio they use the demo, so check "Try without a device" in every release.
 2. Run `tool/build_android_release.sh`. It stops if the bundle is not signed or has the debug key, shows the fingerprint of the key, and uploads nothing.
 
 Google keeps the key the phones check (Play App Signing). The upload key only proves that a bundle comes from us, and Google can replace it if it gets lost.

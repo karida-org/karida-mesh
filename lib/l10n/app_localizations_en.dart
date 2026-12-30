@@ -1359,4 +1359,35 @@ class L10nEn extends L10n {
     });
     return '$_temp0';
   }
+
+  @override
+  String get tryDemo => 'Try without a device';
+
+  @override
+  String get tryDemoNote =>
+      'A demo with made-up people. Nothing is sent by radio.';
+
+  @override
+  String get demoLine => 'Demo: nothing sent by radio';
+
+  @override
+  String get demoDevice => 'Made-up device';
+
+  @override
+  String get endDemo => 'End demo';
+
+  @override
+  String get endDemoNote =>
+      'Messages and teams of the demo are deleted when you end it or the app closes. Your waypoints and saved map areas stay.';
+
+  @override
+  String get demoInvite =>
+      'You are in the demo. Do not use this invitation with a real device.';
+
+  @override
+  String get demoChange =>
+      'In the demo only the made-up device changes. You do not really join a team, and no position is sent.';
+
+  @override
+  String get useDemoInvitation => 'Use the demo invitation';
 }

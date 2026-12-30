@@ -7,6 +7,7 @@ import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'qr_view.dart';
 import 'team_text.dart';
+import 'widgets.dart';
 
 /// The invitation to the team in use. The only place where a key leaves the
 /// app, and only as this code and link.
@@ -60,6 +61,7 @@ class _InviteScreenState extends State<InviteScreen> {
     if (link == null) return [Text(t.cannotInvite)];
     final uri = link.toUri();
     return [
+      DemoNote(widget.c, t.demoInvite),
       Text(
         t.inviteTo(teamName(t, d.main!.settings)),
         style: TextStyle(
