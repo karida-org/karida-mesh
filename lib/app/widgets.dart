@@ -15,6 +15,7 @@ class LinkLine extends StatelessWidget {
     final t = L10n.of(context);
     final m = MeshColors.of(context);
     final (word, color) = switch (c.state) {
+      _ when c.isDemo => (t.demoLine, m.warning),
       RadioState.ready => (t.linkReady, m.leaf),
       RadioState.connecting => (t.linkConnecting, m.warning),
       RadioState.reading => (t.linkReading, m.warning),
@@ -153,6 +154,26 @@ class LowRoom extends StatelessWidget {
           box.maxHeight < 440,
     ),
   );
+}
+
+/// What the demo means for this page. Nothing with a real device.
+class DemoNote extends StatelessWidget {
+  const DemoNote(this.c, this.text, {super.key});
+  final AppController c;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => !c.isDemo
+      ? const SizedBox.shrink()
+      : Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: MeshColors.of(context).skyTint,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Text(text),
+        );
 }
 
 /// The number of new messages.

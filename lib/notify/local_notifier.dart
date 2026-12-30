@@ -68,13 +68,30 @@ class LocalNotifier implements Notifier {
     }
   }
 
+  /// The question of Android pauses the app. Without this, a "no" would bring
+  /// the same question again at once.
+  bool _askedAndroid = false;
+
   /// On Android the question comes together with the permanent notification.
+  /// The demo has none, so it asks here.
   @override
-  Future<void> askPermission() async => _plugin
-      .resolvePlatformSpecificImplementation<
-        IOSFlutterLocalNotificationsPlugin
-      >()
-      ?.requestPermissions(alert: true, sound: true);
+  Future<void> askPermission({bool demo = false}) async {
+    if (Platform.isAndroid) {
+      if (!demo || _askedAndroid) return;
+      _askedAndroid = true;
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+      return;
+    }
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >()
+        ?.requestPermissions(alert: true, sound: true);
+  }
 
   @override
   Future<void> show({

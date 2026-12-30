@@ -18,14 +18,15 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
 - Waypoints of the user, with name, icon and note, on the map and in a list. Not sent to anybody yet. On an iPhone they are part of the user's own backup, like the messages
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
-- Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only with the simulated device so far**
-- Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device. **Only with the simulated device so far**
+- A demo for people without a device: "Try without a device" on the "Devices" tab, also in the released app. Made-up people, marked as a demo everywhere, and nothing is sent by radio. Reviewers of the app stores use it too
+- Join a team with the QR code or link of an invitation, switch between the teams on the device, undo, and invite others. Standard Meshtastic links, only radio settings for Japan. **Only in the demo so far**
+- Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device. **Only in the demo so far**
 
 It does not change the settings of a real device yet (`mayChange` in `app_controller.dart`). Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, sending and receiving waypoints, recording tracks, using data from Karida Cloud.
 
 ## Code
 
-- `lib/radio/`: Bluetooth, reading and sending, simulated device (only in test builds)
+- `lib/radio/`: Bluetooth, reading and sending, simulated device (for the demo and the tests)
 - `lib/team/`: invitations, new teams, and what joining would change. A new team is an invitation with a new key, so it takes the same way as joining
 - `lib/data/`: messages, delivery status, waypoints, database on the phone
 - `lib/notify/`: notifications of the phone, nothing over the internet
@@ -81,7 +82,7 @@ flutter run --dart-define-from-file=cloud.json   # git ignores this file
 
 Check: `dart format` (see [CONTRIBUTING.md](CONTRIBUTING.md)), `flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/report lib/team lib/theme lib/main.dart test` and `flutter test`
 
-Start without a device: `flutter run` in a simulator, then "Find a device" and "Simulated device".
+Start without a device: `flutter run` in a simulator, then "Try without a device". The demo starts new each time: its messages and people are only in memory (`isDemo` in `app_controller.dart`), and its team gets a new key.
 
 ## Start screen and icons
 

@@ -18,8 +18,11 @@ String heardText(L10n t, DateTime? time) {
 
 /// Everybody our device has heard. A tap opens the messages with this person.
 class PersonList extends StatelessWidget {
-  const PersonList(this.c, {super.key});
+  const PersonList(this.c, {this.top, super.key});
   final AppController c;
+
+  /// Scrolls with the list: with large text there is little room.
+  final Widget? top;
 
   /// From then on the time is shown as a warning.
   static const _long = Duration(minutes: 30);
@@ -29,13 +32,20 @@ class PersonList extends StatelessWidget {
     final t = L10n.of(context);
     final m = MeshColors.of(context);
     final people = c.others;
-    if (people.isEmpty) return EmptyNote(t.noPeople);
+    if (people.isEmpty) {
+      final note = EmptyNote(t.noPeople);
+      return top == null ? note : ListView(children: [top!, note]);
+    }
+    final first = top == null ? 0 : 1;
     return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: people.length,
-      separatorBuilder: (_, _) => Divider(height: 1, color: m.line),
+      itemCount: people.length + first,
+      separatorBuilder: (_, i) => i < first
+          ? const SizedBox.shrink()
+          : Divider(height: 1, color: m.line),
       itemBuilder: (context, i) {
-        final p = people[i];
+        if (i < first) return top!;
+        final p = people[i - first];
         final old =
             p.lastHeard == null ||
             DateTime.now().difference(p.lastHeard!) > _long;

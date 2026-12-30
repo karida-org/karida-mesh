@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import '../team/new_team.dart';
 import '../team/team_link.dart';
 import 'app_controller.dart';
 import 'join_confirm_screen.dart';
@@ -53,6 +54,14 @@ class _JoinScreenState extends State<JoinScreen> {
     }
   }
 
+  /// Nobody is there who could show a code. Read like any other invitation.
+  void _demoInvitation() {
+    final c = widget.c;
+    if (!c.isReady) return;
+    final link = NewTeam.create('Hike (Demo)', c.data!.settings);
+    _found('${link.toUri()}');
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
@@ -95,6 +104,13 @@ class _JoinScreenState extends State<JoinScreen> {
               icon: const Icon(Icons.content_paste_rounded),
               label: Text(t.pasteLink),
             ),
+            if (widget.c.isDemo) ...[
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _demoInvitation,
+                child: Text(t.useDemoInvitation),
+              ),
+            ],
           ],
         ),
       ),

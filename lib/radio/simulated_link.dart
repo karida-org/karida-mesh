@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import '../proto/meshtastic/admin.pb.dart';
@@ -19,12 +20,40 @@ class SimulatedLink implements MeshLink {
     this.deviceId = id,
     this.delay = const Duration(milliseconds: 5),
     this.answerAfter,
-  });
+  }) : _teamName = 'Trial',
+       _teamKey = secretKey,
+       _mark = '';
+
+  /// The demo for everybody. All names say that they are not real, because
+  /// they are also on the map and in notifications.
+  SimulatedLink.demo({
+    this.delay = const Duration(milliseconds: 40),
+    this.answerAfter = const Duration(seconds: 4),
+  }) : deviceId = demoId,
+       _teamName = 'Demo',
+       _teamKey = _newKey(),
+       _mark = ' (Demo)';
+
+  // The invitation shows the key. Never one that is written in this file:
+  // somebody could use it with a real device.
+  static List<int> _newKey() {
+    final random = Random.secure();
+    return List.generate(32, (_) => random.nextInt(256));
+  }
+
+  final String _teamName;
+  final List<int> _teamKey;
+  final String _mark;
 
   /// Hana answers each of our messages after this time.
   final Duration? answerAfter;
 
-  static const id = 'simulated';
+  /// Only in tests.
+  static const id = 'simulated-test';
+
+  /// Saved by test builds before there was the demo. Nothing answers to it.
+  static const oldId = 'simulated';
+  static const demoId = 'demo';
   final Duration delay;
 
   // What can go wrong.
@@ -199,11 +228,11 @@ class SimulatedLink implements MeshLink {
   bool silent = false;
 
   // Settings, as the firmware handles them: saved only by the commit.
-  static List<Channel> get _firstChannels => [
+  List<Channel> get _firstChannels => [
     Channel(
       index: 0,
       role: Channel_Role.PRIMARY,
-      settings: ChannelSettings(name: 'Trial', psk: secretKey),
+      settings: ChannelSettings(name: _teamName, psk: _teamKey),
     ),
     Channel(index: 1, role: Channel_Role.DISABLED),
   ];
@@ -370,7 +399,7 @@ class SimulatedLink implements MeshLink {
     );
     _queue.addAll([
       FromRadio(myInfo: MyNodeInfo(myNodeNum: own)),
-      FromRadio(nodeInfo: node(own, 'Simulated T1000-E', 82)),
+      FromRadio(nodeInfo: node(own, 'T1000-E$_mark', 82)),
       FromRadio(
         metadata: DeviceMetadata(
           firmwareVersion: '2.7.26',
@@ -390,7 +419,7 @@ class SimulatedLink implements MeshLink {
       FromRadio(
         nodeInfo: node(
           hana,
-          'Hana',
+          'Hana$_mark',
           64,
           // In the Tanzawa mountains.
           Position(
@@ -403,7 +432,7 @@ class SimulatedLink implements MeshLink {
       FromRadio(
         nodeInfo: NodeInfo(
           num: tanaka,
-          user: User(longName: 'Tanaka'),
+          user: User(longName: 'Tanaka$_mark'),
           lastHeard: now - 3 * 60,
           // Rounded by the device: the middle of a square of about 1.5 km.
           position: Position(

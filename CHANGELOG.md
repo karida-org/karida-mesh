@@ -15,8 +15,9 @@ First version, in development.
 - Search for mountains, huts, stations, towns and other places in Japan by name, see them on the map, and set a waypoint there. Needs the internet
 - Save map areas at home and use them without a signal
 - The logo is drawn when the app starts, with the name below it. A tap skips it
-- Join a team by QR code or link, and invite others (with the simulated device only)
-- Create a team, with a new key, and invite others right away (with the simulated device only)
+- Try the app without a device: a demo with made-up people. Nothing is sent by radio, and its messages and teams are not kept
+- Join a team by QR code or link, and invite others (in the demo only)
+- Create a team, with a new key, and invite others right away (in the demo only)
 - Start screen, light and dark
 - Error reports to Karida, only if you agree. The app asks after the first error, and there is a switch under "About this app"
 - Sign in to your Karida account with a code by email. The app works without it, and nothing is uploaded

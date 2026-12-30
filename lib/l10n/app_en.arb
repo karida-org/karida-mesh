@@ -271,7 +271,7 @@
       }
     }
   },
-  "notForRealDevices": "This version does not change real devices yet. You can try it with the simulated device.",
+  "notForRealDevices": "This version does not change real devices yet.",
   "addedToo": "Also added: {names}",
   "@addedToo": {
     "placeholders": {
@@ -734,5 +734,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "tryDemo": "Try without a device",
+  "tryDemoNote": "A demo with made-up people. Nothing is sent by radio.",
+  "demoLine": "Demo: nothing sent by radio",
+  "demoDevice": "Made-up device",
+  "endDemo": "End demo",
+  "endDemoNote": "Messages and teams of the demo are deleted when you end it or the app closes. Your waypoints and saved map areas stay.",
+  "demoInvite": "You are in the demo. Do not use this invitation with a real device.",
+  "demoChange": "In the demo only the made-up device changes. You do not really join a team, and no position is sent.",
+  "useDemoInvitation": "Use the demo invitation"
 }

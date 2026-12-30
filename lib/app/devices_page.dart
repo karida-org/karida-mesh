@@ -100,6 +100,13 @@ class DevicesPage extends StatelessWidget {
                 onPressed: () => _find(context),
                 child: Text(t.findDevice),
               ),
+            if (!busy) ...[
+              OutlinedButton(onPressed: c.startDemo, child: Text(t.tryDemo)),
+              Text(
+                t.tryDemoNote,
+                style: TextStyle(color: MeshColors.of(context).muted),
+              ),
+            ],
           ],
         ),
       ),
@@ -152,7 +159,10 @@ class _DeviceCard extends StatelessWidget {
                         ),
                       ),
                       if (data != null)
-                        Text(t.connectedNow, style: TextStyle(color: m.muted)),
+                        Text(
+                          c.isDemo ? t.demoDevice : t.connectedNow,
+                          style: TextStyle(color: m.muted),
+                        ),
                     ],
                   ),
                 ),
@@ -176,7 +186,10 @@ class _DeviceCard extends StatelessWidget {
                   _row(t.radio, t.slot(data.preset ?? '-', data.slot ?? 0)),
                 ],
               ),
-            if (active)
+            if (c.isDemo) ...[
+              Text(t.endDemoNote, style: TextStyle(color: m.muted)),
+              OutlinedButton(onPressed: c.endDemo, child: Text(t.endDemo)),
+            ] else if (active)
               OutlinedButton(onPressed: c.disconnect, child: Text(t.disconnect))
             else
               FilledButton(

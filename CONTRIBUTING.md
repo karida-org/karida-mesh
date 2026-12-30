@@ -6,7 +6,7 @@ Thank you for your interest. The [guide for all Karida projects](https://github.
 
 ## Start
 
-You need [Flutter](https://docs.flutter.dev/get-started/install), the version in `.github/workflows/ci.yml`. No radio is needed: run `flutter run` in a simulator, then tap "Find a device" and "Simulated device".
+You need [Flutter](https://docs.flutter.dev/get-started/install), the version in `.github/workflows/ci.yml`. No radio is needed: run `flutter run` in a simulator, then tap "Try without a device".
 
 ## Rules
 

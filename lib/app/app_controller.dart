@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import '../data/mesh_store.dart';
 import '../data/message.dart';
 import '../data/messenger.dart';
+import '../data/waypoint_store.dart';
 import '../log/app_log.dart';
 import '../notify/notifier.dart';
 import '../report/error_reports.dart';
@@ -31,22 +32,27 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     this.makeWriter = SettingsWriter.new,
     ErrorReports? reports,
   }) : reports = reports ?? ErrorReports.none(),
-       store = MeshStore('${folder.path}/mesh.db'),
+       _kept = MeshStore('${folder.path}/mesh.db'),
        log = AppLog(File('${folder.path}/log.jsonl')),
        _makeLink =
            makeLink ??
-           ((id) => id == SimulatedLink.id
-               ? SimulatedLink(
-                   delay: const Duration(milliseconds: 40),
-                   answerAfter: const Duration(seconds: 4),
-                 )
+           ((id) => id == SimulatedLink.demoId
+               ? SimulatedLink.demo()
                : BleMeshLink(id));
 
   final ErrorReports reports;
   final Directory folder;
   final Notifier notifier;
   final SettingsWriter Function(RadioSession s) makeWriter;
-  final MeshStore store;
+  final MeshStore _kept;
+
+  /// Messages and people of the demo. Only in memory, so that nothing made up
+  /// ever gets between the real ones.
+  MeshStore? _demo;
+  MeshStore get store => _demo ?? _kept;
+
+  /// Always the real ones: they belong to the user, not to a device.
+  WaypointStore get waypoints => _kept.waypoints;
   final AppLog log;
   final MeshLink Function(String id) _makeLink;
 
@@ -104,9 +110,20 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// Devices that may report settings they have not saved. Kept on the phone.
   final _unsaved = <String>{};
 
+  /// Counts what the user chose to connect to. Closing a connection takes
+  /// time, and somebody can choose something else until then.
+  int _choice = 0;
+
   Future<void> connect(MyDevice d) async {
+    final mine = ++_choice;
+    final demo = d.id == SimulatedLink.demoId;
+    if (!demo) await endDemo();
+    if (mine != _choice || _disposed) return;
     if (session == null || session!.link.deviceId != d.id) {
       await _closeSession();
+      if (mine != _choice || _disposed) return;
+      // Ended in the meantime. Without it, everything here would be saved.
+      if (demo && !isDemo) return;
       final known = devices.any((x) => x.id == d.id);
       final s = RadioSession(_makeLink(d.id), log, knownDevice: known)
         ..unsaved = _unsaved.contains(d.id);
@@ -123,12 +140,58 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _wanted = true;
     _save();
     notifyListeners(); // The people belong to the other device now.
-    if (d.id != SimulatedLink.id) {
+    if (!demo) {
       final refused = await Phone.keepAlive(on: true);
       if (refused != null) log.add('keep_alive_refused', {'reason': refused});
+      if (mine != _choice || _disposed) return;
     }
     session?.start();
     notifyListeners();
+  }
+
+  /// Made-up people and a made-up device. Ends with the app at the latest,
+  /// because nothing about it is saved.
+  bool get isDemo => _demo != null;
+  Future<void>? _endingDemo;
+
+  /// Conversations of the demo that had a notification.
+  final _demoNotes = <String>{};
+
+  Future<void> startDemo() async {
+    if (isDemo || devices.isNotEmpty) return;
+    final mine = ++_choice;
+    // A device that did not answer.
+    await disconnect();
+    if (mine != _choice || _disposed) return;
+    await _closeSession();
+    if (mine != _choice || _disposed) return;
+    log.add('demo_start');
+    _demo = MeshStore.inMemory();
+    await connect(const MyDevice(SimulatedLink.demoId, 'Demo'));
+  }
+
+  Future<void> endDemo() async {
+    if (isDemo) await (_endingDemo ??= _endDemo());
+  }
+
+  Future<void> _endDemo() async {
+    for (final talk in _demoNotes) {
+      unawaited(_quietly(() => notifier.remove(talk)));
+    }
+    _demoNotes.clear();
+    await _closeSession();
+    _endingDemo = null;
+    if (_disposed) return;
+    log.add('demo_end');
+    devices.removeWhere((d) => d.id == SimulatedLink.demoId);
+    _unsaved.remove(SimulatedLink.demoId);
+    _currentId = null;
+    _candidate = null;
+    _wanted = false;
+    _demo!.close();
+    _demo = null;
+    notifyListeners(); // First, also if the phone has no space to save.
+    _save();
   }
 
   Future<void> _closeSession() async {
@@ -144,10 +207,12 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> disconnect() async {
+    if (isDemo) return endDemo();
     _wanted = false;
     _save();
     await session?.stop();
-    await Phone.keepAlive(on: false);
+    // Not if somebody has connected again since then.
+    if (!_wanted) await Phone.keepAlive(on: false);
   }
 
   void _onSession() {
@@ -178,7 +243,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _candidate = null;
     _save();
     store.savePeers(data.nodeNum!, data.nodes.values);
-    if (_inFront) unawaited(_quietly(notifier.askPermission));
+    if (_inFront) _askToNotify();
+  }
+
+  void _askToNotify() {
+    unawaited(_quietly(() => notifier.askPermission(demo: isDemo)));
   }
 
   String? get teamTalk =>
@@ -216,6 +285,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (peer == null && talk != teamTalk) return;
     final list = store.unseen(talk);
     if (list.isEmpty) return;
+    if (isDemo) _demoNotes.add(talk);
     String name(int num) => data!.nodes[num]?.label ?? RadioSnapshot.idOf(num);
     unawaited(
       _quietly(
@@ -293,7 +363,10 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       : store.messages(Talk.person(current!.num!, peer));
 
   /// Real devices are read only until Daniel has agreed to the first test.
-  bool get mayChange => session?.link.deviceId == SimulatedLink.id;
+  bool get mayChange => const {
+    SimulatedLink.id,
+    SimulatedLink.demoId,
+  }.contains(session?.link.deviceId);
 
   /// The device reports settings it may not have saved.
   bool get unsaved => session?.unsaved ?? false;
@@ -340,7 +413,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       // After this, what is on the screen counts as seen.
       unawaited(_checkTap());
       unawaited(reports.send());
-      if (isReady) unawaited(_quietly(notifier.askPermission));
+      if (isReady) _askToNotify();
       notifyListeners();
     }
   }
@@ -350,17 +423,24 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       final m =
           jsonDecode(_settings.readAsStringSync()) as Map<String, dynamic>;
       for (final d in m['devices'] as List) {
-        devices.add(MyDevice.fromJson(d as Map<String, dynamic>));
+        final device = MyDevice.fromJson(d as Map<String, dynamic>);
+        // It would hide the demo, and nobody could remove it.
+        if (device.id != SimulatedLink.oldId) devices.add(device);
       }
       _wanted = m['wanted'] == true;
       _currentId = m['current'] as String?;
       _unsaved.addAll((m['unsaved'] as List? ?? const []).cast<String>());
+      if (_currentId == SimulatedLink.oldId) {
+        _currentId = devices.firstOrNull?.id;
+        _wanted = false;
+      }
     } catch (_) {
       // First start.
     }
   }
 
   void _save() {
+    if (isDemo) return;
     // First a new file, then the exchange: never a half-written one.
     final next = File('${_settings.path}.new')
       ..writeAsStringSync(
@@ -382,7 +462,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     messenger?.dispose();
     session?.dispose();
     openTalk.dispose();
-    store.close();
+    _demo?.close();
+    _kept.close();
     super.dispose();
   }
 }

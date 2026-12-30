@@ -66,7 +66,13 @@ class MessagesPage extends StatelessWidget {
         Expanded(
           key: const ValueKey('talk'),
           child: team
-              ? ChatView(c, low: tight, visible: visible)
+              ? ChatView(
+                  c,
+                  // Nothing written in the demo goes to a real team.
+                  key: ValueKey(c.isDemo),
+                  low: tight,
+                  visible: visible,
+                )
               : PersonList(c),
         ),
       ],
