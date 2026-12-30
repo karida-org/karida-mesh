@@ -1,0 +1,196 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:karida_mesh/log/app_log.dart';
+import 'package:karida_mesh/proto/meshtastic/admin.pb.dart';
+import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
+import 'package:karida_mesh/proto/meshtastic/portnums.pbenum.dart';
+import 'package:karida_mesh/radio/device_settings.dart';
+import 'package:karida_mesh/radio/radio_session.dart';
+import 'package:karida_mesh/radio/settings_writer.dart';
+import 'package:karida_mesh/radio/simulated_link.dart';
+import 'package:karida_mesh/team/join_plan.dart';
+import 'package:karida_mesh/team/team_link.dart';
+
+import 'team_test.dart' show device, team;
+
+/// Teams are removed without a restart of the device.
+void main() {
+  late SimulatedLink link;
+  late AppLog log;
+  late RadioSession s;
+  late SettingsWriter w;
+  final names = ['Main', 'A', 'B', 'C'];
+  final start = device([
+    for (final (i, n) in names.indexed) team(n, key: i + 1),
+  ]);
+
+  Future<void> ready() async {
+    for (var i = 0; i < 1000 && s.state != RadioState.ready; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    expect(s.state, RadioState.ready);
+  }
+
+  Future<void> restart() async {
+    link.restart();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await ready();
+  }
+
+  setUp(() async {
+    link = SimulatedLink(delay: const Duration(milliseconds: 1));
+    link.saved = link.current = start;
+    log = AppLog(null);
+    s = RadioSession(
+      link,
+      log,
+      emptyPause: const Duration(milliseconds: 5),
+      firstRetry: const Duration(milliseconds: 20),
+      lossReport: const Duration(milliseconds: 20),
+    )..start();
+    w = SettingsWriter(
+      s,
+      restartTime: const Duration(seconds: 2),
+      quietTime: const Duration(milliseconds: 100),
+      answerTime: const Duration(milliseconds: 200),
+    );
+    await ready();
+  });
+  tearDown(() => s.dispose());
+
+  List<AdminMessage> admin() => [
+    for (final m in link.sent)
+      if (m.hasPacket() && m.packet.decoded.portnum == PortNum.ADMIN_APP)
+        AdminMessage.fromBuffer(m.packet.decoded.payload),
+  ];
+  List<int> written() => [
+    for (final m in admin())
+      if (m.hasSetChannel()) m.setChannel.index,
+  ];
+  DeviceSettings without(String name) => JoinPlan.remove(
+    s.snapshot!.settings,
+    team(name, key: names.indexOf(name) + 1),
+  ).after;
+  Future<WriteResult> remove(String name) =>
+      w.write(without(name), remove: true);
+  List<String> on(DeviceSettings d) => [for (final c in d.inUse) c.name];
+
+  void noRestart() {
+    expect(link.starts, 0);
+    expect(
+      admin().any((m) => m.hasBeginEditSettings() || m.hasCommitEditSettings()),
+      isFalse,
+    );
+    expect(s.unsaved || s.editing || s.changing, isFalse);
+  }
+
+  test('the last team: one change, saved, no restart', () async {
+    expect(await remove('C'), WriteResult.done);
+    expect(written(), [3]);
+    expect(on(s.snapshot!.settings), ['Main', 'A', 'B']);
+    expect(on(link.saved), ['Main', 'A', 'B']);
+    noRestart();
+    await restart();
+    expect(on(s.snapshot!.settings), ['Main', 'A', 'B'], reason: 'still gone');
+  });
+
+  test('a team in the middle: the others move up one by one', () async {
+    expect(await remove('A'), WriteResult.done);
+    expect(written(), [1, 2, 3], reason: 'never the main channel');
+    expect(on(link.saved), ['Main', 'B', 'C']);
+    noRestart();
+    // The next one waits until the device has answered for the one before.
+    expect(
+      [for (final m in admin()) m.hasSetChannel() ? 'set' : 'ask'],
+      ['set', 'ask', 'set', 'ask', 'set', 'ask'],
+    );
+  });
+
+  for (final n in [0, 1, 2]) {
+    test('connection lost after $n of 3 changes', () async {
+      final target = without('A');
+      link.loseAfterChanges = n;
+      expect(
+        await w.write(target, remove: true),
+        n == 0 ? WriteResult.unchanged : WriteResult.different,
+      );
+      expect(written(), hasLength(n + 1));
+      expect(on(link.saved), containsAll(['Main', 'B', 'C']));
+      expect(on(s.snapshot!.settings), on(link.saved));
+      noRestart();
+      // Trying again does the rest.
+      expect(await w.write(target, remove: true), WriteResult.done);
+      expect(on(link.saved), ['Main', 'B', 'C']);
+      noRestart();
+    });
+  }
+
+  test('undo after a loss in the middle', () async {
+    link.loseAfterChanges = 1;
+    expect(await remove('A'), WriteResult.different);
+    expect(await w.write(start), WriteResult.done);
+    expect(link.saved.sameAs(start), isTrue);
+    expect(link.starts, 1);
+  });
+
+  test('without an answer nothing more is sent, and we read', () async {
+    link.hidesChannels = true;
+    expect(await remove('A'), WriteResult.different);
+    expect(written(), [1]);
+    expect(on(s.snapshot!.settings), ['Main', 'B', 'B', 'C']);
+  });
+
+  test('a device that stays away: we do not claim anything', () async {
+    link.loseAfterChanges = 1;
+    final f = remove('A');
+    link.inRange = false;
+    expect(await f, WriteResult.noAnswer);
+  });
+
+  test('not saved: the team is back and can be removed again', () async {
+    // Another app left its change open, and nobody can see that.
+    link.leaveOpen();
+    expect(await remove('C'), WriteResult.done);
+    expect(on(link.saved), names);
+    await restart();
+    expect(on(s.snapshot!.settings), names);
+    expect(await remove('C'), WriteResult.done);
+    expect(on(link.saved), ['Main', 'A', 'B']);
+  });
+
+  test('after an own change was cut off, removing restarts', () async {
+    link.loseAfterChanges = 1; // Right after "begin".
+    final join = JoinPlan(start, TeamLink([team('New', key: 7)])).after;
+    expect(await w.write(join), WriteResult.unchanged);
+    expect(s.unsaved, isFalse);
+    expect(s.editing, isTrue);
+    expect(SettingsWriter.needsRestart(s, without('C')), isTrue);
+    expect(await remove('C'), WriteResult.done);
+    expect(on(link.saved), ['Main', 'A', 'B']);
+    expect(link.starts, 1);
+    expect(s.editing, isFalse);
+    // Now it works without again.
+    expect(await remove('B'), WriteResult.done);
+    expect(link.starts, 1);
+  });
+
+  test('anything more than fewer teams needs the restart', () {
+    bool needs(DeviceSettings d) => SettingsWriter.needsRestart(s, d);
+    DeviceSettings join(ChannelSettings c) =>
+        JoinPlan(start, TeamLink([c])).after;
+    expect(needs(without('A')), isFalse);
+    expect(needs(join(team('A', key: 2))), isTrue, reason: 'switch');
+    expect(needs(join(team('New', key: 7))), isTrue, reason: 'join');
+    final other = start.lora.deepCopy()..hopLimit = 5;
+    expect(needs(DeviceSettings(without('A').channels, other)), isTrue);
+  });
+
+  test('no key and no name in the log', () async {
+    await remove('A');
+    final all = log.entries.map((e) => '${e.event} ${e.data}').join('\n');
+    expect(all, contains('team_removed'));
+    for (final c in start.inUse) {
+      expect(all, isNot(contains(c.psk.join(', '))));
+    }
+    expect(all, isNot(contains('Main')));
+  });
+}

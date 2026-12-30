@@ -66,6 +66,10 @@ class RadioSession extends ChangeNotifier {
   /// The device may report settings that it has not saved.
   bool unsaved = false;
 
+  /// The device may still wait for the end of a change that was cut off. Until
+  /// it restarts, it then keeps every change in its memory only.
+  bool editing = false;
+
   /// [SettingsWriter] is at work. The device may already use other channels
   /// than the ones in [snapshot].
   bool changing = false;

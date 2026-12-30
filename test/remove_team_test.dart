@@ -83,6 +83,7 @@ void main() {
         final all = names();
         expect(all.first, 'Two');
         const gone = 'Mid'; // There are others after it.
+        final startsBefore = link.starts;
 
         Widget app(Widget home, Key key) => MaterialApp(
           key: key,
@@ -101,9 +102,23 @@ void main() {
         expect(find.text(l.goesAway(gone)), findsOneWidget);
         expect(names(), all, reason: 'nothing happens before the yes');
 
+        final button = find.widgetWithText(FilledButton, l.remove);
+        await t.scrollUntilVisible(
+          button,
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
+        expect(find.text(l.restartNote), findsNothing);
         await press(l.remove);
         await until(() => !c.changing);
+        expect(link.starts, startsBefore, reason: 'no restart');
         expect(find.text(l.removed(gone)), findsOneWidget);
+        expect(find.text(l.removedNote), findsOneWidget);
+        await t.scrollUntilVisible(
+          find.textContaining(l.undoRestarts),
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
         expect(names(), [...all]..remove(gone));
 
         await press(l.undo);
@@ -138,6 +153,26 @@ void main() {
         await until(() => c.isReady);
         expect(find.text(l.changedElsewhere), findsOneWidget);
         expect(find.text(l.undo), findsNothing);
+
+        // An earlier change was cut off: only now the device has to restart.
+        c.session!.editing = true;
+        await t.pumpWidget(
+          app(
+            JoinConfirmScreen(
+              c,
+              TeamLink([team('End', key: 9)]),
+              alreadyThere: true,
+              remove: true,
+            ),
+            UniqueKey(),
+          ),
+        );
+        await until(() => true);
+        await t.scrollUntilVisible(
+          find.text(l.restartNote),
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
 
         // It is in use now, or gone, although the page still offers it.
         for (final (name, key, text) in [

@@ -231,7 +231,9 @@ class SimulatedLink implements MeshLink {
   Routing_Error result = Routing_Error.NONE;
   bool silent = false;
 
-  // Settings, as the firmware handles them: saved only by the commit.
+  // Settings, as the firmware handles them (read in 2.7.15): a channel is
+  // saved at once and nothing restarts. After "begin" everything stays in the
+  // memory until the commit, also if the connection ends in between.
   List<Channel> get _firstChannels => [
     Channel(
       index: 0,
@@ -254,6 +256,12 @@ class SimulatedLink implements MeshLink {
   late DeviceSettings saved = DeviceSettings(_firstChannels, _firstLora);
   late DeviceSettings current = saved;
   bool _editing = false;
+
+  /// Another app sent "begin" and never the commit.
+  void leaveOpen() => _editing = true;
+
+  /// It does not answer the question for a channel.
+  bool hidesChannels = false;
 
   /// Lose the connection after this many changes.
   int? loseAfterChanges;
@@ -292,13 +300,32 @@ class SimulatedLink implements MeshLink {
     ),
   );
 
+  /// How many times it has restarted.
+  int starts = 0;
+
   void restart() {
+    starts++;
     _started = DateTime.now();
     current = saved;
     _editing = false;
     if (_up) _drop('restart');
     _tryConnect();
   }
+
+  void _tellChannel(MeshPacket p, int index) => receive(
+    FromRadio(
+      packet: MeshPacket(
+        from: own,
+        to: own,
+        decoded: Data(
+          portnum: PortNum.ADMIN_APP,
+          requestId: p.id,
+          payload: AdminMessage(getChannelResponse: current.channels[index])
+              .writeToBuffer(),
+        ),
+      ),
+    ),
+  );
 
   void _change(AdminMessage a) {
     final left = loseAfterChanges;
@@ -321,6 +348,7 @@ class SimulatedLink implements MeshLink {
           else
             c,
       ], current.lora);
+      if (!_editing) saved = current;
     }
     if (a.hasSetConfig()) {
       current = DeviceSettings(current.channels, a.setConfig.lora);
@@ -339,7 +367,12 @@ class SimulatedLink implements MeshLink {
 
   void _deliver(MeshPacket p) {
     if (p.decoded.portnum == PortNum.ADMIN_APP) {
-      _change(AdminMessage.fromBuffer(p.decoded.payload));
+      final a = AdminMessage.fromBuffer(p.decoded.payload);
+      if (a.hasGetChannelRequest()) {
+        if (!hidesChannels) _tellChannel(p, a.getChannelRequest - 1);
+      } else {
+        _change(a);
+      }
       return;
     }
     if (p.decoded.portnum == PortNum.TELEMETRY_APP) {

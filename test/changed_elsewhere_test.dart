@@ -165,13 +165,13 @@ void main() {
     press,
   ) async {
     await show(JoinConfirmScreen(c, mid, alreadyThere: true, remove: true));
-    for (final n in [0, 1, 2]) {
+    for (final n in [0, 1]) {
       link.loseAfterChanges = n;
       await press(n == 0 ? l.remove : l.tryAgain);
       expect(find.text(l.changedElsewhere), findsNothing, reason: '$n');
       expect(find.text(l.tryAgain), findsOneWidget, reason: '$n');
     }
-    link.restart(); // Nothing was saved.
+    link.restart(); // What was written stays.
     await Future<void>.delayed(const Duration(milliseconds: 100));
     await t.pump();
     expect(find.text(l.changedElsewhere), findsNothing);

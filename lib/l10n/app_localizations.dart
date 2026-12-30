@@ -742,6 +742,12 @@ abstract class L10n {
   /// **'Undo is possible as long as this page is open.'**
   String get undoNote;
 
+  /// No description provided for @undoRestarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device then restarts, which takes about a minute.'**
+  String get undoRestarts;
+
   /// No description provided for @writeUnchanged.
   ///
   /// In en, this message translates to:
@@ -855,6 +861,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'\"{team}\" is removed'**
   String removed(String team);
+
+  /// No description provided for @removedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The app has checked this on your device. If the team is there again after a restart, please remove it once more.'**
+  String get removedNote;
 
   /// No description provided for @removeNamed.
   ///

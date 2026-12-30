@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import '../proto/meshtastic/admin.pb.dart';
+import '../proto/meshtastic/channel.pb.dart';
 import '../proto/meshtastic/config.pb.dart';
 import '../proto/meshtastic/mesh.pb.dart';
 import '../proto/meshtastic/portnums.pbenum.dart';
@@ -32,6 +33,9 @@ enum WriteResult {
 /// be gone later. So equal values alone prove nothing: we also ask the device
 /// how long it has been running. If it started after our commit, the values
 /// come from its storage.
+///
+/// Removing a team does not need the restart, see [needsRestart]. Without
+/// "begin", the firmware saves each channel at once and goes on running.
 class SettingsWriter {
   SettingsWriter(
     this.session, {
@@ -51,7 +55,31 @@ class SettingsWriter {
   /// For the question how long the device has been running.
   final Duration answerTime;
 
-  Future<WriteResult> write(DeviceSettings target) async {
+  /// Whether taking teams off the device, to get to [target], has to be done
+  /// with a restart.
+  ///
+  /// Without one, only other places than the main channel may change, and
+  /// nothing new may come. And if an earlier change was cut off after its
+  /// "begin", the device saves nothing before the next "commit".
+  static bool needsRestart(RadioSession session, DeviceSettings target) {
+    if (session.unsaved || session.editing) return true;
+    final before = session.snapshot!.settings;
+    final there = {for (final s in before.inUse) DeviceSettings.idOf(s)};
+    return !before.sameRadio(target) ||
+        !target.inUse.every((s) => there.contains(DeviceSettings.idOf(s))) ||
+        writeOrder(
+          before,
+          target,
+        ).any((c) => c.index == 0 || c.role == Channel_Role.PRIMARY);
+  }
+
+  /// With [remove], [target] only has fewer teams than the device. Then the
+  /// device does not restart, if that is safe.
+  Future<WriteResult> write(
+    DeviceSettings target, {
+    bool remove = false,
+  }) async {
+    if (remove && !needsRestart(session, target)) return _remove(target);
     final before = session.snapshot!.settings;
     final wasUnsaved = session.unsaved;
     if (before.sameAs(target) && !wasUnsaved) return WriteResult.done;
@@ -87,6 +115,68 @@ class SettingsWriter {
     return result;
   }
 
+  /// Writes the channels one by one, each saved at once. A team that stays is
+  /// always somewhere on the device, so the connection may end at any time.
+  Future<WriteResult> _remove(DeviceSettings target) async {
+    final before = session.snapshot!.settings;
+    if (before.sameAs(target)) return WriteResult.done;
+    DeviceSettings? fresh;
+    try {
+      session.changing = true;
+      try {
+        for (final c in writeOrder(before, target)) {
+          await _admin(AdminMessage(setChannel: c));
+          // The device keeps only a few messages that it has not handled yet,
+          // and drops the oldest. So never send the next one too early.
+          final now = await _channel(c.index);
+          if (now == null || !DeviceSettings.sameChannel(now, c)) {
+            session.log.add('settings_write_stopped');
+            break;
+          }
+        }
+      } catch (_) {
+        // Reading tells us how far we came.
+        session.log.add('settings_write_interrupted');
+      }
+      fresh = await _readBack();
+    } finally {
+      session.changing = false;
+    }
+    final result = switch (fresh) {
+      null => WriteResult.noAnswer,
+      _ when fresh.sameAs(target) => WriteResult.done,
+      _ when fresh.sameAs(before) => WriteResult.unchanged,
+      _ => WriteResult.different,
+    };
+    session.log.add('team_removed', {'result': result.name});
+    return result;
+  }
+
+  /// Everything the device has now, or null if it does not come back in time.
+  Future<DeviceSettings?> _readBack() async {
+    final old = session.snapshot;
+    final back = Completer<DeviceSettings?>();
+    void look() {
+      final state = session.state;
+      if (back.isCompleted) return;
+      if (state == RadioState.ready && !identical(session.snapshot, old)) {
+        back.complete(session.snapshot!.settings);
+      } else if (state == RadioState.off || state == RadioState.failed) {
+        back.complete(null);
+      }
+    }
+
+    session.addListener(look);
+    try {
+      look();
+      // If the connection has ended, it comes back and reads by itself.
+      if (session.state == RadioState.ready) unawaited(session.readAgain());
+      return await back.future.timeout(restartTime, onTimeout: () => null);
+    } finally {
+      session.removeListener(look);
+    }
+  }
+
   /// Sends [changes] and the commit. Returns what the device reports after
   /// that, and whether we know that it was saved.
   Future<(DeviceSettings?, bool)> _send(List<AdminMessage> changes) async {
@@ -106,7 +196,7 @@ class SettingsWriter {
     session.addListener(look);
     Timer? quiet;
     try {
-      session.unsaved = true;
+      session.unsaved = session.editing = true;
       try {
         await _admin(AdminMessage(beginEditSettings: true));
         for (final m in changes) {
@@ -133,7 +223,7 @@ class SettingsWriter {
       final elapsed = sinceCommit.elapsed;
       final running = fresh == null ? null : await _uptime();
       final saved = running != null && running < elapsed;
-      if (saved) session.unsaved = false;
+      if (saved) session.unsaved = session.editing = false;
       return (fresh, saved);
     } finally {
       quiet?.cancel();
@@ -141,42 +231,76 @@ class SettingsWriter {
     }
   }
 
-  /// How long the device has been running. Asks only our own device, nothing
-  /// goes out by radio.
-  Future<Duration?> _uptime() async {
+  /// How long the device has been running.
+  Future<Duration?> _uptime() => _ask(
+    Data(
+      portnum: PortNum.TELEMETRY_APP,
+      payload: Telemetry(deviceMetrics: DeviceMetrics()).writeToBuffer(),
+    ),
+    (d) {
+      final m = Telemetry.fromBuffer(d.payload).deviceMetrics;
+      return m.hasUptimeSeconds() ? Duration(seconds: m.uptimeSeconds) : null;
+    },
+  );
+
+  /// What the device has at this place. It answers after it has handled, and
+  /// saved, what we sent before.
+  Future<Channel?> _channel(int index) => _ask(
+    Data(
+      portnum: PortNum.ADMIN_APP,
+      // Counts from 1.
+      payload: AdminMessage(getChannelRequest: index + 1).writeToBuffer(),
+    ),
+    (d) {
+      final m = AdminMessage.fromBuffer(d.payload);
+      return m.hasGetChannelResponse() ? m.getChannelResponse : null;
+    },
+  );
+
+  /// Asks only our own device, nothing goes out by radio. Null without an
+  /// answer that [read] understands.
+  Future<T?> _ask<T extends Object>(
+    Data question,
+    T? Function(Data answer) read,
+  ) async {
     final id = _newId();
+    final lost = Completer<T?>();
+    void look() {
+      if (session.state != RadioState.ready && !lost.isCompleted) {
+        lost.complete(null);
+      }
+    }
+
     final answer = session.packetStream
         .where(
           (p) =>
               p.decoded.requestId == id &&
-              p.decoded.portnum == PortNum.TELEMETRY_APP,
+              p.decoded.portnum == question.portnum,
         )
-        .map((p) => Telemetry.fromBuffer(p.decoded.payload).deviceMetrics)
-        .where((m) => m.hasUptimeSeconds())
-        .map<Duration?>((m) => Duration(seconds: m.uptimeSeconds))
+        .map<T?>((p) => read(p.decoded))
+        .where((a) => a != null)
         .first
         .timeout(answerTime, onTimeout: () => null)
         // The session was closed, or the answer was damaged.
         .catchError((Object _) => null);
+    session.addListener(look);
     try {
       await session.send(
         MeshPacket(
           to: session.snapshot!.nodeNum,
           id: id,
-          decoded: Data(
-            portnum: PortNum.TELEMETRY_APP,
-            payload: Telemetry(deviceMetrics: DeviceMetrics()).writeToBuffer(),
-            wantResponse: true,
-          ),
+          decoded: question..wantResponse = true,
         ),
       );
+      final a = await Future.any([answer, lost.future]);
+      // Let everybody finish with this packet before we go on.
+      await Future<void>.delayed(Duration.zero);
+      return a;
     } catch (_) {
       return null;
+    } finally {
+      session.removeListener(look);
     }
-    final running = await answer;
-    // Let everybody finish with this packet before we go on.
-    await Future<void>.delayed(Duration.zero);
-    return running;
   }
 
   static int _newId() => 1 + _random.nextInt(0x7ffffffe);

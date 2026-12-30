@@ -192,6 +192,26 @@ void main() {
     a.dispose();
   });
 
+  test('a change that was cut off: known after the app restarts', () async {
+    final a = make();
+    await a.begin();
+    await a.connect(device);
+    await until(() => a.isReady);
+    link.loseAfterChanges = 1; // Right after "begin".
+    expect(await a.change(plan(a)), WriteResult.unchanged);
+    expect(a.unsaved, isFalse);
+    expect(a.removingRestarts(a.data!.settings), isTrue);
+    a.dispose();
+
+    final b = make();
+    await b.begin();
+    await until(() => b.isReady);
+    expect(b.removingRestarts(b.data!.settings), isTrue);
+    expect(await b.change(plan(b)), WriteResult.done);
+    expect(b.removingRestarts(b.data!.settings), isFalse);
+    b.dispose();
+  });
+
   test('joining leaves no key on the disk', () async {
     final a = make();
     await a.begin();
