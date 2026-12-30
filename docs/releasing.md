@@ -1,6 +1,6 @@
 # Releasing
 
-The work goes into `main`. Every released version has a tag and a release on GitHub. A build for testers or a store is always made from such a tag, so that everybody who gets the app also finds its exact source code.
+The work goes into `main`. Every released version has a tag and a release on GitHub. A build for testers or a store is made from such a tag, so that everybody who gets the app also finds its exact source code. The one exception is uploading the same version again, see the end of this page.
 
 **No build may be given to anybody while a closed library is in the app.** How to check: [AGENTS.md](../AGENTS.md).
 
@@ -49,6 +49,6 @@ Then for every upload:
 
 In Play Console, check the label next to the uploaded bundle before you start the release: it has to say "Automatic protection is off". With the installer check on, Google adds its own closed code to the app. It was switched off for the whole app on 2026-12-30.
 
-If a bundle has to be uploaded again without any change to the app, raise only the build number, in a commit that gets into `main`. That is how 0.1.0 became build 2: apart from this number, its code is the same as at the tag `v0.1.0`.
+If a bundle has to be uploaded again without any change to the app, raise only the build number, in a pull request into `main`, and build from the commit it made there. This is the one exception to building from a tag: the tag of the version stays where it is. That is how 0.1.0 became build 2: apart from this number, its code is the same as at the tag `v0.1.0`. (That bundle was built from the pull request, before it was merged.)
 
 Google keeps the key the phones check (Play App Signing). The upload key only proves that a bundle comes from us, and Google can replace it if it gets lost.
