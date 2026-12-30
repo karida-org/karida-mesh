@@ -283,7 +283,7 @@ abstract class L10n {
   /// No description provided for @blockLimit.
   ///
   /// In en, this message translates to:
-  /// **'Blocking works only in this app on your phone. A blocked person stays in the team: their device still receives what you write to the team, and your position if your device shares it. To leave somebody out for good, create a new team and invite only the others.'**
+  /// **'Blocking works only in this app on your phone. If the person uses another device, you have to block that one too. A blocked person stays in the team: their device still receives what you write to the team, and your position if your device shares it. To leave somebody out for good, create a new team and invite only the others.'**
   String get blockLimit;
 
   /// No description provided for @blockedTag.
@@ -375,6 +375,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Person: {name}'**
   String reportName(String name);
+
+  /// No description provided for @reportNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'name not known'**
+  String get reportNoName;
 
   /// No description provided for @reportText.
   ///

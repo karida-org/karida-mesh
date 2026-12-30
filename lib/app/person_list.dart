@@ -83,7 +83,11 @@ class PersonList extends StatelessWidget {
 /// Opens the messages with this person, or says why that is not possible.
 void tapPerson(BuildContext context, AppController c, Peer p) {
   final t = L10n.of(context);
-  if (!p.hasKey && c.personMessages(p.num).isEmpty) {
+  // With somebody blocked the messages are hidden, but there is the button to
+  // undo it.
+  if (!p.hasKey &&
+      !c.blocked.containsKey(p.num) &&
+      c.personMessages(p.num).isEmpty) {
     showDialog<void>(
       context: context,
       builder: (x) => AlertDialog(

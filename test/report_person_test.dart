@@ -163,6 +163,18 @@ void main() {
           );
           final log = File('${folder.path}/log.jsonl');
           expect(log.readAsStringSync(), isNot(contains('unkind')));
+
+          if (!works) await tap(t, find.text(l.close));
+          // Nor instead of a name that is not known.
+          c.data!.nodes[SimulatedLink.hana] = const Peer(SimulatedLink.hana);
+          c.markSeen(c.teamTalk!);
+          await settle(t);
+          await tap(t, find.byTooltip(l.personMenu));
+          await tap(t, find.text(l.reportMessage));
+          await tap(t, find.text(l.reportWrite));
+          final second = Uri.parse(opened.last).queryParameters['body']!;
+          expect(second, contains(l.reportName(l.reportNoName)));
+          expect(second, isNot(contains('!')));
           await t.pumpWidget(const SizedBox());
           c.dispose();
         });

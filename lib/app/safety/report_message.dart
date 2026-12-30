@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/message.dart';
 import '../../l10n/app_localizations.dart';
-import '../../radio/radio_snapshot.dart';
 import '../app_controller.dart';
 import '../phone.dart';
 
@@ -40,7 +39,9 @@ Future<void> reportPerson(
 }) async {
   final t = L10n.of(context);
   final locale = Localizations.localeOf(context).toLanguageTag();
-  final name = c.peers[num]?.label ?? RadioSnapshot.idOf(num);
+  // Not `label`: without a name that is the number of the device.
+  final known = c.peers[num]?.name ?? '';
+  final name = known.isEmpty ? t.reportNoName : known;
   final demo = c.isDemo;
   final go = await showDialog<bool>(
     context: context,

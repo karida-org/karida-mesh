@@ -37,9 +37,12 @@ Future<void> askToBlock(BuildContext context, AppController c, int num) async {
 
 /// Instead of the field to write, in the messages with somebody blocked.
 class BlockedNote extends StatelessWidget {
-  const BlockedNote(this.c, this.num, {super.key});
+  const BlockedNote(this.c, this.num, {this.low = false, super.key});
   final AppController c;
   final int num;
+
+  /// Little room: only the button.
+  final bool low;
 
   @override
   Widget build(BuildContext context) {
@@ -52,10 +55,11 @@ class BlockedNote extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
           children: [
-            Text(
-              t.blockedNote,
-              style: TextStyle(color: MeshColors.of(context).muted),
-            ),
+            if (!low)
+              Text(
+                t.blockedNote,
+                style: TextStyle(color: MeshColors.of(context).muted),
+              ),
             OutlinedButton(
               onPressed: () => c.unblock(num),
               child: Text(t.unblock),

@@ -4,12 +4,16 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/my_device.dart';
+import 'package:karida_mesh/app/person_list.dart';
+import 'package:karida_mesh/app/safety/blocked_screen.dart';
 import 'package:karida_mesh/data/message.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/proto/meshtastic/mesh.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/portnums.pbenum.dart';
+import 'package:karida_mesh/radio/radio_snapshot.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
+import 'package:karida_mesh/theme/mesh_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -83,8 +87,16 @@ void main() {
     await until(() => texts(c).contains('last'));
     expect(texts(c), ['from Tanaka', 'mine', 'last']);
 
+    // Everything else is read. Then only something hidden is new.
+    c.markSeen(c.teamTalk!);
+    final packets = c.session!.packets;
+    link.receiveText(text: 'hidden', id: 16);
+    await until(() => c.session!.packets > packets);
     c.unblock(hana);
-    expect(texts(c), ['before', 'from Tanaka', 'mine', 'after', 'last']);
+    expect(c.unseenTotal, 0, reason: 'nothing new was visible');
+    expect(texts(c), [
+      ...['before', 'from Tanaka', 'mine', 'after', 'last', 'hidden'],
+    ]);
     expect(c.personMessages(hana).single.text, 'private');
     c.dispose();
   });
@@ -93,14 +105,16 @@ void main() {
     final c = await ready();
     c.didChangeAppLifecycleState(AppLifecycleState.paused);
     fromTanaka('from Tanaka', 11);
-    await until(() => n.shown.length == 1);
+    link.receiveText(text: 'one', id: 21);
+    link.receiveText(text: 'two', id: 22, to: SimulatedLink.own);
+    await until(() => n.shown.length == 3);
     c.block(hana);
-    expect(n.removed, [c.teamTalk, hanaTalk]);
+    expect(n.removed, unorderedEquals([c.teamTalk, hanaTalk]));
     // Tanaka's message is still new. It must not ring again for Hana's.
     link.receiveText(text: 'hidden', id: 12);
     link.receiveText(text: 'hidden too', id: 13, to: SimulatedLink.own);
     fromTanaka('last', 14);
-    await until(() => n.shown.length == 2);
+    await until(() => n.shown.length == 4);
     expect(n.shown.last.lines, ['Tanaka: from Tanaka', 'Tanaka: last']);
     c.dispose();
   });
@@ -113,6 +127,54 @@ void main() {
     expect(b.blocked, {hana: 'Hana'});
     expect(b.others.map((p) => p.num), contains(hana));
     b.dispose();
+  });
+
+  testWidgets('somebody without a key can be opened to undo it', (t) async {
+    t.view.physicalSize = const Size(375, 667);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    final l = lookupL10n(const Locale('ja'));
+    await t.runAsync(() async {
+      final c = await ready();
+      const stranger = Peer(0x1234, name: 'Stranger');
+      c.data!.nodes[stranger.num] = stranger;
+      c.block(stranger.num);
+      Future<void> show(Widget home) async {
+        await t.pumpWidget(
+          MaterialApp(
+            key: UniqueKey(),
+            locale: const Locale('ja'),
+            theme: MeshTheme.light,
+            localizationsDelegates: L10n.localizationsDelegates,
+            supportedLocales: L10n.supportedLocales,
+            home: home,
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+
+      await show(BlockedScreen(c));
+      // Whom, also with large text.
+      expect(t.getSize(find.text('Stranger')).width, greaterThan(100));
+
+      await show(
+        Builder(
+          builder: (x) => TextButton(
+            onPressed: () => tapPerson(x, c, stranger),
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      expect(find.text(l.noKeyTitle), findsNothing);
+      await t.tap(find.text(l.unblock));
+      expect(c.blocked, isEmpty);
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
   });
 
   test('blocking in the demo does not touch real people', () async {
@@ -196,7 +258,7 @@ void main() {
         await tap(find.text(l.toOnePerson));
         expect(find.textContaining(l.blockedTag), findsOneWidget);
         await tap(find.text('Hana'));
-        expect(find.text(l.blockedNote), findsOneWidget);
+        expect(find.text(l.unblock), findsOneWidget);
         expect(find.byType(TextField), findsNothing);
         await tap(find.byType(BackButton));
 

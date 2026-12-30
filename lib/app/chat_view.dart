@@ -54,16 +54,25 @@ class _ChatViewState extends State<ChatView> {
 
   Peer? get _peer => c.peers[widget.person];
 
+  /// Also false if another app has changed the team in the meantime.
+  Future<bool> _agreed() async {
+    final team = c.teamTalk;
+    return await askForRules(context, c) &&
+        mounted &&
+        _canSend &&
+        c.teamTalk == team;
+  }
+
   Future<void> _send(String text, {bool typed = false}) async {
     if (!_canSend || text.isEmpty) return;
-    if (!await askForRules(context, c) || !mounted || !_canSend) return;
+    if (!await _agreed()) return;
     // Only now, so that the text stays if somebody does not agree.
     if (typed) setState(_text.clear);
     await c.send(text, to: widget.person == null ? null : _peer);
   }
 
   Future<void> _sendAgain(Message m) async {
-    if (!await askForRules(context, c) || !mounted || !_canSend) return;
+    if (!await _agreed()) return;
     await c.sendAgain(m, to: widget.person == null ? null : _peer);
   }
 
@@ -101,7 +110,9 @@ class _ChatViewState extends State<ChatView> {
                   ),
                 ),
         ),
-        blocked ? BlockedNote(c, person) : _composer(context, t),
+        blocked
+            ? BlockedNote(c, person, low: widget.low)
+            : _composer(context, t),
       ],
     );
   }

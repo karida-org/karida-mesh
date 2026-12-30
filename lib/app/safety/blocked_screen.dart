@@ -24,15 +24,33 @@ class BlockedScreen extends StatelessWidget {
                   children: [
                     for (final MapEntry(key: num, value: name)
                         in c.blocked.entries)
-                      ListTile(
-                        leading: Initial(name),
-                        title: Text(name),
-                        trailing: TextButton(
-                          onPressed: () => c.unblock(num),
-                          child: Text(
-                            t.unblock,
-                            semanticsLabel: '${t.unblock}: $name',
-                          ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+                        child: Row(
+                          spacing: 16,
+                          children: [
+                            Initial(name),
+                            // Large text puts the button below the name.
+                            Expanded(
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    name,
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => c.unblock(num),
+                                    child: Text(
+                                      t.unblock,
+                                      semanticsLabel: '${t.unblock}: $name',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     Padding(

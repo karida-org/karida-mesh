@@ -109,7 +109,7 @@ class L10nJa extends L10n {
 
   @override
   String get blockLimit =>
-      'ブロックは、このスマートフォンのアプリの表示だけに働きます。ブロックした人もチームには残るので、チームに送ったメッセージは相手のデバイスにも届きます。デバイスで位置を共有していれば、位置も届きます。チームから完全に外したいときは、新しいチームを作り、ほかの人だけを招待してください。';
+      'ブロックは、このスマートフォンのアプリの表示だけに働きます。相手が別のデバイスを使うときは、そのデバイスもブロックしてください。ブロックした人もチームには残るので、チームに送ったメッセージは相手のデバイスにも届きます。デバイスで位置を共有していれば、位置も届きます。チームから完全に外したいときは、新しいチームを作り、ほかの人だけを招待してください。';
 
   @override
   String get blockedTag => 'ブロック中';
@@ -160,6 +160,9 @@ class L10nJa extends L10n {
   String reportName(String name) {
     return '相手：$name';
   }
+
+  @override
+  String get reportNoName => '名前は不明';
 
   @override
   String reportText(String text) {

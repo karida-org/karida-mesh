@@ -153,6 +153,16 @@ class MeshStore {
       r['talk'] as String: r['n'] as int,
   };
 
+  /// The conversations with a message from [num], also of other devices.
+  List<String> talksOf(int num) => [
+    for (final r in _db.select(
+      'SELECT DISTINCT talk FROM messages '
+      'WHERE sender = ? AND delivery IS NULL',
+      [num],
+    ))
+      r['talk'] as String,
+  ];
+
   void markSeen(String talk) => _db.execute(
     'INSERT OR REPLACE INTO seen '
     'SELECT talk, max(id) FROM messages WHERE talk = ? GROUP BY talk',

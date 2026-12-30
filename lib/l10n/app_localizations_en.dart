@@ -111,7 +111,7 @@ class L10nEn extends L10n {
 
   @override
   String get blockLimit =>
-      'Blocking works only in this app on your phone. A blocked person stays in the team: their device still receives what you write to the team, and your position if your device shares it. To leave somebody out for good, create a new team and invite only the others.';
+      'Blocking works only in this app on your phone. If the person uses another device, you have to block that one too. A blocked person stays in the team: their device still receives what you write to the team, and your position if your device shares it. To leave somebody out for good, create a new team and invite only the others.';
 
   @override
   String get blockedTag => 'Blocked';
@@ -163,6 +163,9 @@ class L10nEn extends L10n {
   String reportName(String name) {
     return 'Person: $name';
   }
+
+  @override
+  String get reportNoName => 'name not known';
 
   @override
   String reportText(String text) {
