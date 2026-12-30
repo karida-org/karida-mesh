@@ -4,6 +4,8 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- "Delete account" opens the page of Karida Cloud that explains the steps and what is kept (only in builds with sign-in)
+
 ## 0.1.0 (2026-12-30)
 
 First version, for a small group of testers on Android.
