@@ -496,6 +496,9 @@ class L10nJa extends L10n {
   String get undoNote => 'このページを開いている間は、元に戻せます。';
 
   @override
+  String get undoRestarts => '元に戻すときはデバイスが再起動し、1分ほどかかります。';
+
+  @override
   String get writeUnchanged => '設定できませんでした。デバイスは元の設定のままです。';
 
   @override
@@ -563,6 +566,10 @@ class L10nJa extends L10n {
   String removed(String team) {
     return '「$team」を削除しました';
   }
+
+  @override
+  String get removedNote =>
+      'デバイスの設定を読み取って確認しました。デバイスの再起動後にこのチームがまた表示されるときは、もう一度削除してください。';
 
   @override
   String removeNamed(String team) {

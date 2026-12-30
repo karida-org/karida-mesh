@@ -311,6 +311,7 @@
   "undoneNote": "The app has read them back from your device.",
   "undo": "Undo",
   "undoNote": "Undo is possible as long as this page is open.",
+  "undoRestarts": "Undo restarts your device, which takes about a minute.",
   "writeUnchanged": "That did not work. Your device still has the old settings.",
   "writeUnsure": "The app could not confirm the change. Keep the device near your phone and try again.",
   "tryAgain": "Try again",
@@ -368,6 +369,7 @@
       }
     }
   },
+  "removedNote": "The app has checked this on your device. If the team is there again after a restart, please remove it once more.",
   "removeNamed": "Remove \"{team}\"",
   "@removeNamed": {
     "placeholders": {

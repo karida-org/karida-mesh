@@ -543,6 +543,10 @@ class L10nEn extends L10n {
   String get undoNote => 'Undo is possible as long as this page is open.';
 
   @override
+  String get undoRestarts =>
+      'Undo restarts your device, which takes about a minute.';
+
+  @override
   String get writeUnchanged =>
       'That did not work. Your device still has the old settings.';
 
@@ -614,6 +618,10 @@ class L10nEn extends L10n {
   String removed(String team) {
     return '\"$team\" is removed';
   }
+
+  @override
+  String get removedNote =>
+      'The app has checked this on your device. If the team is there again after a restart, please remove it once more.';
 
   @override
   String removeNamed(String team) {

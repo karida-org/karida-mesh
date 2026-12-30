@@ -68,6 +68,12 @@ class SimulatedLink implements MeshLink {
   /// Lose the connection after this many reads.
   int? loseAfterReads;
 
+  /// After the app has closed the connection, the next one is silent for this
+  /// time and then ends. Seen on Android, when the phone had not really ended
+  /// the old one yet.
+  Duration? silentAfterClose;
+  bool _closed = false;
+
   /// Every message is followed by an empty answer, although more will come.
   bool pauses = false;
 
@@ -130,7 +136,8 @@ class SimulatedLink implements MeshLink {
 
   void _drop(String why) {
     _up = false;
-    _queue.clear();
+    // Messages wait in the device until the phone is back.
+    _queue.removeWhere((m) => !m.hasPacket());
     _events.add(LinkDown(why));
   }
 
@@ -196,6 +203,13 @@ class SimulatedLink implements MeshLink {
   @override
   Future<void> prepare() async {
     await Future<void>.delayed(delay);
+    final silence = silentAfterClose;
+    if (_closed && silence != null) {
+      _closed = false;
+      await Future<void>.delayed(silence);
+      if (_up) _drop('connectionTimeout');
+      throw const LinkError('subscribe: deviceDisconnected');
+    }
     if (refusePairing) throw const PairingFailed('simulated');
   }
 
@@ -231,7 +245,9 @@ class SimulatedLink implements MeshLink {
   Routing_Error result = Routing_Error.NONE;
   bool silent = false;
 
-  // Settings, as the firmware handles them: saved only by the commit.
+  // Settings, as the firmware handles them (read in 2.7.15): a channel is
+  // saved at once and nothing restarts. After "begin" everything stays in the
+  // memory until the commit, also if the connection ends in between.
   List<Channel> get _firstChannels => [
     Channel(
       index: 0,
@@ -254,6 +270,15 @@ class SimulatedLink implements MeshLink {
   late DeviceSettings saved = DeviceSettings(_firstChannels, _firstLora);
   late DeviceSettings current = saved;
   bool _editing = false;
+
+  /// Another app sent "begin" and never the commit.
+  void leaveOpen() => _editing = true;
+
+  /// It does not answer the question for a channel.
+  bool hidesChannels = false;
+
+  /// Lose the connection instead of the answer after this many.
+  int? loseAfterAnswers;
 
   /// Lose the connection after this many changes.
   int? loseAfterChanges;
@@ -292,13 +317,33 @@ class SimulatedLink implements MeshLink {
     ),
   );
 
+  /// How many times it has restarted.
+  int starts = 0;
+
   void restart() {
+    starts++;
     _started = DateTime.now();
     current = saved;
     _editing = false;
     if (_up) _drop('restart');
+    _queue.clear();
     _tryConnect();
   }
+
+  void _tellChannel(MeshPacket p, int index) => receive(
+    FromRadio(
+      packet: MeshPacket(
+        from: own,
+        to: own,
+        decoded: Data(
+          portnum: PortNum.ADMIN_APP,
+          requestId: p.id,
+          payload: AdminMessage(getChannelResponse: current.channels[index])
+              .writeToBuffer(),
+        ),
+      ),
+    ),
+  );
 
   void _change(AdminMessage a) {
     final left = loseAfterChanges;
@@ -321,6 +366,7 @@ class SimulatedLink implements MeshLink {
           else
             c,
       ], current.lora);
+      if (!_editing) saved = current;
     }
     if (a.hasSetConfig()) {
       current = DeviceSettings(current.channels, a.setConfig.lora);
@@ -339,7 +385,20 @@ class SimulatedLink implements MeshLink {
 
   void _deliver(MeshPacket p) {
     if (p.decoded.portnum == PortNum.ADMIN_APP) {
-      _change(AdminMessage.fromBuffer(p.decoded.payload));
+      final a = AdminMessage.fromBuffer(p.decoded.payload);
+      if (a.hasGetChannelRequest()) {
+        final left = loseAfterAnswers;
+        if (left != null) loseAfterAnswers = left - 1;
+        if (left == 0) {
+          loseAfterAnswers = null;
+          _drop('connectionTimeout');
+          _tryConnect();
+        } else if (!hidesChannels) {
+          _tellChannel(p, a.getChannelRequest - 1);
+        }
+      } else {
+        _change(a);
+      }
       return;
     }
     if (p.decoded.portnum == PortNum.TELEMETRY_APP) {
@@ -401,6 +460,8 @@ class SimulatedLink implements MeshLink {
       deviceMetrics: DeviceMetrics(batteryLevel: battery),
       position: p,
     );
+    final waiting = _queue.where((m) => m.hasPacket()).toList();
+    _queue.clear();
     _queue.addAll([
       FromRadio(myInfo: MyNodeInfo(myNodeNum: own)),
       FromRadio(nodeInfo: node(own, 'T1000-E$_mark', 82)),
@@ -444,6 +505,7 @@ class SimulatedLink implements MeshLink {
         ),
       ),
       FromRadio(configCompleteId: number),
+      ...waiting,
     ]);
   }
 
@@ -453,6 +515,7 @@ class SimulatedLink implements MeshLink {
   @override
   Future<void> close() async {
     _asked = false;
+    _closed = true;
     if (_up) _drop('closed');
     await Future<void>.delayed(delay);
   }
