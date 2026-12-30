@@ -1,0 +1,4 @@
+/* The questions of the iPhone. Keep them in step with ja.lproj. */
+"NSBluetoothAlwaysUsageDescription" = "Used to connect to your device.";
+"NSCameraUsageDescription" = "Used to scan the QR code of an invitation.";
+"NSLocationWhenInUseUsageDescription" = "Used to show where you are on the map. It is not sent to anybody.";

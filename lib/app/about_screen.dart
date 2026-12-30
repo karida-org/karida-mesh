@@ -6,6 +6,8 @@ import '../l10n/app_localizations.dart';
 import '../report/error_reports.dart';
 import '../theme/mesh_theme.dart';
 import 'phone.dart';
+import 'safety/chat_rules.dart';
+import 'safety/report_message.dart';
 
 /// Version, licences and the notices we owe to others.
 class AboutScreen extends StatefulWidget {
@@ -60,6 +62,19 @@ class _AboutScreenState extends State<AboutScreen> {
                     onChanged: (v) => widget.reports.answer(send: v),
                   ),
                 ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(t.rulesTitle),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => showRules(context),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(t.contact),
+                subtitle: const Text(supportAddress),
+                trailing: const Icon(Icons.open_in_new_rounded),
+                onTap: writeToSupport,
+              ),
               const SizedBox(height: 20),
               _heading('Meshtastic'),
               Text(t.aboutMeshtastic),

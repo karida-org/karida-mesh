@@ -250,6 +250,222 @@ abstract class L10n {
   /// **'No messages yet'**
   String get noMessages;
 
+  /// No description provided for @personMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Report or block'**
+  String get personMenu;
+
+  /// No description provided for @block.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get block;
+
+  /// No description provided for @blockPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Block this person'**
+  String get blockPerson;
+
+  /// No description provided for @blockAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String blockAsk(String name);
+
+  /// No description provided for @blockWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer see messages from this person and get no notifications for them. The person is not told, and stays on your map. You can undo this in the \"Team\" tab.'**
+  String get blockWhat;
+
+  /// No description provided for @blockLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking works only in this app on your phone. If the person uses another device, you have to block that one too. A blocked person stays in the team: their device still receives what you write to the team, and your position if your device shares it. To leave somebody out for good, create a new team and invite only the others.'**
+  String get blockLimit;
+
+  /// No description provided for @blockedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get blockedTag;
+
+  /// No description provided for @blockedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You have blocked this person. Their messages are hidden.'**
+  String get blockedNote;
+
+  /// No description provided for @unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblock;
+
+  /// No description provided for @blockedPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get blockedPeople;
+
+  /// No description provided for @nobodyBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is blocked.'**
+  String get nobodyBlocked;
+
+  /// No description provided for @reportMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this message'**
+  String get reportMessage;
+
+  /// No description provided for @reportPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this person'**
+  String get reportPerson;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report to Karida'**
+  String get reportTitle;
+
+  /// No description provided for @reportWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email app opens with a prepared email to {address}. It holds the name of the person, the message and its time if you chose one, and the version of the app. You can change it, and it is sent only when you send it yourself.'**
+  String reportWhat(String address);
+
+  /// No description provided for @reportLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida has no copy of your messages, and cannot delete them or remove anybody from a team. If you do not want to see messages from this person, block them.'**
+  String get reportLimit;
+
+  /// No description provided for @reportDanger.
+  ///
+  /// In en, this message translates to:
+  /// **'If somebody is in danger, call the police.'**
+  String get reportDanger;
+
+  /// No description provided for @reportWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write email'**
+  String get reportWrite;
+
+  /// No description provided for @reportSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida Mesh: report'**
+  String get reportSubject;
+
+  /// No description provided for @reportQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get reportQuestion;
+
+  /// No description provided for @reportName.
+  ///
+  /// In en, this message translates to:
+  /// **'Person: {name}'**
+  String reportName(String name);
+
+  /// No description provided for @reportNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'name not known'**
+  String get reportNoName;
+
+  /// No description provided for @reportText.
+  ///
+  /// In en, this message translates to:
+  /// **'Message: {text}'**
+  String reportText(String text);
+
+  /// No description provided for @reportTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time: {time}'**
+  String reportTime(String time);
+
+  /// No description provided for @noEmailApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No email app found'**
+  String get noEmailApp;
+
+  /// No description provided for @noEmailAppNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Please send this text to {address}, for example from a computer.'**
+  String noEmailAppNote(String address);
+
+  /// No description provided for @copyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy text'**
+  String get copyText;
+
+  /// No description provided for @rulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules for messages'**
+  String get rulesTitle;
+
+  /// No description provided for @rulesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Please treat each other well. These are not allowed:'**
+  String get rulesIntro;
+
+  /// No description provided for @ruleThreats.
+  ///
+  /// In en, this message translates to:
+  /// **'Threats, harassment, bullying and hate'**
+  String get ruleThreats;
+
+  /// No description provided for @ruleSexual.
+  ///
+  /// In en, this message translates to:
+  /// **'Sexual content, and anything that harms children'**
+  String get ruleSexual;
+
+  /// No description provided for @ruleIllegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything against the law'**
+  String get ruleIllegal;
+
+  /// No description provided for @rulePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private details of other people without their consent'**
+  String get rulePrivate;
+
+  /// No description provided for @rulesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'With the button next to a message you can report it to Karida or block the person.'**
+  String get rulesHelp;
+
+  /// No description provided for @rulesAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and send'**
+  String get rulesAgree;
+
+  /// No description provided for @contact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get contact;
+
   /// No description provided for @dSending.
   ///
   /// In en, this message translates to:

@@ -29,7 +29,8 @@ class Messenger {
   final MeshStore store;
   final VoidCallback onChange;
 
-  /// Called once for each new message in a conversation.
+  /// Called once for each new message in a conversation, not for those of
+  /// blocked people.
   final void Function(String talk)? onReceived;
   late final List<StreamSubscription<Object?>> _subs;
   final _random = Random.secure();
@@ -134,7 +135,7 @@ class Messenger {
         time: RadioSnapshot.timeOf(p.rxTime) ?? DateTime.now(),
       ),
     );
-    if (isNew) onReceived?.call(talk);
+    if (isNew && !store.blocked.has(p.from)) onReceived?.call(talk);
   }
 
   void _onRouting(MeshPacket p, int own) {

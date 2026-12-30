@@ -5,6 +5,7 @@ import '../radio/radio_snapshot.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'chat_view.dart';
+import 'safety/person_menu.dart';
 import 'widgets.dart';
 
 String heardText(L10n t, DateTime? time) {
@@ -57,7 +58,10 @@ class PersonList extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: Text(
-            heardText(t, p.lastHeard),
+            [
+              if (c.blocked.containsKey(p.num)) t.blockedTag,
+              heardText(t, p.lastHeard),
+            ].join(' · '),
             style: TextStyle(color: old ? m.warning : m.muted),
           ),
           trailing: Row(
@@ -79,7 +83,11 @@ class PersonList extends StatelessWidget {
 /// Opens the messages with this person, or says why that is not possible.
 void tapPerson(BuildContext context, AppController c, Peer p) {
   final t = L10n.of(context);
-  if (!p.hasKey && c.personMessages(p.num).isEmpty) {
+  // With somebody blocked the messages are hidden, but there is the button to
+  // undo it.
+  if (!p.hasKey &&
+      !c.blocked.containsKey(p.num) &&
+      c.personMessages(p.num).isEmpty) {
     showDialog<void>(
       context: context,
       builder: (x) => AlertDialog(
@@ -102,6 +110,7 @@ void openPerson(BuildContext context, AppController c, int num) {
       builder: (_) => Scaffold(
         appBar: AppBar(
           title: Text(c.peers[num]?.label ?? RadioSnapshot.idOf(num)),
+          actions: [PersonMenu(c, num)],
         ),
         body: SafeArea(
           child: ListenableBuilder(

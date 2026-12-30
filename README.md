@@ -13,6 +13,8 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - People the device has heard, with the time and battery
 - A notification for new messages while the app is not on the screen, and a number at what is new
 - Messages and people stay on the phone without a connection
+- Block a person: messages and notifications hidden, only on this phone. The radio does not know about it, so the person still gets what is sent to the team
+- Report a message or a person by an email to Karida that the user sends, and rules for messages to agree to before the first one
 - A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too
 - Search for places in Japan by name, in Japanese, kana and Latin letters. Not for addresses, and only with internet. A found place can become a waypoint
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
@@ -31,6 +33,7 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 - `lib/data/`: messages, delivery status, waypoints, database on the phone
 - `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
+- `lib/app/safety/`: blocking and reporting people, and the rules for messages. The app itself sends nothing. If the rules change, raise `RulesStore.version`
 - `lib/app/account/`: signing in to the Karida account, see below
 - `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
 - `lib/app/map/waypoints/`: setting, changing and listing waypoints. `waypoint_flow.dart` puts the pages in order
@@ -38,6 +41,8 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 - `lib/l10n/`: texts. Change the `.arb` files, always both languages, then run `flutter gen-l10n`
 - `lib/theme/karida_colors.dart`: copied from the `brand` repository, do not edit here
 - `ios/Runner/AppDelegate.swift`, `android/.../MeshApp.kt`: keep the app code running without a screen
+- `ios/Runner/SceneDelegate.swift`: a little more time after leaving the app, see "iPhone"
+- `lib/app/licences.dart`: licences that Flutter does not list by itself
 
 ## Map
 
@@ -71,6 +76,15 @@ flutter run --dart-define-from-file=cloud.json   # git ignores this file
 - It uses the package `gotrue`, the sign-in part of `supabase_flutter`. The rest is for links, passkeys and live updates, which the app does not need.
 - "Delete account" opens the page of Karida Cloud that deletes it. Google Play and the App Store ask for a way to start this in the app.
 - Tests use `test/fake_cloud.dart` instead of a server.
+
+## iPhone
+
+- An iPhone has no permanent service like Android. The system stops the app soon after the person leaves it, and wakes it when the connected radio sends something (`UIBackgroundModes` and the restore identifier of `universal_ble`). If the person closes the app in the app switcher, nothing arrives until they open it again.
+- `AWhileLonger` in `SceneDelegate.swift` asks for up to 20 seconds, enough for the answer to a message just sent.
+- An iPhone asks for Bluetooth, the camera and the place only once. After a "no" the app offers the settings.
+- The questions are in `ios/Runner/en.lproj` and `ja.lproj`, the English ones also in `Info.plist`. Keep all in step.
+- `ios/Runner/PrivacyInfo.xcprivacy` says which data the app collects. It must agree with the answers in App Store Connect and with the privacy policy.
+- A simulator has no Bluetooth. Build for it without signing: `flutter build ios --simulator --debug`
 
 ## Rules
 

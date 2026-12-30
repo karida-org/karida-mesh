@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>karida_mesh</string>
+	<string>Karida Mesh</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -27,19 +27,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>招待のQRコードを読み取るために使います。 / Used to scan the QR code of an invitation.</string>
+	<string>Used to scan the QR code of an invitation.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>地図に現在地を表示するために使います。ほかの人には送りません。 / Used to show where you are on the map. It is not sent to anybody.</string>
+	<string>Used to show where you are on the map. It is not sent to anybody.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>お使いのデバイスとつながるために使います。 / Used to connect to your device.</string>
+	<string>Used to connect to your device.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
 	</array>
-	<key>UIFileSharingEnabled</key>
-	<true/>
-	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

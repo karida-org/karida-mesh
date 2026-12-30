@@ -172,6 +172,8 @@ void main() {
     sqlite3.open(path)
       ..execute('DROP TABLE seen')
       ..execute('DROP TABLE waypoints')
+      ..execute('DROP TABLE blocked')
+      ..execute('DROP TABLE rules')
       ..execute('ALTER TABLE peers DROP COLUMN lat')
       ..execute('ALTER TABLE peers DROP COLUMN lon')
       ..execute('ALTER TABLE peers DROP COLUMN place_time')
