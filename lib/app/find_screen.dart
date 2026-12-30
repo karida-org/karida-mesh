@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:universal_ble/universal_ble.dart';
 
@@ -7,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../radio/ble_mesh_link.dart';
 import '../theme/mesh_theme.dart';
 import 'my_device.dart';
+import 'phone.dart';
 
 /// Searches for devices nearby and returns the chosen one.
 class FindScreen extends StatefulWidget {
@@ -107,6 +109,16 @@ class _FindScreenState extends State<FindScreen> {
           padding: const EdgeInsets.all(20),
           children: [
             Text(_problem ? t.btProblem : t.noDevices),
+            // An iPhone asks for Bluetooth only once. Android asks again.
+            if (_problem && defaultTargetPlatform == TargetPlatform.iOS)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: Phone.openSettings,
+                  child: Text(t.openSettings),
+                ),
+              ),
             const SizedBox(height: 16),
             if (!_problem) ...[
               Text(

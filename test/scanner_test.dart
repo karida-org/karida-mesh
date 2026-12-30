@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/qr_scanner.dart';
@@ -16,6 +17,7 @@ void main() {
   late List<int> views;
   late int cameras;
   late List<String> found;
+  late int settings;
 
   MethodChannel view(int id) =>
       MethodChannel('net.touchcapture.qr.flutterqrplus/qrview_$id');
@@ -25,9 +27,14 @@ void main() {
     views = [];
     cameras = 0;
     found = [];
+    settings = 0;
     messenger.setMockMethodCallHandler(const MethodChannel('mesh/phone'), (
       call,
     ) async {
+      if (call.method == 'openSettings') {
+        settings++;
+        return null;
+      }
       asked.add(call.arguments);
       return allowed;
     });
@@ -110,6 +117,22 @@ void main() {
     expect(asked, [true, false, true]);
     expect(find.byType(QRView), findsOneWidget);
   });
+
+  testWidgets(
+    'refused on an iPhone: opens the settings, asking again does nothing',
+    (t) async {
+      allowed = false;
+      await open(t);
+      expect(find.text('Try again'), findsNothing);
+      await t.tap(find.text('Open settings'));
+      expect(settings, 1);
+      expect(asked, [true]);
+      leaveAndReturn(t);
+      await t.pumpAndSettle();
+      expect(asked, [true, false]);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 
   for (final newScreen in [false, true]) {
     testWidgets('a new camera view after coming back, new screen: $newScreen', (

@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../radio/radio_snapshot.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'close_keyboard.dart';
 import 'widgets.dart';
 
 /// The messages of the team, or with one [person], and the field to write.
@@ -79,6 +80,7 @@ class _ChatViewState extends State<ChatView> {
               ? EmptyNote(t.noMessages)
               : ListView.builder(
                   reverse: true,
+                  keyboardDismissBehavior: CloseKeyboard.onPull,
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
                   itemCount: list.length,
                   itemBuilder: (_, i) => _Bubble(
