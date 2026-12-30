@@ -2,7 +2,7 @@
 
 A simple phone app for the Meshtastic devices Karida sells (today the SenseCAP T1000-E). Flutter, iPhone and Android, Japanese and English. App id `jp.karida.mesh`.
 
-In development, not in the app stores yet. What changed: [CHANGELOG.md](CHANGELOG.md).
+In development, not in the app stores yet. The first version is for a small group of testers on Android. What changed: [CHANGELOG.md](CHANGELOG.md).
 
 Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SECURITY.md](SECURITY.md).
 

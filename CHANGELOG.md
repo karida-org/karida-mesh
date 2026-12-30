@@ -4,7 +4,9 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
-First version, in development.
+## 0.1.0 (2026-12-30)
+
+First version, for a small group of testers on Android.
 
 - Find a device, connect by Bluetooth, and connect again by itself
 - Messages to the whole team and to one person, with an honest delivery status
@@ -21,5 +23,5 @@ First version, in development.
 - The app changes the settings of the SenseCAP T1000-E only, the one model it was tested with
 - Start screen, light and dark
 - Error reports to Karida, only if you agree. The app asks after the first error, and there is a switch under "About this app"
-- Sign in to your Karida account with a code by email. The app works without it, and nothing is uploaded
+- Sign in to your Karida account with a code by email, only in builds with the settings for it. The build for testers has no sign-in
 - "About this app": version, source code and licences
