@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -56,21 +57,30 @@ void main() {
     expect(d.nodes, hasLength(3));
   });
 
-  test('connects again although the old connection is still closing', () async {
-    link = SimulatedLink(delay: const Duration(milliseconds: 30));
-    s.dispose();
-    s = make();
-    s.start();
-    await ready();
-    final first = s.stop();
-    s.start();
-    final second = s.stop();
-    s.start();
-    expect(link.opens, 1);
-    await Future.wait([first, second]);
-    await ready();
-    expect(link.opens, 2);
-  });
+  for (final order in [
+    [0, 1],
+    [1, 0],
+  ]) {
+    test('connects again only after the last close, order $order', () async {
+      final closing = _ClosingLink();
+      link = closing;
+      s.dispose();
+      s = make();
+      s.start();
+      await ready();
+      final stops = [s.stop()];
+      s.start();
+      stops.add(s.stop());
+      s.start();
+      closing.closes[order.first].complete();
+      await stops[order.first];
+      expect(link.opens, 1);
+      closing.closes[order.last].complete();
+      await stops[order.last];
+      expect(link.opens, 2);
+      await ready();
+    });
+  }
 
   test('does not connect if it was stopped again while closing', () async {
     s.start();
@@ -269,4 +279,18 @@ void main() {
     ]);
     f.parent.deleteSync(recursive: true);
   });
+}
+
+/// Each close ends when the test says so.
+class _ClosingLink extends SimulatedLink {
+  _ClosingLink() : super(delay: const Duration(milliseconds: 1));
+  final closes = <Completer<void>>[];
+
+  @override
+  Future<void> close() async {
+    final end = Completer<void>();
+    closes.add(end);
+    await end.future;
+    await super.close();
+  }
 }

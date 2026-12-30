@@ -4,7 +4,9 @@ abstract interface class Notifier {
 
   /// Looks whether a tap opened the current screen, and reports it.
   Future<void> checkLaunch();
-  Future<void> askPermission();
+
+  /// [demo]: there is no permanent notification, which asks on Android.
+  Future<void> askPermission({bool demo = false});
 
   /// One notification for each conversation. The next one replaces it.
   /// [lines] are the new messages, the newest last.
@@ -23,7 +25,7 @@ class NoNotifier implements Notifier {
   @override
   Future<void> checkLaunch() async {}
   @override
-  Future<void> askPermission() async {}
+  Future<void> askPermission({bool demo = false}) async {}
   @override
   Future<void> show({
     required String talk,

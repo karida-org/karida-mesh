@@ -13,6 +13,7 @@ import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'notify_test.dart' show FakeNotifier;
 import 'simple_areas.dart';
 import 'simple_map.dart';
 
@@ -313,6 +314,22 @@ void main() {
     c.addListener(() => shown = c.isDemo);
     await expectLater(c.endDemo(), throwsA(isA<FileSystemException>()));
     expect(shown, isFalse);
+    c.dispose();
+  });
+
+  test('the demo asks for notifications by itself', () async {
+    final n = FakeNotifier();
+    final c = AppController(
+      folder,
+      notifier: n,
+      makeLink: (_) =>
+          SimulatedLink.demo(delay: const Duration(milliseconds: 1)),
+    );
+    await c.begin();
+    c.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await c.startDemo();
+    await until(() => c.isReady);
+    expect(n.askedInDemo, isTrue);
     c.dispose();
   });
 

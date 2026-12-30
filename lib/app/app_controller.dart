@@ -243,7 +243,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _candidate = null;
     _save();
     store.savePeers(data.nodeNum!, data.nodes.values);
-    if (_inFront) unawaited(_quietly(notifier.askPermission));
+    if (_inFront) _askToNotify();
+  }
+
+  void _askToNotify() {
+    unawaited(_quietly(() => notifier.askPermission(demo: isDemo)));
   }
 
   String? get teamTalk =>
@@ -409,7 +413,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       // After this, what is on the screen counts as seen.
       unawaited(_checkTap());
       unawaited(reports.send());
-      if (isReady) unawaited(_quietly(notifier.askPermission));
+      if (isReady) _askToNotify();
       notifyListeners();
     }
   }
