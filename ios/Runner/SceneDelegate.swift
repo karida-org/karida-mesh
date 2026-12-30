@@ -31,6 +31,11 @@ class SceneDelegate: FlutterSceneDelegate {
     aWhile.end()
     super.sceneWillEnterForeground(scene)
   }
+
+  override func sceneDidDisconnect(_ scene: UIScene) {
+    aWhile.end()
+    super.sceneDidDisconnect(scene)
+  }
 }
 
 /// iOS stops an app about a second after the user leaves it. Later only the

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/licences.dart';
@@ -18,9 +20,21 @@ void main() {
     }
   });
 
+  test('the app starts with this list', () {
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(
+      main,
+      contains('Future<void> main() async {\n  startWithLicences();'),
+    );
+  });
+
   testWidgets('the list has the map, its parts and the font', (t) async {
     await t.runAsync(() async {
-      registerLicences();
+      // What the map package does before the app starts.
+      LicenseRegistry.addLicense(
+        () => Stream.error(const FormatException('Windows line ends')),
+      );
+      startWithLicences();
       final names = {
         await for (final l in LicenseRegistry.licenses) ...l.packages,
       };

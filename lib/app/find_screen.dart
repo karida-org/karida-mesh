@@ -24,13 +24,24 @@ class _FindScreenState extends State<FindScreen> {
   StreamSubscription<AvailabilityState>? _power;
   bool _problem = false;
 
+  /// Only known on an iPhone. There, searching with Bluetooth off is no error,
+  /// it only never finds anything.
+  bool _off = false;
+
   @override
   void initState() {
     super.initState();
     unawaited(_scan());
     // Right after the permission question Bluetooth needs a moment to start.
     _power = UniversalBle.availabilityStream.listen((s) {
-      if (s == AvailabilityState.poweredOn && _problem) unawaited(_scan());
+      if (s == AvailabilityState.poweredOff &&
+          defaultTargetPlatform == TargetPlatform.iOS) {
+        setState(() => _off = true);
+      }
+      if (s == AvailabilityState.poweredOn && (_problem || _off)) {
+        setState(() => _off = false);
+        unawaited(_scan());
+      }
     });
   }
 
@@ -108,9 +119,12 @@ class _FindScreenState extends State<FindScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text(_problem ? t.btProblem : t.noDevices),
-            // An iPhone asks for Bluetooth only once. Android asks again.
-            if (_problem && defaultTargetPlatform == TargetPlatform.iOS)
+            Text(_problem || _off ? t.btProblem : t.noDevices),
+            // An iPhone asks for Bluetooth only once. Android asks again. The
+            // page of the app in the settings cannot turn Bluetooth on.
+            if (_problem &&
+                !_off &&
+                defaultTargetPlatform == TargetPlatform.iOS)
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
@@ -120,7 +134,7 @@ class _FindScreenState extends State<FindScreen> {
                 ),
               ),
             const SizedBox(height: 16),
-            if (!_problem) ...[
+            if (!_problem && !_off) ...[
               Text(
                 list.isEmpty ? t.searching : t.found,
                 style: TextStyle(

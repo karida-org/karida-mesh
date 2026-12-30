@@ -24,8 +24,7 @@ import 'report/error_reports.dart';
 import 'theme/mesh_theme.dart';
 
 Future<void> main() async {
-  registerLicences();
-  WidgetsFlutterBinding.ensureInitialized();
+  startWithLicences();
   final folder = await getApplicationSupportDirectory();
   // Only Karida's own builds have an address, see docs/releasing.md.
   final address = ReportAddress.from(

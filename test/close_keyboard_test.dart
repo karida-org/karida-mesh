@@ -1,7 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/close_keyboard.dart';
+import 'package:karida_mesh/main.dart';
+import 'package:karida_mesh/radio/simulated_link.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'simple_areas.dart';
+import 'simple_map.dart';
 
 void main() {
   final phones = TargetPlatformVariant({
@@ -56,5 +64,50 @@ void main() {
     await t.pump();
     expect(sent, 1);
     expect(t.testTextInput.isVisible, isTrue);
+  }, variant: phones);
+
+  testWidgets('in the messages of the app itself', (t) async {
+    await t.runAsync(() async {
+      final folder = Directory.systemTemp.createTempSync();
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final c = AppController(
+        folder,
+        makeLink: (_) =>
+            SimulatedLink.demo(delay: const Duration(milliseconds: 1)),
+      );
+      await c.begin();
+      await c.startDemo();
+      for (var i = 0; i < 1500 && !c.isReady; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+      }
+      await c.send('First message');
+      await t.pumpWidget(
+        KaridaMesh(
+          c,
+          locale: const Locale('en'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
+      );
+      Future<void> frames() async {
+        await t.pump();
+        await t.pump();
+      }
+
+      await t.tap(find.text('Messages').last);
+      await frames();
+      for (final close in [
+        () => t.tap(find.text('First message')),
+        () => t.drag(find.text('First message'), const Offset(0, 60)),
+      ]) {
+        await t.showKeyboard(find.byType(TextField));
+        expect(t.testTextInput.isVisible, isTrue);
+        await close();
+        await frames();
+        expect(t.testTextInput.isVisible, !iPhone());
+      }
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
   }, variant: phones);
 }

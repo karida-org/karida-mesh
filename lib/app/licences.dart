@@ -2,19 +2,22 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 const _mapNotices = 'packages/maplibre_native/assets/notices/NOTICES';
 
-/// Call this before Flutter starts, because it begins with an empty list.
+/// Starts Flutter, with a list of licences that can be read.
 ///
 /// maplibre_native 0.5.0 was published with Windows line ends in its licence
 /// file. Its own reader stops there, and then the page shows no licence at
 /// all. This reads the file instead. The next version repairs it, then
 /// `reset` and the reader below can go:
 /// https://github.com/maplibre/flutter-maplibre/pull/806
-void registerLicences() {
+void startWithLicences() {
   // ignore: invalid_use_of_visible_for_testing_member
   LicenseRegistry.reset();
+  // Adds the licences of the packages, so it comes after the empty list.
+  WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     final file = await rootBundle.loadString(_mapNotices, cache: false);
     yield* Stream.fromIterable(licencesIn(file));
