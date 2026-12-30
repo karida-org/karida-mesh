@@ -1,0 +1,212 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:karida_mesh/app/app_controller.dart';
+import 'package:karida_mesh/app/my_device.dart';
+import 'package:karida_mesh/data/message.dart';
+import 'package:karida_mesh/l10n/app_localizations.dart';
+import 'package:karida_mesh/main.dart';
+import 'package:karida_mesh/proto/meshtastic/mesh.pb.dart';
+import 'package:karida_mesh/proto/meshtastic/portnums.pbenum.dart';
+import 'package:karida_mesh/radio/simulated_link.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+import 'notify_test.dart' show FakeNotifier;
+import 'simple_areas.dart';
+import 'simple_map.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const device = MyDevice(SimulatedLink.id, 'Simulated');
+  const hana = SimulatedLink.hana, tanaka = SimulatedLink.tanaka;
+  final hanaTalk = Talk.person(SimulatedLink.own, hana);
+  late Directory folder;
+  late SimulatedLink link;
+  late FakeNotifier n;
+  setUp(() => folder = Directory.systemTemp.createTempSync());
+  tearDown(() => folder.deleteSync(recursive: true));
+
+  Future<void> until(bool Function() ok) async {
+    for (var i = 0; i < 1500 && !ok(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    expect(ok(), isTrue, reason: 'too slow');
+  }
+
+  void fromTanaka(String text, int id) => link.receive(
+    FromRadio(
+      packet: MeshPacket(
+        id: id,
+        from: tanaka,
+        to: 0xffffffff,
+        decoded: Data(
+          portnum: PortNum.TEXT_MESSAGE_APP,
+          payload: utf8.encode(text),
+        ),
+      ),
+    ),
+  );
+
+  Future<AppController> ready() async {
+    final c = AppController(
+      folder,
+      notifier: n = FakeNotifier(),
+      makeLink: (_) =>
+          link = SimulatedLink(delay: const Duration(milliseconds: 1)),
+    );
+    await c.begin();
+    await c.connect(device);
+    await until(() => c.isReady);
+    return c;
+  }
+
+  List<String> texts(AppController c) => [
+    for (final m in c.teamMessages) m.text,
+  ];
+
+  test('messages are hidden, also new ones, and come back', () async {
+    final c = await ready();
+    link.receiveText(text: 'before', id: 11);
+    link.receiveText(text: 'private', id: 12, to: SimulatedLink.own);
+    fromTanaka('from Tanaka', 13);
+    await until(() => c.unseenTotal == 3);
+    await c.send('mine');
+    c.block(hana);
+    expect(texts(c), ['from Tanaka', 'mine']);
+    expect(c.personMessages(hana), isEmpty);
+    expect((c.unseenTotal, c.unseen(hanaTalk)), (1, 0));
+
+    link.receiveText(text: 'after', id: 14);
+    fromTanaka('last', 15);
+    await until(() => texts(c).contains('last'));
+    expect(texts(c), ['from Tanaka', 'mine', 'last']);
+
+    c.unblock(hana);
+    expect(texts(c), ['before', 'from Tanaka', 'mine', 'after', 'last']);
+    expect(c.personMessages(hana).single.text, 'private');
+    c.dispose();
+  });
+
+  test('no notification, and the ones on the screen go away', () async {
+    final c = await ready();
+    c.didChangeAppLifecycleState(AppLifecycleState.paused);
+    fromTanaka('from Tanaka', 11);
+    await until(() => n.shown.length == 1);
+    c.block(hana);
+    expect(n.removed, [c.teamTalk, hanaTalk]);
+    // Tanaka's message is still new. It must not ring again for Hana's.
+    link.receiveText(text: 'hidden', id: 12);
+    link.receiveText(text: 'hidden too', id: 13, to: SimulatedLink.own);
+    fromTanaka('last', 14);
+    await until(() => n.shown.length == 2);
+    expect(n.shown.last.lines, ['Tanaka: from Tanaka', 'Tanaka: last']);
+    c.dispose();
+  });
+
+  test('still blocked after a restart, with the name', () async {
+    final a = await ready();
+    a.block(hana);
+    a.dispose();
+    final b = await ready();
+    expect(b.blocked, {hana: 'Hana'});
+    expect(b.others.map((p) => p.num), contains(hana));
+    b.dispose();
+  });
+
+  test('blocking in the demo does not touch real people', () async {
+    final c = AppController(
+      folder,
+      makeLink: (_) =>
+          SimulatedLink.demo(delay: const Duration(milliseconds: 1)),
+    );
+    await c.begin();
+    await c.startDemo();
+    await until(() => c.isReady);
+    c.block(hana);
+    expect(c.blocked, hasLength(1));
+    await c.endDemo();
+    expect(c.blocked, isEmpty);
+    c.dispose();
+  });
+
+  test('a database of version 0.1.0 keeps its messages', () async {
+    final a = await ready();
+    link.receiveText(text: 'old', id: 11);
+    await until(() => a.teamMessages.isNotEmpty);
+    a.dispose();
+    sqlite3.open('${folder.path}/mesh.db')
+      ..execute('DROP TABLE blocked; PRAGMA user_version = 4;')
+      ..close();
+    final b = await ready();
+    expect(b.blocked, isEmpty);
+    expect(texts(b), ['old']);
+    b.dispose();
+  });
+
+  for (final lang in ['ja', 'en']) {
+    testWidgets('block next to a message, undo in the list, $lang', (t) async {
+      t.view.physicalSize = const Size(320, 720);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      final l = lookupL10n(Locale(lang));
+      await t.runAsync(() async {
+        final c = await ready();
+        await t.pumpWidget(
+          KaridaMesh(
+            c,
+            locale: Locale(lang),
+            map: SimpleMap.new,
+            areas: SimpleAreas(),
+          ),
+        );
+        await t.pump();
+        link.receiveText(text: 'unkind', id: 11);
+        await until(() => c.teamMessages.isNotEmpty);
+
+        Future<void> tap(Finder f) async {
+          await t.ensureVisible(f);
+          await t.tap(f);
+          for (var i = 0; i < 8; i++) {
+            await t.pump(const Duration(milliseconds: 100));
+          }
+          expect(t.takeException(), isNull);
+        }
+
+        await tap(find.text(l.tabMessages).last);
+        expect(find.text('unkind'), findsOneWidget);
+        await tap(find.byTooltip(l.personMenu));
+        await tap(find.text(l.blockPerson));
+        expect(find.text(l.blockLimit), findsOneWidget);
+        await tap(find.text(l.cancel));
+        expect(c.blocked, isEmpty);
+
+        await tap(find.byTooltip(l.personMenu));
+        await tap(find.text(l.blockPerson));
+        await tap(find.text(l.block));
+        expect(c.blocked, {hana: 'Hana'});
+        expect(find.text('unkind'), findsNothing);
+
+        // Nobody can write to them by mistake.
+        await tap(find.text(l.toOnePerson));
+        expect(find.textContaining(l.blockedTag), findsOneWidget);
+        await tap(find.text('Hana'));
+        expect(find.text(l.blockedNote), findsOneWidget);
+        expect(find.byType(TextField), findsNothing);
+        await tap(find.byType(BackButton));
+
+        await tap(find.text(l.tabTeam).last);
+        await tap(find.text(l.blockedPeople));
+        await tap(find.text(l.unblock));
+        expect(c.blocked, isEmpty);
+        expect(find.text(l.nobodyBlocked), findsOneWidget);
+        await t.pumpWidget(const SizedBox());
+        c.dispose();
+      });
+    });
+  }
+}

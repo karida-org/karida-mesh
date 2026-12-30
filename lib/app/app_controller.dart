@@ -261,6 +261,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   void notifyListeners() {
     _unseen = null;
     _peers = null;
+    _blocked = null;
     super.notifyListeners();
   }
 
@@ -275,6 +276,25 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (_disposed) return;
     store.markSeen(talk);
     unawaited(_quietly(() => notifier.remove(talk)));
+    notifyListeners();
+  }
+
+  /// Number and name of everybody the user has blocked. Their messages are
+  /// hidden on this phone. The radio still gets them, and they still get ours.
+  Map<int, String> get blocked => _blocked ??= store.blocked.all();
+  Map<int, String>? _blocked;
+
+  void block(int num) {
+    store.blocked.add(num, peers[num]?.label ?? RadioSnapshot.idOf(num));
+    // They may show a message that is hidden now.
+    for (final talk in [?teamTalk, ?personTalk(num)]) {
+      unawaited(_quietly(() => notifier.remove(talk)));
+    }
+    notifyListeners();
+  }
+
+  void unblock(int num) {
+    store.blocked.remove(num);
     notifyListeners();
   }
 

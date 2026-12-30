@@ -90,6 +90,43 @@ class L10nJa extends L10n {
   String get noMessages => 'メッセージはまだありません';
 
   @override
+  String get personMenu => 'この人をブロック';
+
+  @override
+  String get block => 'ブロック';
+
+  @override
+  String get blockPerson => 'この人をブロック';
+
+  @override
+  String blockAsk(String name) {
+    return '$nameをブロックしますか？';
+  }
+
+  @override
+  String get blockWhat =>
+      'この人からのメッセージと通知が表示されなくなります。相手には知らされません。地図には引き続き表示されます。「チーム」タブからいつでも解除できます。';
+
+  @override
+  String get blockLimit =>
+      'ブロックは、このスマートフォンのアプリの表示だけに働きます。ブロックした人もチームには残るので、チームに送ったメッセージは相手のデバイスにも届きます。デバイスで位置を共有していれば、位置も届きます。チームから完全に外したいときは、新しいチームを作り、ほかの人だけを招待してください。';
+
+  @override
+  String get blockedTag => 'ブロック中';
+
+  @override
+  String get blockedNote => 'この人をブロックしています。相手からのメッセージは表示されません。';
+
+  @override
+  String get unblock => 'ブロックを解除';
+
+  @override
+  String get blockedPeople => 'ブロックした人';
+
+  @override
+  String get nobodyBlocked => 'ブロックしている人はいません。';
+
+  @override
   String get dSending => '送信しています';
 
   @override

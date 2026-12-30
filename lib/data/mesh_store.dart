@@ -2,6 +2,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../radio/place.dart';
 import '../radio/radio_snapshot.dart';
+import 'block_store.dart';
 import 'message.dart';
 import 'waypoint_store.dart';
 
@@ -16,6 +17,7 @@ class MeshStore {
 
   final Database _db;
   late final waypoints = WaypointStore(_db);
+  late final blocked = BlockStore(_db);
 
   void _setUp() {
     if (_db.userVersion < 1) {
@@ -76,6 +78,14 @@ class MeshStore {
         COMMIT;
       ''');
     }
+    if (_db.userVersion < 5) {
+      _db.execute('''
+        BEGIN;
+        ${BlockStore.table}
+        PRAGMA user_version = 5;
+        COMMIT;
+      ''');
+    }
     // The app was closed while a message was on its way to the device.
     _db.execute(
       "UPDATE messages SET delivery = 'failed' WHERE delivery = 'sending'",
@@ -99,10 +109,12 @@ class MeshStore {
     return _db.updatedRows > 0;
   }
 
-  /// The newest messages of a conversation, oldest first.
+  /// The newest messages of a conversation, oldest first. Those of blocked
+  /// people stay in the database, but nothing here gives them out.
   List<Message> messages(String talk, {int limit = 200}) => [
     for (final r in _db.select(
-      'SELECT * FROM messages WHERE talk = ? ORDER BY id DESC LIMIT ?',
+      'SELECT * FROM messages WHERE talk = ? AND ${BlockStore.notBlocked} '
+      'ORDER BY id DESC LIMIT ?',
       [talk, limit],
     ))
       _message(r),
@@ -112,7 +124,8 @@ class MeshStore {
   List<Message> unseen(String talk) => [
     for (final r in _db.select(
       'SELECT * FROM messages WHERE talk = ?1 AND delivery IS NULL AND id > '
-      'coalesce((SELECT message FROM seen WHERE talk = ?1), 0) ORDER BY id',
+      'coalesce((SELECT message FROM seen WHERE talk = ?1), 0) '
+      'AND ${BlockStore.notBlocked} ORDER BY id',
       [talk],
     ))
       _message(r),
@@ -124,6 +137,7 @@ class MeshStore {
       'SELECT m.talk, count(*) AS n FROM messages m '
       'LEFT JOIN seen s ON s.talk = m.talk '
       'WHERE m.delivery IS NULL AND m.id > coalesce(s.message, 0) '
+      'AND ${BlockStore.notBlocked} '
       'GROUP BY m.talk',
     ))
       r['talk'] as String: r['n'] as int,

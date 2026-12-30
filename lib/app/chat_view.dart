@@ -9,6 +9,8 @@ import '../l10n/app_localizations.dart';
 import '../radio/radio_snapshot.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'safety/block_person.dart';
+import 'safety/person_menu.dart';
 import 'widgets.dart';
 
 /// The messages of the team, or with one [person], and the field to write.
@@ -63,6 +65,7 @@ class _ChatViewState extends State<ChatView> {
   Widget build(BuildContext context) {
     final person = widget.person;
     final list = person == null ? c.teamMessages : c.personMessages(person);
+    final blocked = person != null && c.blocked.containsKey(person);
     final t = L10n.of(context);
     final talk = person == null ? c.teamTalk : c.personTalk(person);
     if (talk != null && _isRead && c.unseen(talk) > 0) {
@@ -76,22 +79,23 @@ class _ChatViewState extends State<ChatView> {
       children: [
         Expanded(
           child: list.isEmpty
-              ? EmptyNote(t.noMessages)
+              ? (blocked ? const SizedBox() : EmptyNote(t.noMessages))
               : ListView.builder(
                   reverse: true,
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
                   itemCount: list.length,
                   itemBuilder: (_, i) => _Bubble(
+                    c,
                     list[list.length - 1 - i],
                     c.peers[list[list.length - 1 - i].from]?.label,
-                    onRetry: _canSend
+                    onRetry: _canSend && !blocked
                         ? (m) =>
                               c.sendAgain(m, to: person == null ? null : _peer)
                         : null,
                   ),
                 ),
         ),
-        _composer(context, t),
+        blocked ? BlockedNote(c, person) : _composer(context, t),
       ],
     );
   }
@@ -181,7 +185,8 @@ class _ChatViewState extends State<ChatView> {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble(this.m, this.name, {this.onRetry});
+  const _Bubble(this.app, this.m, this.name, {this.onRetry});
+  final AppController app;
   final Message m;
   final String? name;
   final void Function(Message)? onRetry;
@@ -204,6 +209,15 @@ class _Bubble extends StatelessWidget {
       m.talk.startsWith('c:') ? t.dFailedTeam : t.dFailedPerson,
   };
 
+  /// Next to the message, because nobody finds a long press.
+  Widget _withMenu(Widget text) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(child: text),
+      PersonMenu(app, m.from),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
@@ -214,10 +228,28 @@ class _Bubble extends StatelessWidget {
     final when = _when(context, m.time);
     final small = TextStyle(fontSize: 14, color: failed ? s.error : c.muted);
     const r = Radius.circular(20), corner = Radius.circular(6);
+    final text = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: mine ? s.primary : Theme.of(context).cardTheme.color,
+        border: mine ? null : Border.all(color: c.line),
+        borderRadius: BorderRadius.only(
+          topLeft: r,
+          topRight: r,
+          bottomLeft: mine ? r : corner,
+          bottomRight: mine ? corner : r,
+        ),
+      ),
+      child: Text(
+        m.text,
+        style: TextStyle(fontSize: 17, color: mine ? s.onPrimary : s.onSurface),
+      ),
+    );
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 310),
+        // The button next to it does not make the message narrower.
+        constraints: BoxConstraints(maxWidth: mine ? 310 : 358),
         margin: const EdgeInsets.only(bottom: 14),
         child: Column(
           crossAxisAlignment: mine
@@ -226,26 +258,7 @@ class _Bubble extends StatelessWidget {
           spacing: 3,
           children: [
             if (!mine) Text('${name ?? '?'} · $when', style: small),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: mine ? s.primary : Theme.of(context).cardTheme.color,
-                border: mine ? null : Border.all(color: c.line),
-                borderRadius: BorderRadius.only(
-                  topLeft: r,
-                  topRight: r,
-                  bottomLeft: mine ? r : corner,
-                  bottomRight: mine ? corner : r,
-                ),
-              ),
-              child: Text(
-                m.text,
-                style: TextStyle(
-                  fontSize: 17,
-                  color: mine ? s.onPrimary : s.onSurface,
-                ),
-              ),
-            ),
+            if (mine) text else _withMenu(text),
             if (mine)
               Text(
                 '${_state(t)} · $when',

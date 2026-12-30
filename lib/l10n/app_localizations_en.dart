@@ -92,6 +92,44 @@ class L10nEn extends L10n {
   String get noMessages => 'No messages yet';
 
   @override
+  String get personMenu => 'Block a person';
+
+  @override
+  String get block => 'Block';
+
+  @override
+  String get blockPerson => 'Block this person';
+
+  @override
+  String blockAsk(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get blockWhat =>
+      'You no longer see messages from this person and get no notifications for them. The person is not told, and stays on your map. You can undo this in the \"Team\" tab.';
+
+  @override
+  String get blockLimit =>
+      'Blocking works only in this app on your phone. A blocked person stays in the team: their device still receives what you write to the team, and your position if your device shares it. To leave somebody out for good, create a new team and invite only the others.';
+
+  @override
+  String get blockedTag => 'Blocked';
+
+  @override
+  String get blockedNote =>
+      'You have blocked this person. Their messages are hidden.';
+
+  @override
+  String get unblock => 'Unblock';
+
+  @override
+  String get blockedPeople => 'Blocked people';
+
+  @override
+  String get nobodyBlocked => 'Nobody is blocked.';
+
+  @override
   String get dSending => 'Sending';
 
   @override

@@ -250,6 +250,72 @@ abstract class L10n {
   /// **'No messages yet'**
   String get noMessages;
 
+  /// No description provided for @personMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Block a person'**
+  String get personMenu;
+
+  /// No description provided for @block.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get block;
+
+  /// No description provided for @blockPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Block this person'**
+  String get blockPerson;
+
+  /// No description provided for @blockAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String blockAsk(String name);
+
+  /// No description provided for @blockWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer see messages from this person and get no notifications for them. The person is not told, and stays on your map. You can undo this in the \"Team\" tab.'**
+  String get blockWhat;
+
+  /// No description provided for @blockLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking works only in this app on your phone. A blocked person stays in the team: their device still receives what you write to the team, and your position if your device shares it. To leave somebody out for good, create a new team and invite only the others.'**
+  String get blockLimit;
+
+  /// No description provided for @blockedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get blockedTag;
+
+  /// No description provided for @blockedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You have blocked this person. Their messages are hidden.'**
+  String get blockedNote;
+
+  /// No description provided for @unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblock;
+
+  /// No description provided for @blockedPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get blockedPeople;
+
+  /// No description provided for @nobodyBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is blocked.'**
+  String get nobodyBlocked;
+
   /// No description provided for @dSending.
   ///
   /// In en, this message translates to:

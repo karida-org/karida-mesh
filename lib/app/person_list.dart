@@ -5,6 +5,7 @@ import '../radio/radio_snapshot.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'chat_view.dart';
+import 'safety/person_menu.dart';
 import 'widgets.dart';
 
 String heardText(L10n t, DateTime? time) {
@@ -57,7 +58,10 @@ class PersonList extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: Text(
-            heardText(t, p.lastHeard),
+            [
+              if (c.blocked.containsKey(p.num)) t.blockedTag,
+              heardText(t, p.lastHeard),
+            ].join(' · '),
             style: TextStyle(color: old ? m.warning : m.muted),
           ),
           trailing: Row(
@@ -102,6 +106,7 @@ void openPerson(BuildContext context, AppController c, int num) {
       builder: (_) => Scaffold(
         appBar: AppBar(
           title: Text(c.peers[num]?.label ?? RadioSnapshot.idOf(num)),
+          actions: [PersonMenu(c, num)],
         ),
         body: SafeArea(
           child: ListenableBuilder(

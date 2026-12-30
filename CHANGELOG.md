@@ -4,6 +4,8 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- Block a person, with the button next to a message: their messages and notifications are hidden on your phone. "Blocked people" in the "Team" tab undoes it. The person stays in the team
+
 ## 0.1.0 (2026-12-30)
 
 First version, for a small group of testers on Android.
