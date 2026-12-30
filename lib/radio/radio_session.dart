@@ -73,6 +73,9 @@ class RadioSession extends ChangeNotifier {
   /// [SettingsWriter] is at work. The device may already use other channels
   /// than the ones in [snapshot].
   bool changing = false;
+
+  /// While [changing]: the first channel, the team in use, stays the same.
+  bool mainStays = false;
   int packets = 0;
 
   final _packets = StreamController<MeshPacket>.broadcast(sync: true);

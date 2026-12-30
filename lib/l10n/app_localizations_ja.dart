@@ -446,7 +446,7 @@ class L10nJa extends L10n {
 
   @override
   String get removedNote =>
-      'デバイスの設定を読み取って確認しました。デバイスの再起動後にまた表示されるときは、もう一度削除してください。';
+      'デバイスの設定を読み取って確認しました。デバイスの再起動後にこのチームがまた表示されるときは、もう一度削除してください。';
 
   @override
   String removeNamed(String team) {

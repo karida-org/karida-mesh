@@ -417,7 +417,7 @@ class L10nEn extends L10n {
 
   @override
   String get undoRestarts =>
-      'Your device then restarts, which takes about a minute.';
+      'Undo restarts your device, which takes about a minute.';
 
   @override
   String get writeUnchanged =>

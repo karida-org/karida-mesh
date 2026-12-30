@@ -745,7 +745,7 @@ abstract class L10n {
   /// No description provided for @undoRestarts.
   ///
   /// In en, this message translates to:
-  /// **'Your device then restarts, which takes about a minute.'**
+  /// **'Undo restarts your device, which takes about a minute.'**
   String get undoRestarts;
 
   /// No description provided for @writeUnchanged.

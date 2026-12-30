@@ -4,7 +4,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
-- Removing a team no longer restarts the device. Undo still does
+- Removing a team normally no longer restarts the device. If a restart is needed, the app says so before. Undo still restarts it
 - "Delete account" opens the page of Karida Cloud that explains the steps and what is kept (only in builds with sign-in)
 
 ## 0.1.0 (2026-12-30)

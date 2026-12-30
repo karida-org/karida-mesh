@@ -1,4 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:karida_mesh/data/mesh_store.dart';
+import 'package:karida_mesh/data/message.dart';
+import 'package:karida_mesh/data/messenger.dart';
 import 'package:karida_mesh/log/app_log.dart';
 import 'package:karida_mesh/proto/meshtastic/admin.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
@@ -173,6 +178,40 @@ void main() {
     expect(link.starts, 1);
   });
 
+  test('a main channel without a key: with a restart', () async {
+    final open = [for (final c in start.channels) c.deepCopy()];
+    open[0].settings.psk = [0];
+    link.saved = link.current = DeviceSettings(open, start.lora);
+    // As the device reports it.
+    link.current.channels[0].settings.psk = [];
+    await s.readAgain();
+    await ready();
+    expect(SettingsWriter.needsRestart(s, without('C')), isTrue);
+    expect(await remove('C'), WriteResult.done);
+    expect(on(link.saved), ['Main', 'A', 'B']);
+    expect(link.starts, 1);
+  });
+
+  test('the team in use is heard during a removal', () async {
+    final store = MeshStore.inMemory();
+    final m = Messenger(s, store, () {});
+    link.hidesChannels = true; // Time for messages.
+    final done = remove('A');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(s.changing, isTrue);
+    link
+      ..receiveText(text: 'main', id: 1)
+      ..receiveText(text: 'other', id: 2, channel: 1);
+    await done;
+    final id = DeviceSettings.idOf(start.main!.settings);
+    expect(store.messages(Talk.channel(id)).map((x) => x.text), ['main']);
+    for (final c in start.inUse.skip(1)) {
+      expect(store.messages(Talk.channel(DeviceSettings.idOf(c))), isEmpty);
+    }
+    m.dispose();
+    store.close();
+  });
+
   test('anything more than fewer teams needs the restart', () {
     bool needs(DeviceSettings d) => SettingsWriter.needsRestart(s, d);
     DeviceSettings join(ChannelSettings c) =>
@@ -189,7 +228,13 @@ void main() {
     final all = log.entries.map((e) => '${e.event} ${e.data}').join('\n');
     expect(all, contains('team_removed'));
     for (final c in start.inUse) {
-      expect(all, isNot(contains(c.psk.join(', '))));
+      for (final key in [
+        c.psk.join(', '),
+        base64.encode(c.psk),
+        [for (final b in c.psk) b.toRadixString(16).padLeft(2, '0')].join(),
+      ]) {
+        expect(all, isNot(contains(key)));
+      }
     }
     expect(all, isNot(contains('Main')));
   });

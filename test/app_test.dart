@@ -212,13 +212,18 @@ void main() {
     b.dispose();
   });
 
-  test('joining leaves no key on the disk', () async {
+  test('joining and removing leave no key on the disk', () async {
     final a = make();
     await a.begin();
     await a.connect(device);
     await until(() => a.isReady);
     expect(await a.change(plan(a)), WriteResult.done);
     expect(a.data!.main!.name, 'New');
+    final trial = a.data!.settings.inUse[1];
+    final less = JoinPlan.remove(a.data!.settings, trial).after;
+    expect(a.removingRestarts(less), isFalse);
+    expect(await a.change(less, remove: true), WriteResult.done);
+    expect(a.unsaved, isFalse);
     a.dispose();
     for (final f in folder.listSync().whereType<File>()) {
       final all = String.fromCharCodes(f.readAsBytesSync());

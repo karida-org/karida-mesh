@@ -122,7 +122,7 @@ class SettingsWriter {
     if (before.sameAs(target)) return WriteResult.done;
     DeviceSettings? fresh;
     try {
-      session.changing = true;
+      session.changing = session.mainStays = true;
       try {
         for (final c in writeOrder(before, target)) {
           await _admin(AdminMessage(setChannel: c));
@@ -140,7 +140,7 @@ class SettingsWriter {
       }
       fresh = await _readBack();
     } finally {
-      session.changing = false;
+      session.changing = session.mainStays = false;
     }
     final result = switch (fresh) {
       null => WriteResult.noAnswer,
@@ -255,14 +255,17 @@ class SettingsWriter {
       final m = AdminMessage.fromBuffer(d.payload);
       return m.hasGetChannelResponse() ? m.getChannelResponse : null;
     },
+    untilLost: true,
   );
 
   /// Asks only our own device, nothing goes out by radio. Null without an
-  /// answer that [read] understands.
+  /// answer that [read] understands. [untilLost]: do not wait any longer when
+  /// the connection ends.
   Future<T?> _ask<T extends Object>(
     Data question,
-    T? Function(Data answer) read,
-  ) async {
+    T? Function(Data answer) read, {
+    bool untilLost = false,
+  }) async {
     final id = _newId();
     final lost = Completer<T?>();
     void look() {
@@ -283,7 +286,7 @@ class SettingsWriter {
         .timeout(answerTime, onTimeout: () => null)
         // The session was closed, or the answer was damaged.
         .catchError((Object _) => null);
-    session.addListener(look);
+    if (untilLost) session.addListener(look);
     try {
       await session.send(
         MeshPacket(
