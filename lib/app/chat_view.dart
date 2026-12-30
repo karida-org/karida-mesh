@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../radio/radio_snapshot.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'close_keyboard.dart';
 import 'safety/block_person.dart';
 import 'safety/chat_rules.dart';
 import 'safety/person_menu.dart';
@@ -100,6 +101,7 @@ class _ChatViewState extends State<ChatView> {
               ? (blocked ? const SizedBox() : EmptyNote(t.noMessages))
               : ListView.builder(
                   reverse: true,
+                  keyboardDismissBehavior: CloseKeyboard.onPull,
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
                   itemCount: list.length,
                   itemBuilder: (_, i) => _Bubble(
