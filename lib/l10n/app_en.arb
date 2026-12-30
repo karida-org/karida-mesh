@@ -786,5 +786,109 @@
   "endDemoNote": "Messages and teams of the demo are deleted when you end it or the app closes. Your waypoints and saved map areas stay.",
   "demoInvite": "You are in the demo. Do not use this invitation with a real device.",
   "demoChange": "In the demo only the made-up device changes. It has nothing to do with real teams, and no position is sent.",
-  "useDemoInvitation": "Use the demo invitation"
+  "useDemoInvitation": "Use the demo invitation",
+  "recordTrack": "Record my track",
+  "tracks": "Tracks",
+  "tracksEmpty": "Record the way you walk, for example on a hike. Tracks are not sent to anybody.",
+  "trackScreenOff": "Goes on with the screen off",
+  "trackScreenOffMore": "Also while you use other apps.",
+  "trackPlaceOnly": "Uses your location only while recording",
+  "trackPlaceOnlyMore": "From start to finish, not while paused.",
+  "trackStays": "Stays on this phone",
+  "trackStaysMore": "Not sent by radio or internet.",
+  "trackBattery": "Uses more battery",
+  "trackBatteryMore": "Take a power bank for a long day.",
+  "startRecording": "Start recording",
+  "trackRunning": "Recording your track",
+  "trackPaused": "Recording paused",
+  "trackStopped": "Recording interrupted",
+  "trackTimeWord": "Time",
+  "trackDistance": "Distance",
+  "trackPause": "Pause",
+  "trackContinue": "Continue",
+  "trackFinish": "Finish",
+  "trackSaved": "Track saved",
+  "trackDone": "Done",
+  "trackNothing": "No position was found, so there is no track to keep.",
+  "trackStoppedTitle": "The recording was interrupted",
+  "trackStoppedText": "The app was closed at {time}. Your track until then is saved. Nothing has been recorded since.",
+  "@trackStoppedText": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "continueRecording": "Continue recording",
+  "finishHere": "Finish here",
+  "trackOff": "Location is switched off on this phone, so nothing is being recorded.",
+  "trackOffShort": "Not recording: location is off",
+  "trackFull": "The track cannot be saved. Is there free space on the phone?",
+  "trackExact": "A track needs your exact location. In the settings of your phone, please allow the precise location for this app.",
+  "trackRefused": "The recording could not be started. Please try again.",
+  "saverTitle": "Battery saver is on",
+  "saverText": "With the screen off, your phone may then give no positions, and parts of your track would be missing. You can switch battery saver off in the settings of your phone.",
+  "startAnyway": "Start anyway",
+  "trackOf": "Track of {day}",
+  "@trackOf": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "trackMinutes": "{minutes} min",
+  "@trackMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trackHours": "{hours} h {minutes} min",
+  "@trackHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trackLine": "{distance}, {time}",
+  "@trackLine": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trackFromTo": "{day}, {from} to {to}",
+  "@trackFromTo": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "renameTrack": "Change name",
+  "renameFailed": "The name could not be saved. Is there free space on the phone?",
+  "deleteTrackFailed": "This track could not be deleted. Please try again.",
+  "shareGpx": "Share as GPX file",
+  "shareTrackAsk": "Share this track?",
+  "shareTrackNote": "The file contains the exact places and times. Whoever gets it can see when you were where.",
+  "shareWaypointsAsk": "Share all waypoints?",
+  "shareWaypointsNote": "The file contains the exact place, name and note of every waypoint.",
+  "chooseApp": "Choose an app",
+  "shareFailed": "The file could not be made. Is there free space on the phone?"
 }

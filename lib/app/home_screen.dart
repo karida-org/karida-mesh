@@ -11,6 +11,9 @@ import 'map/map_input.dart';
 import 'map/map_page.dart';
 import 'map/saved_areas.dart';
 import 'map/search/found_place.dart';
+import 'map/tracks/track_actions.dart';
+import 'map/tracks/track_bar.dart';
+import 'map/tracks/track_recorder.dart';
 import 'messages_page.dart';
 import 'person_list.dart';
 import 'team_page.dart';
@@ -48,9 +51,11 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.c.openTalk.addListener(_openTalk);
     widget.c.reports.addListener(_askReports);
     widget.c.addListener(_askReports);
+    widget.c.recorder.addListener(_askTrack);
     // The tap may have started the app.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openTalk();
+      unawaited(_askTrack());
       unawaited(_askReports());
     });
   }
@@ -59,6 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Also when the user comes back to this screen.
+    unawaited(_askTrack());
     unawaited(_askReports());
   }
 
@@ -67,6 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.c.openTalk.removeListener(_openTalk);
     widget.c.reports.removeListener(_askReports);
     widget.c.removeListener(_askReports);
+    widget.c.recorder.removeListener(_askTrack);
     super.dispose();
   }
 
@@ -87,6 +94,40 @@ class _HomeScreenState extends State<HomeScreen> {
       if (here) _team = !person;
     });
     if (person) openPerson(context, c, peer);
+  }
+
+  /// Asked by itself only once. Later the bar brings it back.
+  bool _trackAsked = false;
+
+  /// A recording was interrupted. Not over another screen or question.
+  Future<void> _askTrack({bool again = false}) async {
+    final recorder = widget.c.recorder;
+    if (recorder.state != TrackState.interrupted || (_trackAsked && !again)) {
+      return;
+    }
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted ||
+        widget.c.changing ||
+        recorder.state != TrackState.interrupted ||
+        (_trackAsked && !again) ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return;
+    }
+    _trackAsked = true;
+    await askInterrupted(context, recorder);
+    // There the user sees how it goes on.
+    if (mounted && recorder.state != TrackState.interrupted) {
+      setState(() => _page = _map);
+    }
+  }
+
+  void _openTrack() {
+    FocusScope.of(context).unfocus();
+    if (widget.c.recorder.state == TrackState.interrupted) {
+      unawaited(_askTrack(again: true));
+    } else {
+      setState(() => _page = _map);
+    }
   }
 
   bool _asking = false;
@@ -161,6 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context, _) => Column(
             children: [
               LinkLine(c),
+              TrackBar(c.recorder, onTap: _openTrack),
               Expanded(
                 child: IndexedStack(
                   index: _page,

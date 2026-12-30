@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/track.dart';
 import '../../data/waypoint.dart';
 import '../../l10n/app_localizations.dart';
 import '../../radio/radio_snapshot.dart';
@@ -18,11 +19,18 @@ import 'map_kind.dart';
 import 'map_kind_sheet.dart';
 import 'map_settings.dart';
 import 'map_text.dart';
+import 'own_place.dart';
 import 'person_panel.dart';
 import 'saved_areas.dart';
 import 'search/found_panel.dart';
 import 'search/found_place.dart';
 import 'search/search_screen.dart';
+import 'tracks/recording_panel.dart';
+import 'tracks/track_actions.dart';
+import 'tracks/track_flow.dart';
+import 'tracks/track_panel.dart';
+import 'tracks/track_phone.dart';
+import 'tracks/tracks.dart';
 import 'waypoints/records_sheet.dart';
 import 'waypoints/waypoint_flow.dart';
 import 'waypoints/waypoint_panel.dart';
@@ -61,6 +69,7 @@ class _MapPageState extends State<MapPage> {
     map: widget.map,
     settings: _settings,
   );
+  late final TrackFlow _tracks;
   final _mover = MapMover();
   final _panel = GlobalKey();
 
@@ -79,7 +88,7 @@ class _MapPageState extends State<MapPage> {
   int? _selected;
   late bool _demo = widget.c.isDemo;
 
-  /// The waypoint with the open panel. Never together with a person.
+  /// The waypoint with the open panel. Never together with a person or a track.
   int? _pin;
 
   /// The place somebody searched for. Never together with the other two.
@@ -113,6 +122,14 @@ class _MapPageState extends State<MapPage> {
     });
     _areas.addListener(_redraw);
     _waypoints.addListener(_redraw);
+    _tracks = TrackFlow(
+      widget.c.recorder,
+      Tracks(widget.c.tracks),
+      map: widget.map,
+      settings: _settings,
+      onShown: _onTrack,
+      onNothing: () => _say((t) => t.trackNothing),
+    )..addListener(_redraw);
     _net = Timer.periodic(const Duration(seconds: 3), (_) {
       if (!widget.visible || _areas.online == _wasOnline) return;
       _wasOnline = _areas.online;
@@ -127,6 +144,7 @@ class _MapPageState extends State<MapPage> {
   void _look() {
     unawaited(_checkOwn());
     unawaited(_areas.refresh());
+    if (_toTrack) _revealTrack();
   }
 
   @override
@@ -146,6 +164,7 @@ class _MapPageState extends State<MapPage> {
       ..removeListener(_redraw)
       ..dispose();
     _waypoints.dispose();
+    _tracks.dispose();
     _life.dispose();
     _searching?.cancel();
     _settings.dispose();
@@ -242,6 +261,7 @@ class _MapPageState extends State<MapPage> {
   // One person.
 
   void _select(Peer p) {
+    _tracks.close();
     setState(() {
       _selected = p.num;
       _pin = null;
@@ -281,6 +301,7 @@ class _MapPageState extends State<MapPage> {
   }
 
   void _close() {
+    _tracks.close();
     if (_selected == null && _pin == null && _found == null) return;
     setState(() {
       _selected = _pin = null;
@@ -298,6 +319,7 @@ class _MapPageState extends State<MapPage> {
       ),
     );
     if (place == null || !mounted) return;
+    _tracks.close();
     setState(() {
       _selected = _pin = null;
       _found = place;
@@ -316,6 +338,7 @@ class _MapPageState extends State<MapPage> {
   // Waypoints.
 
   void _selectPin(Waypoint w) {
+    _tracks.close();
     setState(() {
       _selected = null;
       _pin = w.id;
@@ -326,21 +349,95 @@ class _MapPageState extends State<MapPage> {
 
   Future<void> _openRecords() async {
     _sheet = true;
-    final choice = await showRecords(context, waypoints: _waypoints.all.length);
+    final choice = await showRecords(
+      context,
+      waypoints: _waypoints.all.length,
+      tracks: _tracks.tracks.all.length,
+      mayRecord: TrackPhone.supported && !_tracks.records,
+    );
     // The next page covers the map, and then the own place is gone.
     final own = _allowed ? _own : null;
     _sheet = false;
     _redraw();
     if (choice == null || !mounted) return;
     _stopWaiting();
+    if (choice == RecordsChoice.recordTrack) return _record();
+    if (choice == RecordsChoice.tracks) return _openTracks();
     await _after(switch (choice) {
       RecordsChoice.setHere => _flow.setHere(
         context,
         own: own,
         camera: _camera,
       ),
-      RecordsChoice.waypoints => _flow.list(context, own: own, camera: _camera),
+      _ => _flow.list(context, own: own, camera: _camera),
     });
+  }
+
+  // Tracks.
+
+  /// The map still has to move to the track that is shown.
+  bool _toTrack = false;
+
+  Future<void> _record() async {
+    _close();
+    final runs = await _overMap(
+      () => startTrack(context, widget.c.recorder, _settings),
+    );
+    // The recording needs the own place, so the map may show it too.
+    if (runs && mounted && widget.visible) await _showOwn();
+  }
+
+  Future<void> _openTracks() async {
+    final answer = await _tracks.openList(context);
+    if (answer == null || !mounted) return;
+    final id = answer.track;
+    id == null ? await _record() : _tracks.show(id);
+  }
+
+  void _onTrack() {
+    _stopWaiting();
+    setState(() {
+      _selected = _pin = null;
+      _found = null;
+    });
+    _toTrack = true;
+    if (widget.visible && OwnPlace.appIsOpen) _revealTrack();
+  }
+
+  /// All of it, above the panel.
+  void _revealTrack() {
+    _toTrack = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final height = _panel.currentContext?.size?.height;
+      final track = _tracks.chosen;
+      if (!mounted || height == null || track == null) return;
+      final all = around(
+        _tracks.tracks.shape(track.id).all,
+        max(80, _size.width - 80),
+        max(80, _size.height - height - 100),
+      );
+      _placed = true;
+      _mover.go(above(all.at, height / 2, all.zoom, _camera));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _say(String Function(L10n t) text) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(text(L10n.of(context)))));
+      });
+
+  /// A sheet or a question. The map behind it stays as it is.
+  Future<T> _overMap<T>(Future<T> Function() question) async {
+    _sheet = true;
+    try {
+      return await question();
+    } finally {
+      _sheet = false;
+      _redraw();
+    }
   }
 
   /// The user does something else now, so the map must not move by itself.
@@ -460,6 +557,15 @@ class _MapPageState extends State<MapPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _mover.go(to));
   }
 
+  Widget _trackPanel(Track track) => _tracks.fresh
+      ? SavedPanel(
+          track,
+          _tracks.tracks,
+          key: ValueKey(track.id),
+          onClose: _close,
+        )
+      : TrackPanel(track, onClose: _close);
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
@@ -487,7 +593,9 @@ class _MapPageState extends State<MapPage> {
       final chosen = people.where((p) => p.num == _selected).firstOrNull;
       final pin = _waypoints.find(_pin);
       final found = _found;
-      final panel = chosen != null || pin != null || found != null;
+      final track = _tracks.chosen;
+      final panel =
+          chosen != null || pin != null || found != null || track != null;
       final radius = chosen?.place!.radius;
       final threeD = _settings.threeD && !_failed;
       final shown = widget.visible || _sheet;
@@ -531,6 +639,7 @@ class _MapPageState extends State<MapPage> {
                         for (final a in _areas.ready)
                           square(a.plan.centre, a.plan.km * 1000),
                     ],
+                    tracks: _tracks.shapes,
                     shown: shown,
                     showOwn: _allowed && shown,
                     mover: _mover,
@@ -588,7 +697,7 @@ class _MapPageState extends State<MapPage> {
                 children: [
                   if (!panel)
                     MapButtons(
-                      low: _size.height < 360,
+                      low: _size.height < (_tracks.records ? 480 : 360),
                       searching: _searching != null,
                       threeD: _failed ? null : threeD,
                       bearing: _camera.bearing,
@@ -608,6 +717,14 @@ class _MapPageState extends State<MapPage> {
                         !_settings.sourcesSeen(_settings.kind),
                     onSeen: () => _settings.seeSources(_settings.kind),
                   ),
+                  if (!panel && _tracks.records)
+                    RecordingPanel(
+                      _tracks.recorder,
+                      // Large letters need more height.
+                      low:
+                          _size.height <
+                          MediaQuery.textScalerOf(context).scale(480),
+                    ),
                   if (panel)
                     Flexible(
                       child: ConstrainedBox(
@@ -623,6 +740,8 @@ class _MapPageState extends State<MapPage> {
                                 onMessage: () =>
                                     tapPerson(context, widget.c, chosen),
                               )
+                            : track != null
+                            ? _trackPanel(track)
                             : found != null
                             ? FoundPanel(
                                 found,

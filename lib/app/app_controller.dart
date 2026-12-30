@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import '../data/mesh_store.dart';
 import '../data/message.dart';
 import '../data/messenger.dart';
+import '../data/track_store.dart';
 import '../data/waypoint_store.dart';
 import '../log/app_log.dart';
 import '../notify/notifier.dart';
@@ -19,6 +20,7 @@ import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
 import '../radio/settings_writer.dart';
 import '../radio/simulated_link.dart';
+import 'map/tracks/track_recorder.dart';
 import 'my_device.dart';
 import 'phone.dart';
 
@@ -53,6 +55,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Always the real ones: they belong to the user, not to a device.
   WaypointStore get waypoints => _kept.waypoints;
+  TrackStore get tracks => _kept.tracks;
+  late final recorder = TrackRecorder(tracks, log);
   final AppLog log;
   final MeshLink Function(String id) _makeLink;
 
@@ -89,6 +93,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
+    unawaited(recorder.begin());
     _load();
     try {
       await notifier.start((talk) => openTalk.value = talk);
@@ -458,6 +463,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     messenger?.dispose();
     session?.dispose();
     openTalk.dispose();
+    recorder.dispose();
     _demo?.close();
     _kept.close();
     super.dispose();

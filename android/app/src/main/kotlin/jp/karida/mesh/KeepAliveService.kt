@@ -5,16 +5,54 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
 
-/** The permanent notification. Without it Android stops the app after a while. */
+/** What the permanent notification says about a recording. */
+class TrackNote(val text: String, val paused: Boolean)
+
+/**
+ * The permanent notification, for the connection to the device and for the
+ * recording of a track. Without it Android stops the app after a while.
+ */
 class KeepAliveService : Service() {
     companion object {
         private var running: KeepAliveService? = null
+
+        /** What the service is needed for. */
+        private var device = false
+        var track: TrackNote? = null
+
+        /** Remembered, because Android starts the service again without saying what for. */
+        fun setDevice(context: Context, on: Boolean) {
+            device = on
+            notes(context).edit().putBoolean("device", on).apply()
+        }
+
+        private fun notes(context: Context) = context.getSharedPreferences("keep", MODE_PRIVATE)
+
+        /** Starts, changes or stops it. Returns null if it worked, otherwise the reason. */
+        fun update(context: Context): String? = try {
+            val service = Intent(context, KeepAliveService::class.java)
+            val now = running
+            when {
+                !device && track == null -> {
+                    context.stopService(service)
+                    null
+                }
+                now != null -> now.show()
+                else -> {
+                    if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(service) else context.startService(service)
+                    null
+                }
+            }
+        } catch (e: RuntimeException) {
+            e.javaClass.simpleName
+        }
 
         /** Does nothing if the service is not running. */
         fun showAgain() {
@@ -32,19 +70,39 @@ class KeepAliveService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                startForeground(ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-            } else {
-                startForeground(ID, notification())
-            }
-        } catch (e: RuntimeException) {
-            Log.w("KaridaMesh", "Foreground service refused", e)
+        intent?.action?.let {
+            (application as MeshApp).track.tell(it)
+            // The app was closed since then, and the recording with it.
+            if (running == null) stopSelf()
+            return START_STICKY
+        }
+        // Android closed the app and starts it again. The connection to the
+        // device can go on from here, a recording cannot.
+        if (intent == null) device = notes(this).getBoolean("device", false)
+        val needed = device || track != null
+        if (!needed || show() != null) {
+            if (track != null) (application as MeshApp).track.tell("refused")
+            track = null
             stopSelf()
             return START_NOT_STICKY
         }
         running = this
         return START_STICKY
+    }
+
+    private fun show(): String? = try {
+        if (Build.VERSION.SDK_INT >= 29) {
+            var types = 0
+            if (device) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+            if (track != null) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            startForeground(ID, notification(), types)
+        } else {
+            startForeground(ID, notification())
+        }
+        null
+    } catch (e: RuntimeException) {
+        Log.w("KaridaMesh", "Foreground service refused", e)
+        e.javaClass.simpleName
     }
 
     private fun notification(): Notification {
@@ -60,12 +118,25 @@ class KeepAliveService : Service() {
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        return builder
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Karida Mesh")
-            .setContentText(getString(R.string.keep_text))
-            .setContentIntent(open)
-            .setOngoing(true)
-            .build()
+        val note = track
+        builder.setSmallIcon(R.drawable.ic_notification).setContentIntent(open).setOngoing(true)
+        if (note == null) {
+            builder.setContentTitle("Karida Mesh").setContentText(getString(R.string.keep_text))
+        } else {
+            builder
+                .setContentTitle(getString(if (note.paused) R.string.track_paused else R.string.track_running))
+                .setContentText(note.text)
+                .addAction(if (note.paused) button(R.string.track_continue, "continue") else button(R.string.track_pause, "pause"))
+                .addAction(button(R.string.track_finish, "finish"))
+        }
+        return builder.build()
     }
+
+    private fun button(word: Int, action: String) = Notification.Action.Builder(
+        null,
+        getString(word),
+        PendingIntent.getService(
+            this, 0, Intent(this, KeepAliveService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE,
+        ),
+    ).build()
 }

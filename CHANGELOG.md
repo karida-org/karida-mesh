@@ -4,6 +4,8 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- Record your track on Android: start it under "Records" on the map, pause, continue and finish, also in the notification and with the screen off. Every position is saved at once. After a crash, an update or a restart of the phone you can continue or finish it. Your tracks are on the map and in a list, with date, distance and time. They stay on the phone, unless you share one as a GPX file
+- Share all waypoints as a GPX file
 - "Delete account" opens the page of Karida Cloud that explains the steps and what is kept (only in builds with sign-in)
 
 ## 0.1.0 (2026-12-30)

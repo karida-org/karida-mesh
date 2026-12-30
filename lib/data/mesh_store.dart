@@ -3,9 +3,10 @@ import 'package:sqlite3/sqlite3.dart';
 import '../radio/place.dart';
 import '../radio/radio_snapshot.dart';
 import 'message.dart';
+import 'track_store.dart';
 import 'waypoint_store.dart';
 
-/// Messages, people and waypoints on this phone, also there without a connection.
+/// Messages, people, waypoints and tracks on this phone, also there without a connection.
 class MeshStore {
   MeshStore(String path) : _db = sqlite3.open(path) {
     _setUp();
@@ -16,6 +17,7 @@ class MeshStore {
 
   final Database _db;
   late final waypoints = WaypointStore(_db);
+  late final tracks = TrackStore(_db);
 
   void _setUp() {
     if (_db.userVersion < 1) {
@@ -76,6 +78,7 @@ class MeshStore {
         COMMIT;
       ''');
     }
+    _db.execute('BEGIN; ${TrackStore.tables} COMMIT;');
     // The app was closed while a message was on its way to the device.
     _db.execute(
       "UPDATE messages SET delivery = 'failed' WHERE delivery = 'sending'",

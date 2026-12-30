@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="keep_channel">デバイスとの接続</string>
+    <string name="keep_channel">デバイスとの接続と軌跡の記録</string>
     <string name="keep_text">デバイスとの接続を保っています</string>
+    <string name="track_running">軌跡を記録中</string>
+    <string name="track_paused">記録を一時停止中</string>
+    <string name="track_pause">一時停止</string>
+    <string name="track_continue">再開</string>
+    <string name="track_finish">終了</string>
+    <string name="track_stopped">軌跡の記録が途中で止まりました</string>
+    <string name="track_stopped_text">それまでの軌跡は保存されています。タップすると続けられます。</string>
 </resources>

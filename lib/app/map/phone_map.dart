@@ -11,6 +11,7 @@ import 'map_input.dart';
 import 'map_kind.dart';
 import 'own_place.dart';
 import 'people_layer.dart';
+import 'tracks/track_layers.dart';
 
 /// The real map, drawn by MapLibre.
 class PhoneMap extends StatefulWidget {
@@ -271,6 +272,7 @@ class _PhoneMapState extends State<PhoneMap> {
           color: const .literal(KaridaLightColors.action),
           width: const .literal(3),
         ),
+      ...trackLayers(_in.tracks),
       if (_in.area case final a?) ...[
         PolygonLayer(
           id: '$_area-fill',

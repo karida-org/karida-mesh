@@ -17,12 +17,13 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Search for places in Japan by name, in Japanese, kana and Latin letters. Not for addresses, and only with internet. A found place can become a waypoint
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
 - Waypoints of the user, with name, icon and note, on the map and in a list. Not sent to anybody yet. On an iPhone they are part of the user's own backup, like the messages
+- Tracks of the own way, only on Android so far: record, pause, finish, name, see on the map, share as a GPX file. Kept on the phone, not sent to anybody. Works without a device, an account or a signal
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
 - A demo for people without a device: "Try without a device" on the "Devices" tab, also in the released app. Made-up people, marked as a demo everywhere, and nothing is sent by radio. Reviewers of the app stores use it too
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, remove one, undo, and invite others. Standard Meshtastic links, only radio settings for Japan.
 - Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device.
 
-It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, sending and receiving waypoints, recording tracks, using data from Karida Cloud.
+It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, sending and receiving waypoints, recording tracks on an iPhone, using data from Karida Cloud.
 
 ## Code
 
@@ -34,6 +35,8 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 - `lib/app/account/`: signing in to the Karida account, see below
 - `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
 - `lib/app/map/waypoints/`: setting, changing and listing waypoints. `waypoint_flow.dart` puts the pages in order
+- `lib/app/map/tracks/`: recording and showing tracks. `track_recorder.dart` is the recording itself, `track_line.dart` decides which positions count, `track_phone.dart` talks to the phone
+- `lib/app/map/gpx/`: GPX files of tracks and waypoints
 - `lib/app/map/search/`: searching for a place by its name. Tests give `KaridaMesh` their own `search`
 - `lib/l10n/`: texts. Change the `.arb` files, always both languages, then run `flutter gen-l10n`
 - `lib/theme/karida_colors.dart`: copied from the `brand` repository, do not edit here
@@ -45,11 +48,21 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 - Styles come from `https://maps.karida.jp/styles/`. Their addresses never change. Another server for tests: `--dart-define=MAPS=http://...`
 - Every style needs a height source with the name `relief`, and the aerial photo a layer with the name `photo`. What lies above it can be switched off.
 - People and waypoints are always shown, also behind a mountain in 3D.
-- The own place is read only while the map is on the screen (`PlaceStream` in the Kotlin and Swift code). It uses what the phone itself offers, without a closed library of Google. It is not sent to anybody. All maps share one stream, because the channel serves one listener only.
+- The own place is read only while the map is on the screen (`PlaceStream` in the Kotlin and Swift code) or a track is recorded, see below. It uses what the phone itself offers, without a closed library of Google. It is not sent to anybody. All maps share one stream, because the channel serves one listener only.
 - The search asks `https://maps.karida.jp/search`. It sends the words, and the middle of the map rounded to about 10 km, so that close places come first. Never the own place, and nothing about the user or the device. The server keeps no record of searches from the app.
 - The place of a waypoint is chosen on a flat map, so that the pin shows exactly one place.
 - Saved areas are kept by the map package, together with everything it has loaded (`PhoneAreas`). Each area is saved in Japanese and English, which share nearly all data. An area is "ready" only when both are complete.
 - It does not run in the simulator on Intel Macs.
+
+## Tracks
+
+- Only `TrackSource.kt` asks for positions during a recording. `KeepAliveService.kt` keeps the app running with one permanent notification, for the device and the recording together. The permission "while using the app" is enough, because a recording always starts on the screen. The app never asks for "all the time".
+- Every position that counts goes to the database at once, together with the distance and the time. A track without an end is a recording that is running, paused or was interrupted.
+- When Android closed the app, a recording cannot go on by itself. The app says so in a notification (`TrackReminder.kt`, also after an update or a restart) and asks whether to continue or finish.
+- No position for 2 minutes, a pause or a jump makes a gap: a dotted line on the map, not counted in the distance, and an own segment in the GPX file.
+- The tables of the tracks are made when they are missing, without a new version number of the database.
+- The log says only that a recording started, paused or ended, never where.
+- Tests use `test/track_phone_mock.dart` instead of the phone.
 
 ## Account
 

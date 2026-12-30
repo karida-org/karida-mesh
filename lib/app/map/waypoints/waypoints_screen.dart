@@ -5,6 +5,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
 import '../../widgets.dart';
 import '../geo.dart';
+import '../gpx/gpx.dart';
+import '../gpx/share_gpx.dart';
 import 'waypoint_kinds.dart';
 import 'waypoint_panel.dart';
 import 'waypoints.dart';
@@ -27,7 +29,29 @@ class WaypointsScreen extends StatelessWidget {
     final t = L10n.of(context);
     final all = waypoints.from(own);
     return Scaffold(
-      appBar: AppBar(title: Text(t.waypoints)),
+      appBar: AppBar(
+        title: Text(t.waypoints),
+        actions: [
+          if (all.isNotEmpty)
+            Builder(
+              builder: (button) => IconButton(
+                onPressed: () => shareGpx(
+                  button,
+                  title: t.shareWaypointsAsk,
+                  note: t.shareWaypointsNote,
+                  name: 'Karida Mesh ${t.waypoints}',
+                  content: () => gpxOfWaypoints(
+                    waypoints.all,
+                    title: (w) => w.title(t),
+                    kind: (w) => w.kind.word(t),
+                  ),
+                ),
+                tooltip: t.shareGpx,
+                icon: const Icon(Icons.share_outlined),
+              ),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [

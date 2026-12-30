@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../data/waypoint.dart';
 import 'geo.dart';
 import 'map_kind.dart';
+import 'tracks/track_shape.dart';
 
 /// A person on the map.
 class Mark {
@@ -58,6 +59,7 @@ class MapInput {
     this.found,
     required this.area,
     this.saved = const [],
+    this.tracks = const [],
     this.frame,
     required this.shown,
     required this.showOwn,
@@ -96,6 +98,9 @@ class MapInput {
 
   /// The corners of the areas that are on the phone.
   final List<List<Spot>> saved;
+
+  /// Ways that were or are being recorded.
+  final List<TrackShape> tracks;
 
   /// Shows a square in the middle with sides of this many metres.
   final double? frame;

@@ -1,0 +1,363 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:karida_mesh/app/app_controller.dart';
+import 'package:karida_mesh/app/map/tracks/track_recorder.dart';
+import 'package:karida_mesh/data/mesh_store.dart';
+import 'package:karida_mesh/data/track.dart';
+import 'package:karida_mesh/main.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'simple_areas.dart';
+import 'simple_map.dart';
+import 'track_phone_mock.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory folder;
+  late TrackPhoneMock phone;
+  late AppController c;
+  late String location;
+  late bool saver;
+
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const phoneChannel = MethodChannel('mesh/phone');
+
+  setUp(() {
+    folder = Directory.systemTemp.createTempSync();
+    phone = TrackPhoneMock(DateTime.now());
+    location = 'granted';
+    saver = false;
+    messenger.setMockMethodCallHandler(phoneChannel, (m) async {
+      return switch (m.method) {
+        'location' => location,
+        'info' => {'lowPower': saver},
+        _ => throw MissingPluginException(),
+      };
+    });
+  });
+  tearDown(() {
+    phone.remove();
+    messenger.setMockMethodCallHandler(phoneChannel, null);
+    folder.deleteSync(recursive: true);
+  });
+
+  Future<void> open(
+    WidgetTester t, {
+    String lang = 'en',
+    double scale = 1,
+    Size size = const Size(360, 720),
+  }) async {
+    t.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    c = AppController(folder);
+    addTearDown(c.dispose);
+    await t.runAsync(c.begin);
+    await t.pumpWidget(
+      KaridaMesh(
+        c,
+        locale: Locale(lang),
+        map: SimpleMap.new,
+        areas: SimpleAreas(),
+      ),
+    );
+    await t.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester t, Finder f) async {
+    await t.ensureVisible(f);
+    await t.pumpAndSettle();
+    await t.tap(f);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  }
+
+  Future<void> toMap(WidgetTester t) => tap(t, find.text('Map').last);
+
+  Future<void> close(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox());
+    // The timer of a recording that still runs.
+    await c.recorder.finish();
+    // After an interruption the app waits a moment before it tells the phone.
+    await t.pump(const Duration(seconds: 6));
+    expect(t.takeException(), isNull);
+  }
+
+  Future<void> walk(WidgetTester t, double metres) async {
+    await phone.walk(metres);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> start(WidgetTester t, {bool first = true}) async {
+    await tap(t, find.text('Records'));
+    await tap(t, find.text('Record my track'));
+    if (first) await tap(t, find.text('Start recording'));
+  }
+
+  /// A finished track, or an open one, as an earlier start of the app left it.
+  void seed({String name = '', bool ended = true, bool paused = false}) {
+    final db = MeshStore('${folder.path}/mesh.db');
+    final at = DateTime(2026, 12, 26, 8, 40);
+    final id = db.tracks.begin(at);
+    db.tracks
+      ..save(
+        id,
+        points: [
+          for (final (i, part) in const [0, 0, 0, 1, 1].indexed)
+            TrackPoint(
+              part: part,
+              time: at.add(Duration(minutes: i)),
+              lat: 30 + i / 1000,
+              lon: 139,
+              accuracy: 5,
+            ),
+        ],
+        metres: 6840,
+        time: const Duration(hours: 3, minutes: 52),
+        seen: at.add(const Duration(hours: 4)),
+        paused: paused,
+        ended: ended ? at.add(const Duration(hours: 4)) : null,
+      )
+      ..rename(id, name);
+    db.close();
+  }
+
+  testWidgets('start, pause, continue, finish and name', (t) async {
+    await open(t);
+    await toMap(t);
+    await start(t);
+    expect(find.text('Recording your track'), findsOneWidget);
+    await walk(t, 0);
+    await walk(t, 100);
+    expect(find.text('100 m'), findsOneWidget);
+    expect(SimpleMap.last.tracks.single.all, hasLength(2));
+
+    await tap(t, find.text('Pause'));
+    expect(find.text('Recording paused'), findsOneWidget);
+    await tap(t, find.text('Continue'));
+    expect(find.text('Recording your track'), findsOneWidget);
+
+    await tap(t, find.text('Finish'));
+    expect(find.text('Track saved'), findsOneWidget);
+    expect(find.text('Recording your track'), findsNothing);
+    // On the disk already, and so is the name.
+    expect(c.tracks.all(), hasLength(1));
+    await t.enterText(find.byType(TextField), 'To the hut');
+    expect(c.tracks.all().single.name, 'To the hut');
+    await t.pumpAndSettle();
+    await tap(t, find.text('Done'));
+    expect(SimpleMap.last.tracks, isEmpty);
+    // The second time there is nothing to explain.
+    await start(t, first: false);
+    expect(c.recorder.state, TrackState.recording);
+    await close(t);
+  });
+
+  testWidgets('the bar is on every tab and leads to the map', (t) async {
+    await open(t);
+    await toMap(t);
+    await start(t);
+    for (final tab in ['Messages', 'Team', 'Devices']) {
+      await tap(t, find.text(tab).last);
+      expect(find.text('Recording your track'), findsOneWidget);
+    }
+    await tap(t, find.text('Recording your track'));
+    expect(find.text('Pause').hitTestable(), findsOneWidget);
+    // No second one at the same time.
+    await tap(t, find.text('Records'));
+    expect(find.text('Record my track'), findsNothing);
+    expect(find.text('Set a waypoint here'), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('not allowed, or only roughly', (t) async {
+    await open(t);
+    await toMap(t);
+    location = 'denied';
+    await start(t);
+    expect(find.textContaining('not allowed to use'), findsOneWidget);
+    await tap(t, find.text('Close'));
+    location = 'granted';
+    phone.refuseBegin = 'exact';
+    await start(t, first: false);
+    expect(find.textContaining('exact location'), findsOneWidget);
+    await tap(t, find.text('Close'));
+    expect(c.recorder.state, TrackState.idle);
+    expect(c.tracks.open(), isNull);
+    await close(t);
+  });
+
+  testWidgets('warns about the battery saver', (t) async {
+    await open(t);
+    await toMap(t);
+    saver = true;
+    await start(t);
+    await tap(t, find.text('Cancel'));
+    expect(c.recorder.state, TrackState.idle);
+    await start(t, first: false);
+    await tap(t, find.text('Start anyway'));
+    expect(c.recorder.state, TrackState.recording);
+    await close(t);
+  });
+
+  testWidgets('says so when nothing is recorded', (t) async {
+    await open(t);
+    await toMap(t);
+    await start(t);
+    await phone.tap('off');
+    await t.pumpAndSettle();
+    expect(find.textContaining('switched off'), findsOneWidget);
+    expect(find.text('Recording your track'), findsNothing);
+    expect(phone.calls.last.arguments['text'], contains('location is off'));
+    await phone.tap('on');
+    await t.pumpAndSettle();
+    expect(find.text('Recording your track'), findsOneWidget);
+    await tap(t, find.text('Finish'));
+    expect(find.textContaining('No position was found'), findsOneWidget);
+    expect(c.tracks.all(), isEmpty);
+    await close(t);
+  });
+
+  testWidgets('interrupted: asks once, continue', (t) async {
+    seed(ended: false);
+    await open(t);
+    expect(find.text('The recording was interrupted'), findsOneWidget);
+    expect(find.textContaining('Dec 26 12:40'), findsOneWidget);
+    await tap(t, find.text('Continue recording'));
+    expect(c.recorder.state, TrackState.recording);
+    // Now on the map, with what there was before.
+    expect(find.text('6.8 km'), findsOneWidget);
+    await walk(t, 5000);
+    expect(SimpleMap.last.tracks.single.gaps, hasLength(2));
+    await close(t);
+  });
+
+  testWidgets('interrupted: not now, then finish', (t) async {
+    seed(ended: false);
+    await open(t);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('The recording was interrupted'), findsNothing);
+    await tap(t, find.text('Recording interrupted'));
+    await tap(t, find.text('Finish here'));
+    expect(find.text('Track saved'), findsOneWidget);
+    expect(c.tracks.all().single.ended, DateTime(2026, 12, 26, 12, 40));
+    await close(t);
+  });
+
+  testWidgets('closed during a pause: no question', (t) async {
+    seed(ended: false, paused: true);
+    await open(t);
+    expect(find.text('The recording was interrupted'), findsNothing);
+    expect(find.text('Recording paused'), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('list, details, new name, on the map, delete', (t) async {
+    seed(name: 'Traps');
+    seed();
+    await open(t);
+    await toMap(t);
+    await tap(t, find.text('Records'));
+    await tap(t, find.text('Tracks'));
+    // The newest first.
+    expect(
+      t.getTopLeft(find.text('Track of December 26')).dy,
+      lessThan(t.getTopLeft(find.text('Traps')).dy),
+    );
+    expect(find.text('6.8 km, 3 h 52 min'), findsNWidgets(2));
+    await tap(t, find.text('Traps'));
+    expect(find.textContaining('08:40 to 12:40'), findsOneWidget);
+    await tap(t, find.byTooltip('Change name'));
+    await t.enterText(find.byType(TextField), 'Snares');
+    await tap(t, find.text('Save'));
+    expect(find.text('Snares'), findsOneWidget);
+
+    await tap(t, find.text('Show on map'));
+    expect(SimpleMap.last.tracks.single.parts, hasLength(2));
+    await tap(t, find.byTooltip('Close'));
+
+    await tap(t, find.text('Records'));
+    await tap(t, find.text('Tracks'));
+    await tap(t, find.text('Snares'));
+    await tap(t, find.byTooltip('Delete'));
+    await tap(t, find.text('Cancel'));
+    expect(c.tracks.all(), hasLength(2));
+    await tap(t, find.byTooltip('Delete'));
+    await tap(t, find.text('Delete'));
+    expect(find.text('Snares'), findsNothing);
+    expect(c.tracks.all(), hasLength(1));
+    await close(t);
+  });
+
+  testWidgets('a file is made only after a yes', (t) async {
+    seed();
+    final shared = <String>[];
+    const channel = MethodChannel('dev.fluttercommunity.plus/share');
+    messenger.setMockMethodCallHandler(channel, (m) async {
+      final path = ((m.arguments as Map)['paths'] as List).single as String;
+      expect(File(path).readAsStringSync(), contains('<trkpt lat="30.0'));
+      shared.add(path);
+      return 'dev.fluttercommunity.plus/share/dismissed';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await open(t);
+    await toMap(t);
+    await tap(t, find.text('Records'));
+    await tap(t, find.text('Tracks'));
+    await tap(t, find.text('Track of December 26'));
+    await tap(t, find.text('Share as GPX file'));
+    expect(find.textContaining('exact places'), findsOneWidget);
+    await tap(t, find.text('Cancel'));
+    expect(shared, isEmpty);
+    await tap(t, find.text('Share as GPX file'));
+    await tap(t, find.text('Choose an app'));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await t.pumpAndSettle();
+    expect(shared.single, endsWith('Track of December 26.gpx'));
+    // Nothing stays behind.
+    expect(File(shared.single).existsSync(), isFalse);
+    await close(t);
+  });
+
+  for (final lang in ['ja', 'en']) {
+    for (final (size, scale) in const [
+      (Size(360, 640), 2.0),
+      (Size(740, 360), 1.0),
+      (Size(320, 568), 1.3),
+    ]) {
+      testWidgets('every page fits, $lang, $size, $scale', (t) async {
+        final ja = lang == 'ja';
+        seed();
+        seed(ended: false);
+        await open(t, lang: lang, size: size, scale: scale);
+        await tap(t, find.text(ja ? '記録を続ける' : 'Continue recording'));
+        await phone.tap('off');
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        await phone.tap('finish');
+        await t.pumpAndSettle();
+        await tap(t, find.text(ja ? '完了' : 'Done'));
+        await tap(t, find.text(ja ? '記録' : 'Records'));
+        await tap(t, find.text(ja ? '軌跡を記録する' : 'Record my track'));
+        await tap(t, find.byTooltip(ja ? '閉じる' : 'Close'));
+        await tap(t, find.text(ja ? '記録' : 'Records'));
+        await tap(t, find.text(ja ? '軌跡' : 'Tracks'));
+        await tap(
+          t,
+          find.text(ja ? '12月26日の軌跡' : 'Track of December 26').first,
+        );
+        await tap(t, find.text(ja ? '地図で見る' : 'Show on map'));
+        await close(t);
+      });
+    }
+  }
+}
