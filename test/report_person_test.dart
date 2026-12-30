@@ -4,10 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/my_device.dart';
+import 'package:karida_mesh/data/message.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
+import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
 import 'package:karida_mesh/radio/radio_snapshot.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
+import 'package:karida_mesh/team/join_plan.dart';
+import 'package:karida_mesh/team/team_link.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'simple_areas.dart';
@@ -79,6 +83,55 @@ void main() {
     await tap(t, find.text(lookupL10n(Locale(lang)).tabMessages).last);
     return c;
   }
+
+  testWidgets('nothing goes out without the rules, nor to another team', (
+    t,
+  ) async {
+    final l = lookupL10n(const Locale('en'));
+    await t.runAsync(() async {
+      final c = await open(t, 'en');
+      // Room for the quick replies.
+      t.platformDispatcher.textScaleFactorTestValue = 1;
+      await settle(t);
+      int sent() => link.sent.where((m) => m.hasPacket()).length;
+      final before = sent();
+      c.store.addMessage(
+        Message(
+          id: 0,
+          packetId: 7,
+          talk: c.teamTalk!,
+          from: SimulatedLink.own,
+          text: 'failed',
+          time: DateTime.now(),
+          delivery: Delivery.failed,
+        ),
+      );
+      c.markSeen(c.teamTalk!); // Draws it.
+      await settle(t);
+      for (final text in [l.sendAgain, l.quickArrived]) {
+        await tap(t, find.text(text));
+        expect(find.text(l.rulesAgree), findsOneWidget, reason: text);
+        await tap(t, find.text(l.cancel));
+      }
+      expect(sent(), before);
+
+      await t.enterText(find.byType(TextField), 'For the old team');
+      await t.pump();
+      await tap(t, find.byIcon(Icons.send_rounded));
+      final old = c.teamTalk;
+      final link2 = TeamLink([
+        ChannelSettings(name: 'New', psk: 'SECRETKEY-OF-NEW'.codeUnits),
+      ]);
+      await c.change(JoinPlan(c.data!.settings, link2).after);
+      await until(() => c.isReady && c.teamTalk != old);
+      await settle(t);
+      await tap(t, find.text(l.rulesAgree));
+      expect(c.teamMessages, isEmpty);
+      expect(find.text('For the old team'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+  });
 
   for (final lang in ['ja', 'en']) {
     final l = lookupL10n(Locale(lang));

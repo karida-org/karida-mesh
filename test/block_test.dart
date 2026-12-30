@@ -87,17 +87,51 @@ void main() {
     await until(() => texts(c).contains('last'));
     expect(texts(c), ['from Tanaka', 'mine', 'last']);
 
-    // Everything else is read. Then only something hidden is new.
+    c.unblock(hana);
+    expect(texts(c), ['before', 'from Tanaka', 'mine', 'after', 'last']);
+    expect(c.personMessages(hana).single.text, 'private');
+    c.dispose();
+  });
+
+  test('after undoing it, new is what came since the last look', () async {
+    final c = await ready();
+    link.receiveText(text: 'seen', id: 11);
+    link.receiveText(text: 'private', id: 12, to: SimulatedLink.own);
+    await until(() => c.unseenTotal == 2);
+    c.block(hana);
+    c.unblock(hana);
+    expect(c.unseen(hanaTalk), 1, reason: 'blocked by mistake');
+
+    c.block(hana);
     c.markSeen(c.teamTalk!);
     final packets = c.session!.packets;
-    link.receiveText(text: 'hidden', id: 16);
-    await until(() => c.session!.packets > packets);
+    link.receiveText(text: 'hidden', id: 13);
+    fromTanaka('from Tanaka', 14);
+    await until(() => c.session!.packets == packets + 2);
+    expect(c.unseen(c.teamTalk), 1);
     c.unblock(hana);
-    expect(c.unseenTotal, 0, reason: 'nothing new was visible');
-    expect(texts(c), [
-      ...['before', 'from Tanaka', 'mine', 'after', 'last', 'hidden'],
-    ]);
-    expect(c.personMessages(hana).single.text, 'private');
+    expect(c.unseen(c.teamTalk), 2);
+    c.dispose();
+  });
+
+  test('only notifications with their messages go, also of others', () async {
+    final c = await ready();
+    Message from(int sender, String talk, int id) => Message(
+      id: 0,
+      packetId: id,
+      talk: talk,
+      from: sender,
+      text: 'x',
+      time: DateTime(2026),
+    );
+    final other = Talk.channel('other team');
+    c.store
+      ..addMessage(from(hana, c.teamTalk!, 1))
+      ..markSeen(c.teamTalk!)
+      ..addMessage(from(tanaka, c.teamTalk!, 2))
+      ..addMessage(from(hana, other, 3));
+    c.block(hana);
+    expect(n.removed, [other], reason: 'the other one shows Tanaka');
     c.dispose();
   });
 

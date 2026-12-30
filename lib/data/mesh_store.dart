@@ -153,11 +153,14 @@ class MeshStore {
       r['talk'] as String: r['n'] as int,
   };
 
-  /// The conversations with a message from [num], also of other devices.
-  List<String> talksOf(int num) => [
+  /// The conversations with a new message from [num], also of other teams and
+  /// other own devices.
+  List<String> newTalksOf(int num) => [
     for (final r in _db.select(
-      'SELECT DISTINCT talk FROM messages '
-      'WHERE sender = ? AND delivery IS NULL',
+      'SELECT DISTINCT m.talk FROM messages m '
+      'LEFT JOIN seen s ON s.talk = m.talk '
+      'WHERE m.sender = ? AND m.delivery IS NULL '
+      'AND m.id > coalesce(s.message, 0)',
       [num],
     ))
       r['talk'] as String,

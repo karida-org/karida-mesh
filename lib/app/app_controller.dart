@@ -291,17 +291,15 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   void block(int num) {
     store.blocked.add(num, peers[num]?.label ?? RadioSnapshot.idOf(num));
     // They may show a message that is hidden now.
-    for (final talk in store.talksOf(num)) {
+    for (final talk in store.newTalksOf(num)) {
       unawaited(_quietly(() => notifier.remove(talk)));
     }
     notifyListeners();
   }
 
+  /// Their messages come back. New are those since the user last looked at the
+  /// conversation.
   void unblock(int num) {
-    // What was hidden comes back as seen, unless something else is new there.
-    for (final talk in store.talksOf(num)) {
-      if (store.unseen(talk).isEmpty) store.markSeen(talk);
-    }
     store.blocked.remove(num);
     notifyListeners();
   }
