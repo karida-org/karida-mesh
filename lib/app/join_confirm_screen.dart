@@ -219,7 +219,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         const SizedBox(height: 12),
         Text(t.invitationWaits),
         const SizedBox(height: 24),
-        LinkLine(c),
+        LinkLine(c, inset: 0),
         if (isOff) ...[
           const SizedBox(height: 12),
           FilledButton(
