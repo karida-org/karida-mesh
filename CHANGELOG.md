@@ -4,6 +4,8 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- Invitations have an address of Karida, `https://karida.jp/join/`. On Android a tap on the link opens the app and shows the team. Nothing changes before you agree. Without the app, a page explains what to do. Links from `meshtastic.org` still work here by scanning and pasting
+- A switch in "Invite" for people with the official Meshtastic app, which cannot read our address
 - Block a person, with the button next to a message: their messages and notifications are hidden on your phone. "Blocked people" in the "Team" tab undoes it. The person stays in the team
 - Report a message or a person to Karida, by an email that you see and send yourself
 - Short rules for messages, to agree to once before the first message. They are also under "About this app", with an address to contact

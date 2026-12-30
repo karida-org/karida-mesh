@@ -24,6 +24,7 @@ class InviteScreen extends StatefulWidget {
 
 class _InviteScreenState extends State<InviteScreen> {
   bool _newDevice = false;
+  bool _official = false;
 
   Future<void> _share(BuildContext button, Uri link) async {
     // An iPad shows the menu next to the button.
@@ -59,7 +60,7 @@ class _InviteScreenState extends State<InviteScreen> {
     final radio = radioText(t, d);
     final link = TeamLink.invite(d, replace: _newDevice && radio != null);
     if (link == null) return [Text(t.cannotInvite)];
-    final uri = link.toUri();
+    final uri = link.toUri(official: _official);
     return [
       DemoNote(widget.c, t.demoInvite),
       Text(
@@ -97,6 +98,13 @@ class _InviteScreenState extends State<InviteScreen> {
           subtitle: Text(t.forNewDeviceNote),
         ),
       ],
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _official,
+        onChanged: (v) => setState(() => _official = v),
+        title: Text(t.forOfficialApp),
+        subtitle: Text(t.forOfficialAppNote),
+      ),
       const SizedBox(height: 16),
       Builder(
         builder: (button) => FilledButton.icon(

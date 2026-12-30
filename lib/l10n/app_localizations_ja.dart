@@ -529,6 +529,17 @@ class L10nJa extends L10n {
       '公式のMeshtasticアプリでも無線設定が反映されます。相手のデバイスにあるほかのチームは、すべて削除されます。';
 
   @override
+  String get forOfficialApp => '公式のMeshtasticアプリ用';
+
+  @override
+  String get forOfficialAppNote =>
+      '公式アプリで読み取れるQRコードとリンクに切り替えます。Karida Meshでも使えます。';
+
+  @override
+  String get invitationWaits =>
+      'デバイスとつながると、参加したときに変わる内容がここに表示されます。確認して参加するまで、何も変更されません。';
+
+  @override
   String get shareLink => 'リンクを送る';
 
   @override

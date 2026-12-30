@@ -578,6 +578,17 @@ class L10nEn extends L10n {
       'Also sets the radio setting in the official Meshtastic app. Removes all other teams from the other device.';
 
   @override
+  String get forOfficialApp => 'For the official Meshtastic app';
+
+  @override
+  String get forOfficialAppNote =>
+      'Changes the code and the link to the ones the official app can read. They also work in Karida Mesh.';
+
+  @override
+  String get invitationWaits =>
+      'Once it is connected, this page shows what joining would change. Nothing is changed before you agree.';
+
+  @override
   String get shareLink => 'Send the link';
 
   @override

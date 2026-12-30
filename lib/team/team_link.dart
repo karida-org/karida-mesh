@@ -29,7 +29,11 @@ class LinkRefused implements Exception {
   String toString() => 'LinkRefused: ${problem.name}';
 }
 
-/// An invitation: the standard link of Meshtastic, https://meshtastic.org/e/
+/// An invitation: the standard data of Meshtastic behind the address of Karida
+/// or of Meshtastic. The app reads both.
+///
+/// Everything after the "#" holds the key. Browsers never send that part to a
+/// server, so it must not go anywhere else in the address.
 class TeamLink {
   const TeamLink(this.channels, {this.lora, this.replace = false});
 
@@ -45,8 +49,19 @@ class TeamLink {
   /// The space the firmware has for a name, in UTF-8.
   static const nameBytes = 11;
 
+  /// Opens this app. Without it, a page there explains what to do. Links that
+  /// were sent stay in use for years, so this never changes. It is also in
+  /// `AndroidManifest.xml` and `Runner.entitlements`.
+  static const karida = 'https://karida.jp/join/';
+
+  /// The only address the official Meshtastic app accepts.
+  static const meshtastic = 'https://meshtastic.org/e/';
+
+  /// Far more than eight channels need. Links come from anybody.
+  static const _longest = 4096;
+
   static final _pattern = RegExp(
-    r'https?://(?:www\.)?meshtastic\.org/e/?(\?[^#\s]*)?#([A-Za-z0-9_+/=%-]*)(\?\S*)?',
+    r'https?://(?:(?:www\.)?meshtastic\.org/e|(?:www\.)?karida\.jp/join)/?(\?[^#\s]*)?#([A-Za-z0-9_+/=%-]*)(\?\S*)?',
     caseSensitive: false,
   );
 
@@ -56,6 +71,7 @@ class TeamLink {
     if (m == null) throw const LinkRefused(LinkProblem.notAnInvitation);
     // Older apps put "?add=true" behind the data.
     final add = '${m[1] ?? ''}${m[3] ?? ''}'.toLowerCase().contains('add=true');
+    if (m[2]!.length > _longest) throw const LinkRefused(LinkProblem.damaged);
     final ChannelSet set;
     try {
       final data = m[2]!
@@ -142,12 +158,12 @@ class TeamLink {
     );
   }
 
-  Uri toUri() {
+  /// With [official] for the official Meshtastic app, which refuses our address.
+  Uri toUri({bool official = false}) {
     final set = ChannelSet(settings: channels, loraConfig: lora);
     final data = base64Url.encode(set.writeToBuffer()).replaceAll('=', '');
-    return Uri.parse(
-      'https://meshtastic.org/e/${replace ? '' : '?add=true'}#$data',
-    );
+    final address = official ? meshtastic : karida;
+    return Uri.parse('$address${replace ? '' : '?add=true'}#$data');
   }
 
   @override

@@ -33,7 +33,7 @@ void main() {
         MaterialApp(
           key: UniqueKey(),
           theme: MeshTheme.light,
-          builder: (_, app) => Opening(skip: skip, child: app!),
+          builder: (_, app) => Opening(skip: [skip], child: app!),
           home: Scaffold(
             body: Center(
               child: TextButton(
