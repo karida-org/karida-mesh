@@ -23,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'simple_areas.dart';
 import 'simple_map.dart';
+import 'team_test.dart' show team;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -192,13 +193,55 @@ void main() {
     a.dispose();
   });
 
-  test('joining leaves no key on the disk', () async {
+  test('a change that was cut off: known after the app restarts', () async {
+    final a = make();
+    await a.begin();
+    await a.connect(device);
+    await until(() => a.isReady);
+    link.loseAfterChanges = 1; // Right after "begin".
+    expect(await a.change(plan(a)), WriteResult.unchanged);
+    expect(a.unsaved, isFalse);
+    expect(a.removingRestarts(a.data!.settings), isTrue);
+    a.dispose();
+
+    final b = make();
+    await b.begin();
+    await until(() => b.isReady);
+    expect(b.removingRestarts(b.data!.settings), isTrue);
+    expect(await b.change(plan(b)), WriteResult.done);
+    expect(b.removingRestarts(b.data!.settings), isFalse);
+    b.dispose();
+  });
+
+  test('another team in use, seen while comparing a removal', () async {
+    final a = make();
+    await a.begin();
+    await a.connect(device);
+    await until(() => a.isReady);
+    expect(await a.change(plan(a)), WriteResult.done);
+    final now = a.data!.settings;
+    // Changed with another app, and nobody told us.
+    final other = JoinPlan(now, TeamLink([team('Else', key: 5)])).after;
+    link.saved = link.current = other;
+    final less = JoinPlan.remove(now, now.inUse[1]).after;
+    expect(await a.change(less, remove: true), WriteResult.different);
+    expect(a.data!.main!.name, 'Else');
+    expect(a.current!.channelName, 'Else');
+    a.dispose();
+  });
+
+  test('joining and removing leave no key on the disk', () async {
     final a = make();
     await a.begin();
     await a.connect(device);
     await until(() => a.isReady);
     expect(await a.change(plan(a)), WriteResult.done);
     expect(a.data!.main!.name, 'New');
+    final trial = a.data!.settings.inUse[1];
+    final less = JoinPlan.remove(a.data!.settings, trial).after;
+    expect(a.removingRestarts(less), isFalse);
+    expect(await a.change(less, remove: true), WriteResult.done);
+    expect(a.unsaved, isFalse);
     a.dispose();
     for (final f in folder.listSync().whereType<File>()) {
       final all = String.fromCharCodes(f.readAsBytesSync());
@@ -352,6 +395,11 @@ void main() {
         expect(c.data!.settings.sameAs(before), isTrue);
 
         await show(InviteScreen(c));
+        await t.scrollUntilVisible(
+          find.byType(QrView),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
         final qr = t.widget<QrView>(find.byType(QrView));
         final invited = TeamLink.parse(qr.data);
         expect(invited.channels.single.name, 'Trial');

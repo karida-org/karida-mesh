@@ -79,7 +79,7 @@ flutter run --dart-define-from-file=cloud.json   # git ignores this file
 
 ## Invitations
 
-An invitation is the standard data of Meshtastic behind our address: `https://karida.jp/join/#<data>`, or `https://karida.jp/join/?add=true#<data>`. The app reads this and the same with `https://meshtastic.org/e/`, by scanning and pasting. The official Meshtastic app accepts only its own address, so "Invite" has a switch for it.
+An invitation is the standard data of Meshtastic behind our address: `https://karida.jp/join/#<data>`, or `https://karida.jp/join/?add=true#<data>`. The app reads this and the same with `https://meshtastic.org/e/`, by scanning and pasting. The official Meshtastic app accepts only its own address, so "Invite" has a choice between the two apps, starting with Karida Mesh.
 
 - The part behind the `#` holds the key of the team. Browsers do not send it to a server. Never put it into the query, a log or a report. The page at our address keeps it in the browser.
 - A tapped link only opens the page that shows the team and asks. It is untrusted: `TeamLink.parse` checks it like a scanned one.
@@ -98,7 +98,7 @@ An invitation is the standard data of Meshtastic behind our address: `https://ka
 
 ## Rules
 
-- Settings are changed only by `SettingsWriter`. Before a restart the device reports values it has not saved, so equal values alone are no proof. Transmit power is never changed.
+- Settings are changed only by `SettingsWriter`. Before a restart the device reports values it has not saved, so equal values alone are no proof. Only removing a team works without a restart: each channel is then saved at once. Transmit power is never changed.
 - Keys from the device never reach the log or the disk. They are only in memory (`DeviceSettings`) and leave the app only as an invitation, when the user opens it. The log holds no message texts, no places, no waypoints, no search words, and nothing of the account: no address, code or login key.
 - "Received" only when the person's own device confirmed it. Never "read".
 - Error reports (`lib/report/`) only from Karida's own builds, and only after the user agreed. The report is written field by field and never holds the text of an error, because that can hold a name or a place. There is no Sentry package in the app: those collect more by themselves. Crashes of the Android or iPhone part itself are not in these reports.

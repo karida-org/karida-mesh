@@ -220,9 +220,7 @@ void main() {
     });
   });
 
-  testWidgets('the switch for the official app changes only the address', (
-    t,
-  ) async {
+  testWidgets('the choice of the app changes only the address', (t) async {
     await t.runAsync(() async {
       await c.begin();
       await c.connect(device);
@@ -238,11 +236,11 @@ void main() {
       final ours = code();
       expect(ours, startsWith('https://karida.jp/join/?add=true#'));
       await t.scrollUntilVisible(
-        find.text('For the official Meshtastic app'),
+        find.text('Meshtastic'),
         100,
         scrollable: find.byType(Scrollable).last,
       );
-      await t.tap(find.text('For the official Meshtastic app'));
+      await t.tap(find.text('Meshtastic'));
       await settle(t);
       await t.scrollUntilVisible(
         find.byType(QrView),

@@ -496,6 +496,9 @@ class L10nJa extends L10n {
   String get undoNote => 'このページを開いている間は、元に戻せます。';
 
   @override
+  String get undoRestarts => '元に戻すときはデバイスが再起動し、1分ほどかかります。';
+
+  @override
   String get writeUnchanged => '設定できませんでした。デバイスは元の設定のままです。';
 
   @override
@@ -529,11 +532,15 @@ class L10nJa extends L10n {
       '公式のMeshtasticアプリでも無線設定が反映されます。相手のデバイスにあるほかのチームは、すべて削除されます。';
 
   @override
-  String get forOfficialApp => '公式のMeshtasticアプリ用';
+  String get whichApp => '相手が使うアプリ';
 
   @override
-  String get forOfficialAppNote =>
-      '公式アプリで読み取れるQRコードとリンクに切り替えます。Karida Meshでも使えます。';
+  String get forKaridaMesh =>
+      '相手のスマートフォンに公式のMeshtasticアプリしか入っていないときは、「Meshtastic」を選んでください。';
+
+  @override
+  String get forMeshtastic =>
+      '公式のMeshtasticアプリ用のQRコードとリンクです。Karida Meshでも使えます。';
 
   @override
   String get invitationWaits =>
@@ -574,6 +581,10 @@ class L10nJa extends L10n {
   String removed(String team) {
     return '「$team」を削除しました';
   }
+
+  @override
+  String get removedNote =>
+      'デバイスの設定を読み取って確認しました。デバイスの再起動後にこのチームがまた表示されるときは、もう一度削除してください。';
 
   @override
   String removeNamed(String team) {

@@ -543,6 +543,10 @@ class L10nEn extends L10n {
   String get undoNote => 'Undo is possible as long as this page is open.';
 
   @override
+  String get undoRestarts =>
+      'Undo restarts your device, which takes about a minute.';
+
+  @override
   String get writeUnchanged =>
       'That did not work. Your device still has the old settings.';
 
@@ -578,11 +582,15 @@ class L10nEn extends L10n {
       'Also sets the radio setting in the official Meshtastic app. Removes all other teams from the other device.';
 
   @override
-  String get forOfficialApp => 'For the official Meshtastic app';
+  String get whichApp => 'Which app does the other person use?';
 
   @override
-  String get forOfficialAppNote =>
-      'Changes the code and the link to the ones the official app can read. They also work in Karida Mesh.';
+  String get forKaridaMesh =>
+      'Only the official Meshtastic app on the other phone? Then choose \"Meshtastic\".';
+
+  @override
+  String get forMeshtastic =>
+      'For the official Meshtastic app. This code and link also work in Karida Mesh.';
 
   @override
   String get invitationWaits =>
@@ -625,6 +633,10 @@ class L10nEn extends L10n {
   String removed(String team) {
     return '\"$team\" is removed';
   }
+
+  @override
+  String get removedNote =>
+      'The app has checked this on your device. If the team is there again after a restart, please remove it once more.';
 
   @override
   String removeNamed(String team) {

@@ -70,6 +70,9 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
   WriteResult? _result;
   bool _busy = false;
 
+  /// The device did not restart for the last change.
+  bool _wentOn = false;
+
   AppController get c => widget.c;
   JoinPlan _plan(DeviceSettings device) => widget.remove
       ? JoinPlan.remove(device, widget.link.channels.first)
@@ -132,7 +135,9 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
     if (!_canWrite || _busy || _changedElsewhere) return;
     if (widget.remove && !identical(target, _before) && _isInUse) return;
     _before ??= _firstBefore();
+    final remove = widget.remove && !identical(target, _before);
     setState(() {
+      _wentOn = remove && !c.removingRestarts(target);
       _busy = true;
       _from = c.data!.settings;
       _target = target;
@@ -140,7 +145,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
     });
     WriteResult result;
     try {
-      result = await c.change(target);
+      result = await c.change(target, remove: remove);
     } catch (_) {
       result = WriteResult.noAnswer;
     }
@@ -360,7 +365,8 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       _point(Icons.place_outlined, _position(t, p)),
       if (online.isNotEmpty)
         _point(Icons.cloud_outlined, t.toInternet(names(online))),
-      _point(Icons.restart_alt_rounded, t.restartNote),
+      if (!widget.remove || c.removingRestarts(p.after))
+        _point(Icons.restart_alt_rounded, t.restartNote),
       const SizedBox(height: 24),
       if (!c.mayChange) ...[Text(t.onlyT1000), const SizedBox(height: 12)],
       FilledButton(
@@ -406,7 +412,13 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
               : t.joined(teamName(t, widget.link.channels.first)),
         ),
         const SizedBox(height: 12),
-        Text(_isUndo ? t.undoneNote : t.joinedNote),
+        Text(
+          _isUndo
+              ? t.undoneNote
+              : _wentOn
+              ? t.removedNote
+              : t.joinedNote,
+        ),
         const SizedBox(height: 24),
         if (_isNewTeam)
           FilledButton(onPressed: _invite, child: Text(t.invite))
@@ -470,7 +482,8 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
     ),
     const SizedBox(height: 8),
     Text(
-      t.undoNote,
+      // Removing did not restart the device, so say that this does.
+      widget.remove ? '${t.undoNote}\n${t.undoRestarts}' : t.undoNote,
       textAlign: TextAlign.center,
       style: TextStyle(color: MeshColors.of(context).muted),
     ),

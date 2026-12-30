@@ -958,6 +958,12 @@ abstract class L10n {
   /// **'Undo is possible as long as this page is open.'**
   String get undoNote;
 
+  /// No description provided for @undoRestarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo restarts your device, which takes about a minute.'**
+  String get undoRestarts;
+
   /// No description provided for @writeUnchanged.
   ///
   /// In en, this message translates to:
@@ -1012,17 +1018,23 @@ abstract class L10n {
   /// **'Also sets the radio setting in the official Meshtastic app. Removes all other teams from the other device.'**
   String get forNewDeviceNote;
 
-  /// No description provided for @forOfficialApp.
+  /// No description provided for @whichApp.
   ///
   /// In en, this message translates to:
-  /// **'For the official Meshtastic app'**
-  String get forOfficialApp;
+  /// **'Which app does the other person use?'**
+  String get whichApp;
 
-  /// No description provided for @forOfficialAppNote.
+  /// No description provided for @forKaridaMesh.
   ///
   /// In en, this message translates to:
-  /// **'Changes the code and the link to the ones the official app can read. They also work in Karida Mesh.'**
-  String get forOfficialAppNote;
+  /// **'Only the official Meshtastic app on the other phone? Then choose \"Meshtastic\".'**
+  String get forKaridaMesh;
+
+  /// No description provided for @forMeshtastic.
+  ///
+  /// In en, this message translates to:
+  /// **'For the official Meshtastic app. This code and link also work in Karida Mesh.'**
+  String get forMeshtastic;
 
   /// No description provided for @invitationWaits.
   ///
@@ -1089,6 +1101,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'\"{team}\" is removed'**
   String removed(String team);
+
+  /// No description provided for @removedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The app has checked this on your device. If the team is there again after a restart, please remove it once more.'**
+  String get removedNote;
 
   /// No description provided for @removeNamed.
   ///

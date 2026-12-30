@@ -125,6 +125,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// Devices that may report settings they have not saved. Kept on the phone.
   final _unsaved = <String>{};
 
+  /// Devices that may still wait for the end of a change. Kept as well.
+  final _editing = <String>{};
+
   /// Counts what the user chose to connect to. Closing a connection takes
   /// time, and somebody can choose something else until then.
   int _choice = 0;
@@ -141,7 +144,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       if (demo && !isDemo) return;
       final known = devices.any((x) => x.id == d.id);
       final s = RadioSession(_makeLink(d.id), log, knownDevice: known)
-        ..unsaved = _unsaved.contains(d.id);
+        ..unsaved = _unsaved.contains(d.id)
+        ..editing = _editing.contains(d.id);
       session = s;
       messenger = Messenger(s, store, notifyListeners, onReceived: _onReceived);
       s.addListener(_onSession);
@@ -233,7 +237,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   void _onSession() {
     final s = session;
     if (s == null || _disposed) return;
-    if (s.state == RadioState.ready && _lastState != RadioState.ready) {
+    if (s.state == RadioState.ready &&
+        (_lastState != RadioState.ready ||
+            current?.channelId != s.snapshot!.main?.id)) {
       _onReady(s);
     }
     _lastState = s.state;
@@ -407,19 +413,32 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// True while the settings of the device are being written.
   bool changing = false;
 
-  /// Writes [target] to the connected device and reads it back.
-  Future<WriteResult> change(DeviceSettings target) async {
+  /// Whether removing teams, to get to [target], restarts the device.
+  bool removingRestarts(DeviceSettings target) =>
+      SettingsWriter.needsRestart(session!, target);
+
+  /// Writes [target] to the connected device and reads it back. [remove]: it
+  /// only has fewer teams.
+  Future<WriteResult> change(
+    DeviceSettings target, {
+    bool remove = false,
+  }) async {
     if (!mayChange) throw StateError('Not for this model');
     if (changing) throw StateError('Already changing');
     final s = session!;
     changing = true;
     try {
-      if (!isDemo) _unsaved.add(s.link.deviceId); // Nothing of it is saved.
+      // The demo is never on the disk. Without a restart, all is saved at once.
+      if (!isDemo && !(remove && !removingRestarts(target))) {
+        _unsaved.add(s.link.deviceId);
+        _editing.add(s.link.deviceId);
+      }
       _save();
-      return await makeWriter(s).write(target);
+      return await makeWriter(s).write(target, remove: remove);
     } finally {
       changing = false;
       if (!s.unsaved) _unsaved.remove(s.link.deviceId);
+      if (!s.editing) _editing.remove(s.link.deviceId);
       try {
         if (!_disposed) _save();
       } catch (e) {
@@ -463,6 +482,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       _wanted = m['wanted'] == true;
       _currentId = m['current'] as String?;
       _unsaved.addAll((m['unsaved'] as List? ?? const []).cast<String>());
+      _editing.addAll((m['editing'] as List? ?? const []).cast<String>());
       if (_currentId == SimulatedLink.oldId) {
         _currentId = devices.firstOrNull?.id;
         _wanted = false;
@@ -482,6 +502,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
           'current': _currentId,
           'devices': devices,
           'unsaved': [..._unsaved],
+          'editing': [..._editing],
         }),
         flush: true,
       );
