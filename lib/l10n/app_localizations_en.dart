@@ -1087,7 +1087,7 @@ class L10nEn extends L10n {
 
   @override
   String get deleteAccountWhat =>
-      'You delete it on the website of Karida Cloud. This removes the account and everything stored there for good: your devices, their positions, and organizations in which you are the only member, with their devices. Records of orders are kept. Messages and devices in this app stay on this phone.';
+      'You delete it on the website of Karida Cloud. This removes the account and everything stored there for good: your devices, their positions, and organizations in which you are the only member, with their devices. Some records are kept, for example of orders. The website lists them. Messages and devices in this app stay on this phone.';
 
   @override
   String get deleteAccountOpen => 'Open website';
