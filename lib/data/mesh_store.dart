@@ -4,6 +4,7 @@ import '../radio/place.dart';
 import '../radio/radio_snapshot.dart';
 import 'block_store.dart';
 import 'message.dart';
+import 'rules_store.dart';
 import 'waypoint_store.dart';
 
 /// Messages, people and waypoints on this phone, also there without a connection.
@@ -18,6 +19,7 @@ class MeshStore {
   final Database _db;
   late final waypoints = WaypointStore(_db);
   late final blocked = BlockStore(_db);
+  late final rules = RulesStore(_db);
 
   void _setUp() {
     if (_db.userVersion < 1) {
@@ -83,6 +85,14 @@ class MeshStore {
         BEGIN;
         ${BlockStore.table}
         PRAGMA user_version = 5;
+        COMMIT;
+      ''');
+    }
+    if (_db.userVersion < 6) {
+      _db.execute('''
+        BEGIN;
+        ${RulesStore.table}
+        PRAGMA user_version = 6;
         COMMIT;
       ''');
     }

@@ -33,7 +33,7 @@
   "connectToSend": "Connect your device to send.",
   "notSetUp": "This device is not set up for sending yet.",
   "noMessages": "No messages yet",
-  "personMenu": "Block a person",
+  "personMenu": "Report or block",
   "block": "Block",
   "blockPerson": "Block this person",
   "blockAsk": "Block {name}?",
@@ -51,6 +51,65 @@
   "unblock": "Unblock",
   "blockedPeople": "Blocked people",
   "nobodyBlocked": "Nobody is blocked.",
+  "reportMessage": "Report this message",
+  "reportPerson": "Report this person",
+  "reportTitle": "Report to Karida",
+  "reportWhat": "Your email app opens with a prepared email to {address}. It holds the name of the person, the message if you chose one, and the version of the app. You can change it, and it is sent only when you send it yourself.",
+  "@reportWhat": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "reportLimit": "Karida has no copy of your messages, and cannot delete them or remove anybody from a team. If you do not want to see messages from this person, block them.",
+  "reportDanger": "If somebody is in danger, call the police.",
+  "reportWrite": "Write email",
+  "reportSubject": "Karida Mesh: report",
+  "reportQuestion": "What happened?",
+  "reportName": "Person: {name}",
+  "@reportName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reportText": "Message: {text}",
+  "@reportText": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "reportTime": "Time: {time}",
+  "@reportTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noEmailApp": "No email app found",
+  "noEmailAppNote": "Please send this text to {address}, for example from a computer.",
+  "@noEmailAppNote": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "copyText": "Copy text",
+  "rulesTitle": "Rules for messages",
+  "rulesIntro": "Please treat each other well. These are not allowed:",
+  "ruleThreats": "Threats, harassment, bullying and hate",
+  "ruleSexual": "Sexual content, and anything that harms children",
+  "ruleIllegal": "Anything against the law",
+  "rulePrivate": "Private details of other people without their consent",
+  "rulesHelp": "With the button next to a message you can report it to Karida or block the person.",
+  "rulesAgree": "Agree and send",
+  "contact": "Contact",
   "dSending": "Sending",
   "dSent": "Sent",
   "dPassedOn": "Another device passed it on",

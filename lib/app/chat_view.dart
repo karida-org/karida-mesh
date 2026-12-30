@@ -10,6 +10,7 @@ import '../radio/radio_snapshot.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'safety/block_person.dart';
+import 'safety/chat_rules.dart';
 import 'safety/person_menu.dart';
 import 'widgets.dart';
 
@@ -53,9 +54,17 @@ class _ChatViewState extends State<ChatView> {
 
   Peer? get _peer => c.peers[widget.person];
 
-  Future<void> _send(String text) async {
+  Future<void> _send(String text, {bool typed = false}) async {
     if (!_canSend || text.isEmpty) return;
+    if (!await askForRules(context, c) || !mounted || !_canSend) return;
+    // Only now, so that the text stays if somebody does not agree.
+    if (typed) setState(_text.clear);
     await c.send(text, to: widget.person == null ? null : _peer);
+  }
+
+  Future<void> _sendAgain(Message m) async {
+    if (!await askForRules(context, c) || !mounted || !_canSend) return;
+    await c.sendAgain(m, to: widget.person == null ? null : _peer);
   }
 
   bool get _isRead =>
@@ -88,10 +97,7 @@ class _ChatViewState extends State<ChatView> {
                     c,
                     list[list.length - 1 - i],
                     c.peers[list[list.length - 1 - i].from]?.label,
-                    onRetry: _canSend && !blocked
-                        ? (m) =>
-                              c.sendAgain(m, to: person == null ? null : _peer)
-                        : null,
+                    onRetry: _canSend && !blocked ? _sendAgain : null,
                   ),
                 ),
         ),
@@ -162,11 +168,7 @@ class _ChatViewState extends State<ChatView> {
                   ),
                   onPressed:
                       _canSend && !_tooLong && _text.text.trim().isNotEmpty
-                      ? () {
-                          final text = _text.text.trim();
-                          setState(_text.clear);
-                          _send(text);
-                        }
+                      ? () => _send(_text.text.trim(), typed: true)
                       : null,
                   icon: const Icon(Icons.send_rounded),
                 ),
@@ -214,7 +216,7 @@ class _Bubble extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       Flexible(child: text),
-      PersonMenu(app, m.from),
+      PersonMenu(app, m.from, message: m),
     ],
   );
 

@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/my_device.dart';
@@ -138,7 +137,9 @@ void main() {
     await until(() => a.teamMessages.isNotEmpty);
     a.dispose();
     sqlite3.open('${folder.path}/mesh.db')
-      ..execute('DROP TABLE blocked; PRAGMA user_version = 4;')
+      ..execute(
+        'DROP TABLE blocked; DROP TABLE rules; PRAGMA user_version = 4;',
+      )
       ..close();
     final b = await ready();
     expect(b.blocked, isEmpty);

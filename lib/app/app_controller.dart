@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import '../data/mesh_store.dart';
 import '../data/message.dart';
 import '../data/messenger.dart';
+import '../data/rules_store.dart';
 import '../data/waypoint_store.dart';
 import '../log/app_log.dart';
 import '../notify/notifier.dart';
@@ -53,6 +54,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Always the real ones: they belong to the user, not to a device.
   WaypointStore get waypoints => _kept.waypoints;
+
+  /// Kept, also when the user agreed in the demo.
+  RulesStore get rules => _kept.rules;
   final AppLog log;
   final MeshLink Function(String id) _makeLink;
 

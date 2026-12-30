@@ -92,7 +92,7 @@ class L10nEn extends L10n {
   String get noMessages => 'No messages yet';
 
   @override
-  String get personMenu => 'Block a person';
+  String get personMenu => 'Report or block';
 
   @override
   String get block => 'Block';
@@ -128,6 +128,92 @@ class L10nEn extends L10n {
 
   @override
   String get nobodyBlocked => 'Nobody is blocked.';
+
+  @override
+  String get reportMessage => 'Report this message';
+
+  @override
+  String get reportPerson => 'Report this person';
+
+  @override
+  String get reportTitle => 'Report to Karida';
+
+  @override
+  String reportWhat(String address) {
+    return 'Your email app opens with a prepared email to $address. It holds the name of the person, the message if you chose one, and the version of the app. You can change it, and it is sent only when you send it yourself.';
+  }
+
+  @override
+  String get reportLimit =>
+      'Karida has no copy of your messages, and cannot delete them or remove anybody from a team. If you do not want to see messages from this person, block them.';
+
+  @override
+  String get reportDanger => 'If somebody is in danger, call the police.';
+
+  @override
+  String get reportWrite => 'Write email';
+
+  @override
+  String get reportSubject => 'Karida Mesh: report';
+
+  @override
+  String get reportQuestion => 'What happened?';
+
+  @override
+  String reportName(String name) {
+    return 'Person: $name';
+  }
+
+  @override
+  String reportText(String text) {
+    return 'Message: $text';
+  }
+
+  @override
+  String reportTime(String time) {
+    return 'Time: $time';
+  }
+
+  @override
+  String get noEmailApp => 'No email app found';
+
+  @override
+  String noEmailAppNote(String address) {
+    return 'Please send this text to $address, for example from a computer.';
+  }
+
+  @override
+  String get copyText => 'Copy text';
+
+  @override
+  String get rulesTitle => 'Rules for messages';
+
+  @override
+  String get rulesIntro =>
+      'Please treat each other well. These are not allowed:';
+
+  @override
+  String get ruleThreats => 'Threats, harassment, bullying and hate';
+
+  @override
+  String get ruleSexual => 'Sexual content, and anything that harms children';
+
+  @override
+  String get ruleIllegal => 'Anything against the law';
+
+  @override
+  String get rulePrivate =>
+      'Private details of other people without their consent';
+
+  @override
+  String get rulesHelp =>
+      'With the button next to a message you can report it to Karida or block the person.';
+
+  @override
+  String get rulesAgree => 'Agree and send';
+
+  @override
+  String get contact => 'Contact';
 
   @override
   String get dSending => 'Sending';

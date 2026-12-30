@@ -14,6 +14,7 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - A notification for new messages while the app is not on the screen, and a number at what is new
 - Messages and people stay on the phone without a connection
 - Block a person: messages and notifications hidden, only on this phone. The radio does not know about it, so the person still gets what is sent to the team
+- Report a message or a person by an email to Karida that the user sends, and rules for messages to agree to before the first one
 - A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too
 - Search for places in Japan by name, in Japanese, kana and Latin letters. Not for addresses, and only with internet. A found place can become a waypoint
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
@@ -32,7 +33,7 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 - `lib/data/`: messages, delivery status, waypoints, database on the phone
 - `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
-- `lib/app/safety/`: blocking people
+- `lib/app/safety/`: blocking and reporting people, and the rules for messages. The app itself sends nothing. If the rules change, raise `RulesStore.version`
 - `lib/app/account/`: signing in to the Karida account, see below
 - `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
 - `lib/app/map/waypoints/`: setting, changing and listing waypoints. `waypoint_flow.dart` puts the pages in order

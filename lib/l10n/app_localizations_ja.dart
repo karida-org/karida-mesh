@@ -90,7 +90,7 @@ class L10nJa extends L10n {
   String get noMessages => 'メッセージはまだありません';
 
   @override
-  String get personMenu => 'この人をブロック';
+  String get personMenu => '報告・ブロック';
 
   @override
   String get block => 'ブロック';
@@ -125,6 +125,89 @@ class L10nJa extends L10n {
 
   @override
   String get nobodyBlocked => 'ブロックしている人はいません。';
+
+  @override
+  String get reportMessage => 'このメッセージを報告';
+
+  @override
+  String get reportPerson => 'この人を報告';
+
+  @override
+  String get reportTitle => 'Karidaに報告';
+
+  @override
+  String reportWhat(String address) {
+    return 'メールアプリが開き、$address宛ての下書きが表示されます。下書きには、相手の名前、選んだメッセージ、アプリのバージョンが入ります。内容は変更できます。ご自身で送信するまで、何も送られません。';
+  }
+
+  @override
+  String get reportLimit =>
+      'Karidaはメッセージのコピーを持っていないため、メッセージを削除したり、相手をチームから外したりすることはできません。この人のメッセージを見たくないときは、ブロックしてください。';
+
+  @override
+  String get reportDanger => '身の危険を感じるときは、警察（110番）に連絡してください。';
+
+  @override
+  String get reportWrite => 'メールを書く';
+
+  @override
+  String get reportSubject => 'Karida Mesh：報告';
+
+  @override
+  String get reportQuestion => 'どのようなことがありましたか？';
+
+  @override
+  String reportName(String name) {
+    return '相手：$name';
+  }
+
+  @override
+  String reportText(String text) {
+    return 'メッセージ：$text';
+  }
+
+  @override
+  String reportTime(String time) {
+    return '日時：$time';
+  }
+
+  @override
+  String get noEmailApp => 'メールアプリが見つかりません';
+
+  @override
+  String noEmailAppNote(String address) {
+    return '次の内容を、パソコンなどから$addressに送ってください。';
+  }
+
+  @override
+  String get copyText => 'コピー';
+
+  @override
+  String get rulesTitle => 'メッセージのルール';
+
+  @override
+  String get rulesIntro => 'お互いに気持ちよく使えるよう、次のような内容は送らないでください。';
+
+  @override
+  String get ruleThreats => '脅し、嫌がらせ、いじめ、差別';
+
+  @override
+  String get ruleSexual => '性的な内容、子どもを傷つける内容';
+
+  @override
+  String get ruleIllegal => '法律に反する内容';
+
+  @override
+  String get rulePrivate => '本人の同意を得ていない個人情報';
+
+  @override
+  String get rulesHelp => 'メッセージの横のボタンから、Karidaへの報告や、相手のブロックができます。';
+
+  @override
+  String get rulesAgree => '同意して送信';
+
+  @override
+  String get contact => 'お問い合わせ';
 
   @override
   String get dSending => '送信しています';
