@@ -28,16 +28,24 @@ class _FindScreenState extends State<FindScreen> {
   /// it only never finds anything.
   bool _off = false;
 
+  static bool get _iPhone => defaultTargetPlatform == TargetPlatform.iOS;
+  static bool _isOff(AvailabilityState s) =>
+      _iPhone &&
+      (s == AvailabilityState.poweredOff || s == AvailabilityState.resetting);
+
+  /// What was found before can not be connected now.
+  void _turnedOff() => setState(() {
+    _off = true;
+    _found.clear();
+  });
+
   @override
   void initState() {
     super.initState();
     unawaited(_scan());
     // Right after the permission question Bluetooth needs a moment to start.
     _power = UniversalBle.availabilityStream.listen((s) {
-      if (s == AvailabilityState.poweredOff &&
-          defaultTargetPlatform == TargetPlatform.iOS) {
-        setState(() => _off = true);
-      }
+      if (_isOff(s)) _turnedOff();
       if (s == AvailabilityState.poweredOn && (_problem || _off)) {
         setState(() => _off = false);
         unawaited(_scan());
@@ -50,7 +58,15 @@ class _FindScreenState extends State<FindScreen> {
       await UniversalBle.requestPermissions();
       if (!mounted) return;
       setState(() => _problem = false);
+      // The stream tells only its first listener how it is now, and that can
+      // be the connection to a device.
+      if (_iPhone &&
+          _isOff(await UniversalBle.getBluetoothAvailabilityState())) {
+        if (mounted) _turnedOff();
+        return;
+      }
       await _sub?.cancel();
+      if (!mounted) return;
       _sub = UniversalBle.scanStream.listen((d) {
         if (mounted) setState(() => _found[d.deviceId] = d);
       });
@@ -122,9 +138,7 @@ class _FindScreenState extends State<FindScreen> {
             Text(_problem || _off ? t.btProblem : t.noDevices),
             // An iPhone asks for Bluetooth only once. Android asks again. The
             // page of the app in the settings cannot turn Bluetooth on.
-            if (_problem &&
-                !_off &&
-                defaultTargetPlatform == TargetPlatform.iOS)
+            if (_problem && !_off && _iPhone)
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(

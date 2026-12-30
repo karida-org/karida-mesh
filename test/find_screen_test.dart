@@ -24,6 +24,15 @@ class _NoBluetooth extends Fake implements UniversalBlePlatform {
 class _Off extends Fake implements UniversalBlePlatform {
   final power = StreamController<AvailabilityState>.broadcast();
   int scans = 0;
+  AvailabilityState now = AvailabilityState.poweredOn;
+
+  void turn(AvailabilityState s) {
+    now = s;
+    power.add(s);
+  }
+
+  @override
+  Future<AvailabilityState> getBluetoothAvailabilityState() async => now;
 
   @override
   Stream<AvailabilityState> get availabilityStream => power.stream;
@@ -31,7 +40,8 @@ class _Off extends Fake implements UniversalBlePlatform {
   @override
   // Without its own "cancel" the end would come outside the clock of the test.
   Stream<BleDevice> get scanStream =>
-      StreamController<BleDevice>(onCancel: () async {}).stream;
+      (found = StreamController<BleDevice>(onCancel: () async {})).stream;
+  late StreamController<BleDevice> found;
 
   @override
   void setSkipDuplicates(bool enabled) {}
@@ -92,11 +102,13 @@ void main() {
     }),
   );
 
-  testWidgets(
-    'Bluetooth off on an iPhone: says so, and searches when it is on',
-    (t) async {
+  for (final fromTheStart in [false, true]) {
+    testWidgets('Bluetooth off on an iPhone: says so, and searches when it is '
+        'on, off from the start: $fromTheStart', (t) async {
       final phone = _Off();
       UniversalBle.setInstance(phone);
+      // Nothing comes from the stream then: a connection already listens.
+      if (fromTheStart) phone.now = AvailabilityState.poweredOff;
       await t.pumpWidget(
         MaterialApp(
           theme: MeshTheme.light,
@@ -106,18 +118,26 @@ void main() {
         ),
       );
       final problem = find.text(lookupL10n(const Locale('en')).btProblem);
-      await t.pump();
-      expect(problem, findsNothing);
-
-      phone.power.add(AvailabilityState.poweredOff);
+      if (!fromTheStart) {
+        await t.pump();
+        await t.pump();
+        expect(problem, findsNothing);
+        phone.found.add(BleDevice(deviceId: 'AA', name: 'Trail'));
+        await t.pump();
+        await t.pump();
+        expect(find.text('Trail'), findsOne);
+        phone.turn(AvailabilityState.poweredOff);
+      }
       await t.pumpAndSettle();
+      expect(find.text('Trail'), findsNothing);
+      expect(phone.scans, fromTheStart ? 0 : 1);
       expect(problem, findsOne);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       // That page cannot turn Bluetooth on.
       expect(find.text('Open settings'), findsNothing);
 
       final before = phone.scans;
-      phone.power.add(AvailabilityState.poweredOn);
+      phone.turn(AvailabilityState.poweredOn);
       for (var i = 0; i < 10; i++) {
         await t.pump(const Duration(milliseconds: 10));
       }
@@ -125,7 +145,6 @@ void main() {
       expect(phone.scans, before + 1);
       await t.pumpWidget(const SizedBox());
       await phone.power.close();
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
 }

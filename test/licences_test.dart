@@ -28,6 +28,18 @@ void main() {
     );
   });
 
+  // The other way round would lose the licences of all packages. A test cannot
+  // see that in the list, because Flutter adds none in tests.
+  test('Flutter starts after the list was emptied', () {
+    final code = File('lib/app/licences.dart').readAsStringSync();
+    final empty = code.indexOf('LicenseRegistry.reset();');
+    expect(empty, greaterThan(0));
+    expect(
+      code.indexOf('WidgetsFlutterBinding.ensureInitialized();'),
+      greaterThan(empty),
+    );
+  });
+
   testWidgets('the list has the map, its parts and the font', (t) async {
     await t.runAsync(() async {
       // What the map package does before the app starts.
