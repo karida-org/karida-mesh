@@ -24,7 +24,6 @@ class DeleteAccount extends StatelessWidget {
           spacing: 12,
           children: [
             Text(t.deleteAccountWhat),
-            Text(t.deleteAccountHow),
             Muted('${page.host}${page.path}'),
           ],
         ),

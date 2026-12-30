@@ -19,8 +19,10 @@ class CloudSettings {
 
   String get confirmPage => '$site/confirm';
 
-  /// Here people delete their account.
-  Uri get deletePage => Uri.parse('$site/app/account/security');
+  /// The public page that explains how to delete the account and leads to the
+  /// button. A link to the button itself gets lost if the email with the code
+  /// is opened in another browser.
+  Uri get deletePage => Uri.parse('$site/delete-account');
 
   static const _url = String.fromEnvironment('CLOUD_URL');
   static const _key = String.fromEnvironment('CLOUD_KEY');

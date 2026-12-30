@@ -7,6 +7,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 - Block a person, with the button next to a message: their messages and notifications are hidden on your phone. "Blocked people" in the "Team" tab undoes it. The person stays in the team
 - Report a message or a person to Karida, by an email that you see and send yourself
 - Short rules for messages, to agree to once before the first message. They are also under "About this app", with an address to contact
+- "Delete account" opens the page of Karida Cloud that explains the steps and what is kept (only in builds with sign-in)
 
 ## 0.1.0 (2026-12-30)
 
