@@ -47,4 +47,8 @@ Then for every upload:
 1. Check out the tag of the version. For a build with accounts, put `cloud.release.json` there with the production server for accounts (the format is under "Account" in the [README](../README.md)). The script checks it and shows the address: make sure that it is not a test server. Without the file the app has no "Account" entry, and the script says so. **For a closed or public track, delete the file if it is there**, because git ignores it and the script includes it. These builds have no accounts for now: reviewers cannot get the code by email, and the review form says that they can use everything. For the radio they use the demo, so check "Try without a device" in every release.
 2. Run `tool/build_android_release.sh`. It stops if the bundle is not signed or has the debug key, shows the fingerprint of the key, and uploads nothing.
 
+In Play Console, check the label next to the uploaded bundle before you start the release: it has to say "Automatic protection is off". With the installer check on, Google adds its own closed code to the app. It was switched off for the whole app on 2026-12-30.
+
+If a bundle has to be uploaded again without any change to the app, raise only the build number, in a commit that gets into `main`. That is how 0.1.0 became build 2: apart from this number, its code is the same as at the tag `v0.1.0`.
+
 Google keeps the key the phones check (Play App Signing). The upload key only proves that a bundle comes from us, and Google can replace it if it gets lost.
