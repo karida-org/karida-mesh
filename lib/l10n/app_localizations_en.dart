@@ -140,7 +140,7 @@ class L10nEn extends L10n {
 
   @override
   String reportWhat(String address) {
-    return 'Your email app opens with a prepared email to $address. It holds the name of the person, the message if you chose one, and the version of the app. You can change it, and it is sent only when you send it yourself.';
+    return 'Your email app opens with a prepared email to $address. It holds the name of the person, the message and its time if you chose one, and the version of the app. You can change it, and it is sent only when you send it yourself.';
   }
 
   @override
