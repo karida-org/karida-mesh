@@ -13,7 +13,7 @@ import 'invite_screen.dart';
 import 'team_text.dart';
 import 'widgets.dart';
 
-/// Says what joining changes on the device, does it after a yes, and tells
+/// Says what joining or removing a team changes on the device, does it after a yes, and tells
 /// what came out.
 class JoinConfirmScreen extends StatefulWidget {
   const JoinConfirmScreen(
@@ -21,6 +21,7 @@ class JoinConfirmScreen extends StatefulWidget {
     this.link, {
     this.alreadyThere = false,
     this.created = false,
+    this.remove = false,
     this.before,
     super.key,
   });
@@ -33,6 +34,9 @@ class JoinConfirmScreen extends StatefulWidget {
   /// The team is new and nobody else has the key yet. Opens the invitation
   /// when it is on the device.
   final bool created;
+
+  /// Takes the team off the device instead. It is not the one in use.
+  final bool remove;
 
   /// What undo goes back to, if an earlier try has already changed something.
   final DeviceSettings? before;
@@ -56,16 +60,74 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
 
   /// What was on the device when we started writing.
   DeviceSettings? _from;
+
+  /// What the device told right after we wrote.
+  DeviceSettings? _read;
   WriteResult? _result;
   bool _busy = false;
 
   AppController get c => widget.c;
+  JoinPlan _plan(DeviceSettings device) => widget.remove
+      ? JoinPlan.remove(device, widget.link.channels.first)
+      : JoinPlan(device, widget.link);
   bool get _isUndo => identical(_target, _before);
+
+  /// Somebody switched to it with another app meanwhile.
+  bool get _isInUse {
+    final main = c.data!.settings.main;
+    return main != null &&
+        DeviceSettings.idOf(main.settings) ==
+            DeviceSettings.idOf(widget.link.channels.first);
+  }
+
+  /// Another app has changed something since our last try. Trying again or
+  /// undo would take that back without a word.
+  bool get _changedElsewhere {
+    if (!_canWrite || _target == null) return false;
+    final now = c.data!.settings;
+    // Or it restarted and is back at the start.
+    if ([?_read, ?_before, ?_wanted].any(now.sameAs)) return false;
+    return !_isBetween(now, _from!, _target!);
+  }
+
+  /// [now] is [a], or [b], or what is there when the way from [a] to [b] was
+  /// cut off.
+  static bool _isBetween(
+    DeviceSettings now,
+    DeviceSettings a,
+    DeviceSettings b,
+  ) {
+    if (now.sameAs(a) || now.sameAs(b)) return true;
+    bool same(ChannelSettings x, ChannelSettings y) =>
+        DeviceSettings.sameChannel(
+          Channel(settings: x, role: _any),
+          Channel(settings: y, role: _any),
+        );
+    final main = now.main?.settings;
+    return main != null &&
+        [a, b].any((d) => d.main != null && same(d.main!.settings, main)) &&
+        [a, b].any(now.sameRadio) &&
+        now.inUse.every((s) => [...a.inUse, ...b.inUse].any((o) => same(o, s)));
+  }
+
+  static const _any = Channel_Role.SECONDARY;
+
+  /// What undo goes back to. The one of the page before only counts if nothing
+  /// else has changed since then.
+  DeviceSettings _firstBefore() {
+    final now = c.data!.settings;
+    final old = widget.before;
+    return old != null && _isBetween(now, old, JoinPlan(old, widget.link).after)
+        ? old
+        : now;
+  }
+
   bool get _canWrite => c.isReady && c.current?.id == _device;
 
   Future<void> _write(DeviceSettings target) async {
-    if (!_canWrite || _busy) return;
-    _before ??= widget.before ?? c.data!.settings;
+    if (!_canWrite || _busy || _changedElsewhere) return;
+    if (widget.remove && !identical(target, _before) && _isInUse) return;
+    _before ??= _firstBefore();
     setState(() {
       _busy = true;
       _from = c.data!.settings;
@@ -82,6 +144,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
     setState(() {
       _busy = false;
       _result = result;
+      _read = _canWrite ? c.data!.settings : null;
     });
     final front = ModalRoute.of(context)?.isCurrent ?? false;
     if (_isNewTeam && front) _invite();
@@ -102,7 +165,9 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
     child: Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.created
+          widget.remove
+              ? L10n.of(context).removeTeam
+              : widget.created
               ? L10n.of(context).createTeam
               : L10n.of(context).joinTeam,
         ),
@@ -120,7 +185,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
                   : _result != null
                   ? _finished(context, _result!)
                   : _canWrite
-                  ? _question(context, JoinPlan(c.data!.settings, widget.link))
+                  ? _question(context, _plan(c.data!.settings))
                   : [Text(L10n.of(context).deviceNeeded), ..._close(context)],
             ],
           ),
@@ -182,6 +247,10 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       JoinProblem.noRadio => t.noRadioYet,
       JoinProblem.noPlace => t.noPlace,
       JoinProblem.unknownRadio => t.unknownRadio,
+      null when widget.remove =>
+        _isInUse
+            ? t.teamInUse(team)
+            : (p.removed.isEmpty ? t.teamGone(team) : null),
       null => p.changesNothing && !c.unsaved ? t.alreadyIn(team) : null,
     };
     if (why != null) {
@@ -196,7 +265,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
     }
     String names(Iterable<ChannelSettings> list) =>
         list.map((s) => teamNameIn(t, p, s)).join(', ');
-    final joining = [p.team, ...p.added];
+    final joining = [if (!widget.remove) p.team, ...p.added];
     final public = joining.where(DeviceSettings.isPublic);
     final online = joining.where((s) => s.uplinkEnabled);
     final radio = radioText(t, p.after);
@@ -204,7 +273,9 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         p.before.lora.region == Config_LoRaConfig_RegionCode.UNSET;
     return [
       _title(
-        widget.created
+        widget.remove
+            ? t.removeQuestion(team)
+            : widget.created
             ? t.createQuestion(team)
             : widget.alreadyThere
             ? t.useQuestion(team)
@@ -219,6 +290,8 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
           t.goesAway(names(p.removed)),
           warn: true,
         ),
+      if (widget.remove && !c.isDemo)
+        _point(Icons.chat_outlined, t.messagesStay),
       if (p.changesRadio)
         _point(
           Icons.settings_input_antenna_rounded,
@@ -242,14 +315,13 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         _point(Icons.cloud_outlined, t.toInternet(names(online))),
       _point(Icons.restart_alt_rounded, t.restartNote),
       const SizedBox(height: 24),
-      if (!c.mayChange) ...[
-        Text(t.notForRealDevices),
-        const SizedBox(height: 12),
-      ],
+      if (!c.mayChange) ...[Text(t.onlyT1000), const SizedBox(height: 12)],
       FilledButton(
         onPressed: c.mayChange ? () => _write(p.after) : null,
         child: Text(
-          widget.created
+          widget.remove
+              ? t.remove
+              : widget.created
               ? t.create
               : widget.alreadyThere
               ? t.useTeam
@@ -282,6 +354,8 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         _title(
           _isUndo
               ? t.undone
+              : widget.remove
+              ? t.removed(teamName(t, widget.link.channels.first))
               : t.joined(teamName(t, widget.link.channels.first)),
         ),
         const SizedBox(height: 12),
@@ -294,7 +368,12 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
             onPressed: () => Navigator.of(context).pop(),
             child: Text(t.done),
           ),
-        if (!_isUndo) ..._undo(t),
+        if (!_isUndo)
+          if (_changedElsewhere) ...[
+            const SizedBox(height: 16),
+            Text(t.changedElsewhere),
+          ] else
+            ..._undo(t),
       ];
     }
     final hasOld = r == WriteResult.unchanged && _from!.sameAs(_before!);
@@ -315,11 +394,14 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       const SizedBox(height: 12),
       Semantics(liveRegion: true, child: Text(_now(t))),
       const SizedBox(height: 24),
-      FilledButton(
-        onPressed: _canWrite ? () => _write(_target!) : null,
-        child: Text(t.tryAgain),
-      ),
-      if (!hasOld && !_isUndo) ..._undo(t),
+      if (_changedElsewhere)
+        Text(t.changedElsewhere)
+      else
+        FilledButton(
+          onPressed: _canWrite ? () => _write(_target!) : null,
+          child: Text(t.tryAgain),
+        ),
+      if (!hasOld && !_isUndo && !_changedElsewhere) ..._undo(t),
       ..._close(context),
     ];
   }
@@ -328,7 +410,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
   String _now(L10n t) {
     final main = _canWrite ? c.data!.settings.main : null;
     if (main == null) return t.nowUnknown;
-    final plan = JoinPlan(_before!, widget.link);
+    final plan = _plan(_before!);
     final name = teamNameIn(t, plan, main.settings);
     return c.unsaved ? t.nowUnsaved(name) : t.nowInUse(name);
   }

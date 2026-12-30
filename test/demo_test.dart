@@ -133,7 +133,7 @@ void main() {
     await a.connect(real);
     await until(() => a.isReady);
     expect(a.isDemo, isFalse);
-    expect(a.mayChange, isFalse);
+    expect(a.mayChange, isTrue, reason: 'a T1000-E');
     expect(a.devices.map((d) => d.id), [real.id]);
     await a.startDemo(); // Only without a device.
     expect(a.isDemo, isFalse);
@@ -510,6 +510,23 @@ void main() {
         await t.pump();
         expect(c.data!.main!.name, 'Hike (Demo)');
         await press(l.done);
+
+        await press(l.otherTeams);
+        final old = c.data!.settings.inUse.last.name;
+        await t.tap(find.byTooltip(l.removeNamed(old)));
+        await t.pump();
+        await t.pump(const Duration(seconds: 1));
+        expect(find.text(l.demoChange), findsOneWidget);
+        expect(find.text(l.messagesStay), findsNothing);
+        await press(l.remove);
+        await until(() => !c.changing);
+        await t.pump();
+        expect(c.data!.settings.inUse.map((s) => s.name), isNot(contains(old)));
+        t
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .popUntil((r) => r.isFirst);
+        await t.pump();
+        await t.pump(const Duration(seconds: 1));
 
         await press(l.invite);
         expect(find.byType(InviteScreen), findsOneWidget);

@@ -423,7 +423,45 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get notForRealDevices => 'このバージョンでは、実際のデバイスの設定はまだ変更できません。';
+  String get onlyT1000 => 'このアプリで設定を変更できるのは、SenseCAP T1000-Eだけです。';
+
+  @override
+  String get removeTeam => 'チームを削除';
+
+  @override
+  String removeQuestion(String team) {
+    return '「$team」を削除しますか？';
+  }
+
+  @override
+  String get remove => '削除';
+
+  @override
+  String removed(String team) {
+    return '「$team」を削除しました';
+  }
+
+  @override
+  String removeNamed(String team) {
+    return '「$team」を削除';
+  }
+
+  @override
+  String teamInUse(String team) {
+    return '「$team」は使用中です。先にほかのチームに切り替えてください。';
+  }
+
+  @override
+  String get changedElsewhere =>
+      'デバイスの設定が別の方法でも変更されたため、ここでは元に戻したり、もう一度試したりできません。';
+
+  @override
+  String teamGone(String team) {
+    return '「$team」はデバイスにはもうありません。';
+  }
+
+  @override
+  String get messagesStay => 'これまでのメッセージはこのスマートフォンに残りますが、アプリには表示されません。';
 
   @override
   String addedToo(String names) {
@@ -1243,7 +1281,7 @@ class L10nJa extends L10n {
   String get demoInvite => 'デモ中です。この招待は実際のデバイスでは使わないでください。';
 
   @override
-  String get demoChange => 'デモで変わるのは架空のデバイスだけです。実際のチームには参加せず、位置も送信されません。';
+  String get demoChange => 'デモで変わるのは架空のデバイスだけです。実際のチームには影響せず、位置も送信されません。';
 
   @override
   String get useDemoInvitation => 'デモ用の招待を使う';

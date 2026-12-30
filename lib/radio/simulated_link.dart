@@ -20,6 +20,7 @@ class SimulatedLink implements MeshLink {
     this.deviceId = id,
     this.delay = const Duration(milliseconds: 5),
     this.answerAfter,
+    this.model = HardwareModel.TRACKER_T1000_E,
   }) : _teamName = 'Trial',
        _teamKey = secretKey,
        _mark = '';
@@ -30,6 +31,7 @@ class SimulatedLink implements MeshLink {
     this.delay = const Duration(milliseconds: 40),
     this.answerAfter = const Duration(seconds: 4),
   }) : deviceId = demoId,
+       model = HardwareModel.TRACKER_T1000_E,
        _teamName = 'Demo',
        _teamKey = _newKey(),
        _mark = ' (Demo)';
@@ -44,6 +46,8 @@ class SimulatedLink implements MeshLink {
   final String _teamName;
   final List<int> _teamKey;
   final String _mark;
+
+  final HardwareModel model;
 
   /// Hana answers each of our messages after this time.
   final Duration? answerAfter;
@@ -401,10 +405,7 @@ class SimulatedLink implements MeshLink {
       FromRadio(myInfo: MyNodeInfo(myNodeNum: own)),
       FromRadio(nodeInfo: node(own, 'T1000-E$_mark', 82)),
       FromRadio(
-        metadata: DeviceMetadata(
-          firmwareVersion: '2.7.26',
-          hwModel: HardwareModel.TRACKER_T1000_E,
-        ),
+        metadata: DeviceMetadata(firmwareVersion: '2.7.26', hwModel: model),
       ),
       for (final c in current.channels) FromRadio(channel: c),
       if (!answerIncomplete) FromRadio(config: Config(lora: current.lora)),

@@ -173,10 +173,10 @@ class MeshStore {
   };
 
   /// Replaces what [device] knows about the others. People it forgot stay
-  /// if there are messages, but without a key. The device forgets places too,
-  /// for example when it restarts. The last one we know stays.
+  /// if there are messages, but without a key. The device forgets places and
+  /// times too, for example when it restarts. The last ones we know stay.
   void savePeers(int device, Iterable<Peer> peers) {
-    final places = {for (final p in this.peers(device).values) p.num: p.place};
+    final known = this.peers(device);
     _db.execute('BEGIN');
     try {
       _db.execute(
@@ -186,7 +186,7 @@ class MeshStore {
       );
       _db.execute('UPDATE peers SET has_key = 0 WHERE device = ?', [device]);
       for (final p in peers) {
-        savePeer(device, p.with_(place: Place.newer(places[p.num], p.place)));
+        savePeer(device, p.after(known[p.num]));
       }
       _db.execute('COMMIT');
     } catch (_) {

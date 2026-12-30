@@ -826,11 +826,65 @@ abstract class L10n {
   /// **'Japan, {preset}, slot {slot}'**
   String slotOnly(String preset, int slot);
 
-  /// No description provided for @notForRealDevices.
+  /// No description provided for @onlyT1000.
   ///
   /// In en, this message translates to:
-  /// **'This version does not change real devices yet.'**
-  String get notForRealDevices;
+  /// **'This app can only change the settings of a SenseCAP T1000-E.'**
+  String get onlyT1000;
+
+  /// No description provided for @removeTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove a team'**
+  String get removeTeam;
+
+  /// No description provided for @removeQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{team}\"?'**
+  String removeQuestion(String team);
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @removed.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{team}\" is removed'**
+  String removed(String team);
+
+  /// No description provided for @removeNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{team}\"'**
+  String removeNamed(String team);
+
+  /// No description provided for @teamInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{team}\" is in use now. Switch to another team first.'**
+  String teamInUse(String team);
+
+  /// No description provided for @changedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings of your device were also changed in another way, so undo and trying again are not possible here.'**
+  String get changedElsewhere;
+
+  /// No description provided for @teamGone.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{team}\" is not on your device any more.'**
+  String teamGone(String team);
+
+  /// No description provided for @messagesStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Its messages stay saved on this phone, but the app does not show them.'**
+  String get messagesStay;
 
   /// No description provided for @addedToo.
   ///
@@ -2179,7 +2233,7 @@ abstract class L10n {
   /// No description provided for @demoChange.
   ///
   /// In en, this message translates to:
-  /// **'In the demo only the made-up device changes. You do not really join a team, and no position is sent.'**
+  /// **'In the demo only the made-up device changes. It has nothing to do with real teams, and no position is sent.'**
   String get demoChange;
 
   /// No description provided for @useDemoInvitation.

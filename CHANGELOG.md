@@ -16,8 +16,9 @@ First version, in development.
 - Save map areas at home and use them without a signal
 - The logo is drawn when the app starts, with the name below it. A tap skips it
 - Try the app without a device: a demo with made-up people. Nothing is sent by radio, and its messages and teams are not kept
-- Join a team by QR code or link, and invite others (in the demo only)
-- Create a team, with a new key, and invite others right away (in the demo only)
+- Join a team by QR code or link, invite others, switch to another team, or remove a team. Undo is possible right after
+- Create a team, with a new key, and invite others right away
+- The app changes the settings of the SenseCAP T1000-E only, the one model it was tested with
 - Start screen, light and dark
 - Error reports to Karida, only if you agree. The app asks after the first error, and there is a switch under "About this app"
 - Sign in to your Karida account with a code by email. The app works without it, and nothing is uploaded

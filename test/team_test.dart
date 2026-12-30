@@ -247,6 +247,34 @@ void main() {
       expect(p.after.lora.txPower, 13, reason: 'power is never changed');
     });
 
+    test('remove: the others move up and nothing else changes', () {
+      final d = device([
+        team('A'),
+        team('B', key: 2),
+        team('C', key: 3, precision: 10),
+      ]);
+      final p = JoinPlan.remove(d, team('B', key: 2));
+      expect(names(p.after), ['A', 'C']);
+      expect(
+        [for (final c in p.after.channels.take(3)) c.role],
+        [Channel_Role.PRIMARY, Channel_Role.SECONDARY, Channel_Role.DISABLED],
+      );
+      expect(DeviceSettings.precisionOf(p.after.inUse[1]), 10);
+      expect(p.removed.map((s) => s.name), ['B']);
+      expect(p.kept.map((s) => s.name), ['A', 'C']);
+      expect(p.changesRadio, isFalse);
+      expect(p.after.sameRadio(d), isTrue);
+      expect(d.inUse, hasLength(3), reason: 'needed for undo');
+    });
+
+    test('remove: only this key, and never the team in use', () {
+      final d = device([team('A'), team('A', key: 2)]);
+      final p = JoinPlan.remove(d, team('A', key: 2));
+      expect(p.after.inUse.single.psk, List.filled(32, 1));
+      expect(JoinPlan.remove(d, team('A')).changesNothing, isTrue);
+      expect(JoinPlan.remove(d, team('X')).changesNothing, isTrue);
+    });
+
     test('a team that is already there keeps its own choices', () {
       final p = JoinPlan(
         device([team('A'), team('B', key: 2, precision: 10)]),

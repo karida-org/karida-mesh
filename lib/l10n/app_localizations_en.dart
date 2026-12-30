@@ -469,8 +469,47 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get notForRealDevices =>
-      'This version does not change real devices yet.';
+  String get onlyT1000 =>
+      'This app can only change the settings of a SenseCAP T1000-E.';
+
+  @override
+  String get removeTeam => 'Remove a team';
+
+  @override
+  String removeQuestion(String team) {
+    return 'Remove \"$team\"?';
+  }
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String removed(String team) {
+    return '\"$team\" is removed';
+  }
+
+  @override
+  String removeNamed(String team) {
+    return 'Remove \"$team\"';
+  }
+
+  @override
+  String teamInUse(String team) {
+    return '\"$team\" is in use now. Switch to another team first.';
+  }
+
+  @override
+  String get changedElsewhere =>
+      'The settings of your device were also changed in another way, so undo and trying again are not possible here.';
+
+  @override
+  String teamGone(String team) {
+    return '\"$team\" is not on your device any more.';
+  }
+
+  @override
+  String get messagesStay =>
+      'Its messages stay saved on this phone, but the app does not show them.';
 
   @override
   String addedToo(String names) {
@@ -1347,7 +1386,7 @@ class L10nEn extends L10n {
 
   @override
   String get demoChange =>
-      'In the demo only the made-up device changes. You do not really join a team, and no position is sent.';
+      'In the demo only the made-up device changes. It has nothing to do with real teams, and no position is sent.';
 
   @override
   String get useDemoInvitation => 'Use the demo invitation';

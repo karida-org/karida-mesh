@@ -271,7 +271,51 @@
       }
     }
   },
-  "notForRealDevices": "This version does not change real devices yet.",
+  "onlyT1000": "This app can only change the settings of a SenseCAP T1000-E.",
+  "removeTeam": "Remove a team",
+  "removeQuestion": "Remove \"{team}\"?",
+  "@removeQuestion": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "remove": "Remove",
+  "removed": "\"{team}\" is removed",
+  "@removed": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "removeNamed": "Remove \"{team}\"",
+  "@removeNamed": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "teamInUse": "\"{team}\" is in use now. Switch to another team first.",
+  "@teamInUse": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "changedElsewhere": "The settings of your device were also changed in another way, so undo and trying again are not possible here.",
+  "teamGone": "\"{team}\" is not on your device any more.",
+  "@teamGone": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesStay": "Its messages stay saved on this phone, but the app does not show them.",
   "addedToo": "Also added: {names}",
   "@addedToo": {
     "placeholders": {
@@ -742,6 +786,6 @@
   "endDemo": "End demo",
   "endDemoNote": "Messages and teams of the demo are deleted when you end it or the app closes. Your waypoints and saved map areas stay.",
   "demoInvite": "You are in the demo. Do not use this invitation with a real device.",
-  "demoChange": "In the demo only the made-up device changes. You do not really join a team, and no position is sent.",
+  "demoChange": "In the demo only the made-up device changes. It has nothing to do with real teams, and no position is sent.",
   "useDemoInvitation": "Use the demo invitation"
 }

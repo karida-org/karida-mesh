@@ -8,6 +8,7 @@ import '../proto/meshtastic/portnums.pbenum.dart';
 import '../proto/meshtastic/telemetry.pb.dart';
 import 'device_settings.dart';
 import 'radio_session.dart';
+import 'write_order.dart';
 
 enum WriteResult {
   /// Read back from the device and compared.
@@ -55,12 +56,7 @@ class SettingsWriter {
     final wasUnsaved = session.unsaved;
     if (before.sameAs(target) && !wasUnsaved) return WriteResult.done;
     final changes = [
-      // From the last to the first: a channel that moves down is at its new
-      // place before something else takes the old one.
-      for (var i = DeviceSettings.places - 1; i >= 0; i--)
-        if (before.borrowed.contains(i) ||
-            !DeviceSettings.sameChannel(before.channels[i], target.channels[i]))
-          AdminMessage(setChannel: target.channels[i]),
+      for (final c in writeOrder(before, target)) AdminMessage(setChannel: c),
       if (!before.sameRadio(target))
         AdminMessage(setConfig: Config(lora: target.lora)),
     ];
