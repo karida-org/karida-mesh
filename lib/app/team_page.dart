@@ -8,6 +8,7 @@ import 'invite_screen.dart';
 import 'join_screen.dart';
 import 'other_teams_screen.dart';
 import 'person_list.dart';
+import 'safety/blocked_screen.dart';
 import 'widgets.dart';
 
 class TeamPage extends StatelessWidget {
@@ -45,6 +46,12 @@ class TeamPage extends StatelessWidget {
               onPressed: () => open(OtherTeamsScreen(c)),
               icon: const Icon(Icons.layers_outlined),
               label: Text(t.otherTeams),
+            ),
+          if (c.blocked.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => open(BlockedScreen(c)),
+              icon: const Icon(Icons.block_rounded),
+              label: Text(t.blockedPeople),
             ),
         ],
       ),
