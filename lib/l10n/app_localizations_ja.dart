@@ -90,6 +90,129 @@ class L10nJa extends L10n {
   String get noMessages => 'メッセージはまだありません';
 
   @override
+  String get personMenu => '報告・ブロック';
+
+  @override
+  String get block => 'ブロック';
+
+  @override
+  String get blockPerson => 'この人をブロック';
+
+  @override
+  String blockAsk(String name) {
+    return '$nameをブロックしますか？';
+  }
+
+  @override
+  String get blockWhat =>
+      'この人からのメッセージと通知が表示されなくなります。相手には知らされません。地図には引き続き表示されます。「チーム」タブからいつでも解除できます。';
+
+  @override
+  String get blockLimit =>
+      'ブロックは、このスマートフォンのアプリの表示だけに働きます。相手が別のデバイスを使うときは、そのデバイスもブロックしてください。ブロックした人もチームには残るので、チームに送ったメッセージは相手のデバイスにも届きます。デバイスで位置を共有していれば、位置も届きます。チームから完全に外したいときは、新しいチームを作り、ほかの人だけを招待してください。';
+
+  @override
+  String get blockedTag => 'ブロック中';
+
+  @override
+  String get blockedNote => 'この人をブロックしています。相手からのメッセージは表示されません。';
+
+  @override
+  String get unblock => 'ブロックを解除';
+
+  @override
+  String get blockedPeople => 'ブロックした人';
+
+  @override
+  String get nobodyBlocked => 'ブロックしている人はいません。';
+
+  @override
+  String get reportMessage => 'このメッセージを報告';
+
+  @override
+  String get reportPerson => 'この人を報告';
+
+  @override
+  String get reportTitle => 'Karidaに報告';
+
+  @override
+  String reportWhat(String address) {
+    return 'メールアプリが開き、$address宛ての下書きが表示されます。下書きには、相手の名前、選んだメッセージとその日時、アプリのバージョンが入ります。内容は変更できます。ご自身で送信するまで、何も送られません。';
+  }
+
+  @override
+  String get reportLimit =>
+      'Karidaはメッセージのコピーを持っていないため、メッセージを削除したり、相手をチームから外したりすることはできません。この人のメッセージを見たくないときは、ブロックしてください。';
+
+  @override
+  String get reportDanger => '身の危険を感じるときは、警察（110番）に連絡してください。';
+
+  @override
+  String get reportWrite => 'メールを書く';
+
+  @override
+  String get reportSubject => 'Karida Mesh：報告';
+
+  @override
+  String get reportQuestion => 'どのようなことがありましたか？';
+
+  @override
+  String reportName(String name) {
+    return '相手：$name';
+  }
+
+  @override
+  String get reportNoName => '名前は不明';
+
+  @override
+  String reportText(String text) {
+    return 'メッセージ：$text';
+  }
+
+  @override
+  String reportTime(String time) {
+    return '日時：$time';
+  }
+
+  @override
+  String get noEmailApp => 'メールアプリが見つかりません';
+
+  @override
+  String noEmailAppNote(String address) {
+    return '次の内容を、パソコンなどから$addressに送ってください。';
+  }
+
+  @override
+  String get copyText => 'コピー';
+
+  @override
+  String get rulesTitle => 'メッセージのルール';
+
+  @override
+  String get rulesIntro => 'お互いに気持ちよく使えるよう、次のような内容は送らないでください。';
+
+  @override
+  String get ruleThreats => '脅し、嫌がらせ、いじめ、差別';
+
+  @override
+  String get ruleSexual => '性的な内容、子どもを傷つける内容';
+
+  @override
+  String get ruleIllegal => '法律に反する内容';
+
+  @override
+  String get rulePrivate => '本人の同意を得ていない個人情報';
+
+  @override
+  String get rulesHelp => 'メッセージの横のボタンから、Karidaへの報告や、相手のブロックができます。';
+
+  @override
+  String get rulesAgree => '同意して送信';
+
+  @override
+  String get contact => 'お問い合わせ';
+
+  @override
   String get dSending => '送信しています';
 
   @override
