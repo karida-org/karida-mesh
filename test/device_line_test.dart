@@ -287,15 +287,16 @@ void main() {
   });
 
   test('disconnect calls off a change to another device', () async {
-    final c = AppController(
-      folder,
-      makeLink: (id) =>
-          SimulatedLink(deviceId: id, delay: const Duration(milliseconds: 1)),
-    );
+    final c = AppController(folder, makeLink: _SlowToClose.new);
     await c.begin();
     await c.connect(device);
     await until(() => c.isReady);
+    // What the screen was told last.
+    (RadioState, bool)? told;
+    c.addListener(() => told = (c.state, c.mayConnect));
     final change = c.connect(const MyDevice('AA:BB', 'New one'));
+    // The old connection is closing, the new one is not there yet.
+    await until(() => c.session == null);
     expect(c.mayConnect, isFalse);
     await c.disconnect();
     await change;
@@ -303,6 +304,7 @@ void main() {
     expect(c.state, RadioState.off);
     expect(c.mayConnect, isTrue);
     expect(c.shown!.id, SimulatedLink.id);
+    expect(told, (RadioState.off, true));
     c.dispose();
   });
 
@@ -324,4 +326,16 @@ void main() {
       c.dispose();
     });
   });
+}
+
+/// Like a real one: closing takes a moment.
+class _SlowToClose extends SimulatedLink {
+  _SlowToClose(String id)
+    : super(deviceId: id, delay: const Duration(milliseconds: 1));
+
+  @override
+  Future<void> close() async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await super.close();
+  }
 }

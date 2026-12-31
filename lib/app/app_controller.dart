@@ -256,6 +256,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _disconnect() async {
     _wanted = false;
     _save();
+    // Between two devices there is no connection that would tell.
+    if (!_disposed) notifyListeners();
     await session?.stop();
     // Not if somebody has connected again since then.
     if (!_wanted) await Phone.keepAlive(on: false);
