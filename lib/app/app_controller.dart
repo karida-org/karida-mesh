@@ -454,6 +454,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// From a message to the map, also if it was hidden there.
   void showWaypoint(TeamWaypoint w) {
+    // The message may be on the screen for longer than the waypoint.
+    if (w.isOver(DateTime.now())) return notifyListeners();
     if (w.hidden) hideWaypoint(w, hidden: false);
     openWaypoint.value = w.id;
   }

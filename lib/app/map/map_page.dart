@@ -375,6 +375,10 @@ class _MapPageState extends State<MapPage> {
     _selectTeam(w);
   }
 
+  bool _isKept(TeamWaypoint w) => _waypoints.all.any(
+    (x) => (x.lat, x.lon, x.name, x.kind) == (w.lat, w.lon, w.name, w.kind),
+  );
+
   void _keep(TeamWaypoint w) {
     final t = L10n.of(context);
     final kept = _waypoints.save(
@@ -689,8 +693,9 @@ class _MapPageState extends State<MapPage> {
                     marks: [for (final p in people) _mark(t, p)],
                     selected: chosen?.num,
                     pins: [
-                      for (final w in team) Pin.ofTeam(w),
+                      // Above the one it is a copy of.
                       for (final w in _waypoints.all) Pin.of(w),
+                      for (final w in team) Pin.ofTeam(w),
                     ],
                     selectedPin: pin == null && teamPin == null ? null : _pin,
                     found: found == null ? null : (found.at, found.title(t)),
@@ -836,7 +841,9 @@ class _MapPageState extends State<MapPage> {
                                 own: _allowed ? _own : null,
                                 onClose: _close,
                                 // Nothing made up stays on the phone.
-                                onKeep: _demo ? null : () => _keep(teamPin),
+                                onKeep: _demo || _isKept(teamPin)
+                                    ? null
+                                    : () => _keep(teamPin),
                                 onHide: () => _hide(teamPin),
                               )
                             : WaypointPanel(

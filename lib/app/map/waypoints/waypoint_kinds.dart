@@ -49,8 +49,9 @@ extension PinWords on Pin {
     null => null,
   };
 
-  /// Read aloud, no word twice.
-  String label(L10n t) => {kind.word(t), ?title(t)}.join(', ');
+  /// Read aloud, no word twice. The colour tells whether the team has it.
+  String label(L10n t) =>
+      {kind.word(t), ?title(t), if (team) t.tabTeam}.join(', ');
 }
 
 /// Four in a row, fewer with large letters.

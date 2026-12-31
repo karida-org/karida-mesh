@@ -28,7 +28,7 @@ class TeamWaypoint {
   final String name, note;
   final WaypointKind kind;
 
-  /// Who set it, and when it came or was changed.
+  /// Who set it or changed it last, and when that came.
   final int from;
   final DateTime time;
 

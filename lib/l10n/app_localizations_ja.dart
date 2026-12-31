@@ -1294,7 +1294,7 @@ class L10nJa extends L10n {
   String get waypointBy => '付けた人';
 
   @override
-  String get waypointUntil => '表示する期間';
+  String get waypointUntil => '表示期限';
 
   @override
   String get untilToday => '今日';
@@ -1306,7 +1306,7 @@ class L10nJa extends L10n {
   String get keepForMe => '自分用に残す';
 
   @override
-  String get hideWaypoint => '地図から消す';
+  String get hideWaypoint => '地図に表示しない';
 
   @override
   String get waypointOver => 'この目印は表示期間が終わったか、削除されました';
@@ -1315,7 +1315,7 @@ class L10nJa extends L10n {
   String get keptForMe => '自分用に残しました。ほかの人には見えず、期限もありません。';
 
   @override
-  String get hiddenWaypoint => '地図から消しました。もう一度見るときは、メッセージから開いてください。';
+  String get hiddenWaypoint => 'この地図では非表示にしました。もう一度見るときは、メッセージから開いてください。';
 
   @override
   String get kindPlace => '場所';

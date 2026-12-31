@@ -158,6 +158,7 @@ class Messenger {
     } catch (_) {
       return;
     }
+    if (!store.teamWaypoints.isNew(from: p.from, packetId: p.id)) return;
     final time = RadioSnapshot.timeOf(p.rxTime) ?? DateTime.now();
     final w = store.teamWaypoints.receive(
       sent,

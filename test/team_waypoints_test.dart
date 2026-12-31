@@ -11,6 +11,7 @@ import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/proto/meshtastic/mesh.pb.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'notify_test.dart' show FakeNotifier;
 import 'simple_areas.dart';
@@ -122,6 +123,20 @@ void main() {
     c.dispose();
   });
 
+  test('an old packet that comes again changes nothing', () async {
+    final c = await ready();
+    void first() => link.receiveWaypoint(bear(), id: 1);
+    await read(c, first);
+    await read(c, () => link.receiveWaypoint(bear(lat: 35.5), id: 2));
+    await read(c, first);
+    expect(c.teamWaypoints.single.lat, 35.5);
+    expect(n.shown, hasLength(2));
+    await read(c, () => link.receiveWaypoint(bear(expire: 1), id: 3));
+    await read(c, first);
+    expect(c.teamWaypoints, isEmpty);
+    c.dispose();
+  });
+
   test('only the owner changes and deletes a locked one', () async {
     final c = await ready();
     await read(c, () => link.receiveWaypoint(bear(), id: 1));
@@ -169,7 +184,13 @@ void main() {
       ),
     );
     final w = c.teamWaypoints.single;
-    expect((w.name, w.from), ('Boar', hana));
+    expect((w.name, w.from), ('Boar', tanaka));
+    // Their version is hidden, and they cannot change or delete it any more.
+    c.block(tanaka);
+    expect(c.teamWaypoints, isEmpty);
+    expect(c.teamMessages, isEmpty);
+    c.unblock(tanaka);
+    await read(c, () => link.receiveWaypoint(bear(lockedTo: 0), id: 9));
     c.block(tanaka);
     await read(
       c,
@@ -179,7 +200,7 @@ void main() {
         from: tanaka,
       ),
     );
-    expect(c.teamWaypoints.single.name, 'Boar');
+    expect(c.teamWaypoints.single.name, 'Bear tracks');
     c.block(hana);
     expect(c.teamWaypoints, isEmpty);
     c.unblock(hana);
@@ -314,6 +335,38 @@ void main() {
     });
   }
 
+  testWidgets('the first look at the map goes there', (t) async {
+    await t.runAsync(() async {
+      final c = AppController(
+        folder,
+        makeLink: (_) =>
+            link = SimulatedLink(delay: const Duration(milliseconds: 1)),
+      );
+      await c.begin();
+      // Without a device the app opens on another tab.
+      await t.pumpWidget(
+        KaridaMesh(
+          c,
+          locale: const Locale('en'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(SimpleMap, skipOffstage: false), findsNothing);
+      await c.connect(device);
+      await until(() => c.isReady);
+      await read(c, () => link.receiveWaypoint(bear(), id: 1));
+      c.showWaypoint(c.teamWaypoints.single);
+      await t.pumpAndSettle();
+      expect(find.byType(SimpleMap), findsOneWidget);
+      expect(SimpleMap.last.start.at.lat, 35.45);
+      expect(SimpleMap.last.selectedPin, Pin.teamId(77));
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+  });
+
   testWidgets('nothing made up can be kept', (t) async {
     await t.runAsync(() async {
       final c = AppController(
@@ -338,11 +391,18 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Hide'), findsOneWidget);
       expect(find.text('Keep for me'), findsNothing);
+      final talk = c.teamTalk!;
+      expect(c.store.teamWaypoints.all(talk), hasLength(1));
       await c.endDemo();
-      expect(c.store.teamWaypoints.all('c:'), isEmpty);
+      expect(c.store.teamWaypoints.all(talk), isEmpty);
       expect(c.teamWaypoints, isEmpty);
       await t.pumpWidget(const SizedBox());
       c.dispose();
+      final real = sqlite3.open('${folder.path}/mesh.db');
+      for (final table in ['team_waypoints', 'waypoint_packets', 'messages']) {
+        expect(real.select('SELECT * FROM $table'), isEmpty);
+      }
+      real.close();
     });
   });
 }

@@ -37,35 +37,38 @@ class WaypointCard extends StatelessWidget {
                 ],
               ),
             )
-          : InkWell(
-              onTap: () => c.showWaypoint(w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _what(t, s, colors, w),
-                  Divider(height: 1, color: colors.line),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      spacing: 8,
-                      children: [
-                        Icon(Icons.map_outlined, size: 20, color: s.primary),
-                        Expanded(
-                          child: Text(
-                            t.showOnMap,
-                            style: TextStyle(
-                              color: s.primary,
-                              fontWeight: FontWeight.w700,
+          : Semantics(
+              button: true,
+              child: InkWell(
+                onTap: () => c.showWaypoint(w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _what(t, s, colors, w),
+                    Divider(height: 1, color: colors.line),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          Icon(Icons.map_outlined, size: 20, color: s.primary),
+                          Expanded(
+                            child: Text(
+                              t.showOnMap,
+                              style: TextStyle(
+                                color: s.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
     );
@@ -94,7 +97,12 @@ class WaypointCard extends StatelessWidget {
                     ),
                   ),
                   if (w.note.isNotEmpty)
-                    Text(w.note, style: TextStyle(color: colors.muted)),
+                    Text(
+                      w.note,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colors.muted),
+                    ),
                 ],
               ),
             ),
