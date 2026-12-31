@@ -84,7 +84,10 @@ class KaridaMesh extends StatelessWidget {
     builder: (_, app) {
       final screens = CloseKeyboard(child: app!);
       return opening
-          ? Opening(skip: controller.openTalk, child: screens)
+          ? Opening(
+              skip: [controller.openTalk, controller.openLink],
+              child: screens,
+            )
           : screens;
     },
     home: HomeScreen(controller, map: map, areas: areas, search: search),

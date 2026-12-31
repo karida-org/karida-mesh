@@ -34,8 +34,14 @@ class MeshApp : Application() {
         // [TrackReminder] needs nothing of all this.
         if (isReminder()) return
         val engine = FlutterEngine(this)
-        MethodChannel(engine.dartExecutor.binaryMessenger, "mesh/phone").setMethodCallHandler { call, result ->
+        val phone = MethodChannel(engine.dartExecutor.binaryMessenger, "mesh/phone")
+        linkArrived = { phone.invokeMethod("linkArrived", null) }
+        phone.setMethodCallHandler { call, result ->
             when (call.method) {
+                "takeLink" -> {
+                    result.success(link)
+                    link = null
+                }
                 "isNewScreen" -> {
                     result.success(isNewScreen)
                     isNewScreen = false
@@ -126,6 +132,15 @@ class MeshApp : Application() {
         const val ENGINE = "main"
         var screen: WeakReference<Activity>? = null
         var isNewScreen = false
+
+        /** A tapped invitation, until the Dart code asks for it. Only in memory: it holds a key. */
+        private var link: String? = null
+        private var linkArrived: (() -> Unit)? = null
+
+        fun openLink(address: String) {
+            link = address
+            linkArrived?.invoke()
+        }
 
         /** Android 12 and later want both together. */
         private val LOCATION = arrayOf(

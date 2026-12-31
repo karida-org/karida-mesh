@@ -16,8 +16,8 @@ import 'mark_painter.dart';
 class Opening extends StatefulWidget {
   const Opening({required this.skip, required this.child, super.key});
 
-  /// Somebody tapped a notification and wants to read.
-  final ValueListenable<Object?> skip;
+  /// Somebody tapped a notification or an invitation and wants to read.
+  final List<ValueListenable<Object?>> skip;
   final Widget child;
 
   @override
@@ -33,13 +33,14 @@ class _OpeningState extends State<Opening> with SingleTickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: _all),
   );
+  late final _taps = Listenable.merge(widget.skip);
   bool _over = false;
 
   @override
   void initState() {
     super.initState();
-    _over = widget.skip.value != null;
-    widget.skip.addListener(_end);
+    _over = widget.skip.any((s) => s.value != null);
+    _taps.addListener(_end);
     _run.addStatusListener((s) {
       if (s.isCompleted) setState(() => _over = true);
     });
@@ -79,7 +80,7 @@ class _OpeningState extends State<Opening> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
-    widget.skip.removeListener(_end);
+    _taps.removeListener(_end);
     _run.dispose();
     super.dispose();
   }

@@ -18,6 +18,12 @@ class SceneDelegate: FlutterSceneDelegate {
     self.window = window
     window.makeKeyAndVisible()
     super.scene(scene, willConnectTo: session, options: connectionOptions)
+    // The tap on an invitation has started the app.
+    connectionOptions.userActivities.forEach(app.open)
+  }
+
+  override func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    (UIApplication.shared.delegate as? AppDelegate)?.open(userActivity)
   }
 
   private let aWhile = AWhileLonger()

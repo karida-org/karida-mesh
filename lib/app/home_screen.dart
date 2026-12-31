@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/message.dart';
 import '../l10n/app_localizations.dart';
+import '../team/team_link.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'devices_page.dart';
+import 'join_confirm_screen.dart';
 import 'map/map_input.dart';
 import 'map/map_page.dart';
 import 'map/saved_areas.dart';
@@ -17,6 +19,7 @@ import 'map/tracks/track_recorder.dart';
 import 'messages_page.dart';
 import 'person_list.dart';
 import 'team_page.dart';
+import 'team_text.dart';
 import 'widgets.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -49,12 +52,15 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     widget.c.openTalk.addListener(_openTalk);
+    widget.c.openLink.addListener(_openLink);
+    widget.c.addListener(_openLink);
     widget.c.reports.addListener(_askReports);
     widget.c.addListener(_askReports);
     widget.c.recorder.addListener(_askTrack);
     // The tap may have started the app.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openTalk();
+      _openLink();
       unawaited(_askTrack());
       unawaited(_askReports());
     });
@@ -71,6 +77,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     widget.c.openTalk.removeListener(_openTalk);
+    widget.c.openLink.removeListener(_openLink);
+    widget.c.removeListener(_openLink);
     widget.c.reports.removeListener(_askReports);
     widget.c.removeListener(_askReports);
     widget.c.recorder.removeListener(_askTrack);
@@ -84,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
     c.openTalk.value = null;
     // Do not take the page away that shows whether the change worked.
     if (c.changing) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
+    _closeAbove((r) => r.isFirst);
     final peer = Talk.peerOf(talk);
     final person = peer != null && talk == c.personTalk(peer);
     // A message to another own device: the user has to choose that one first.
@@ -98,6 +106,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Asked by itself only once. Later the bar brings it back.
   bool _trackAsked = false;
+  bool _trackAsking = false;
+
+  /// Closes what lies over this screen, for something that was tapped outside
+  /// of the app. A question about a recording comes back after that.
+  void _closeAbove(RoutePredicate until) {
+    if (_trackAsking) _trackAsked = false;
+    Navigator.of(context).popUntil(until);
+  }
 
   /// A recording was interrupted. Not over another screen or question.
   Future<void> _askTrack({bool again = false}) async {
@@ -113,10 +129,14 @@ class _HomeScreenState extends State<HomeScreen> {
         !(ModalRoute.of(context)?.isCurrent ?? true)) {
       return;
     }
-    _trackAsked = true;
+    _trackAsked = _trackAsking = true;
     await askInterrupted(context, recorder);
-    // There the user sees how it goes on.
-    if (mounted && recorder.state != TrackState.interrupted) {
+    _trackAsking = false;
+    if (!mounted) return;
+    if (recorder.state == TrackState.interrupted) {
+      if (!_trackAsked) unawaited(_askTrack());
+    } else {
+      // There the user sees how it goes on.
       setState(() => _page = _map);
     }
   }
@@ -127,6 +147,51 @@ class _HomeScreenState extends State<HomeScreen> {
       unawaited(_askTrack(again: true));
     } else {
       setState(() => _page = _map);
+    }
+  }
+
+  /// The device was being changed when the invitation came.
+  bool _linkWaited = false;
+
+  /// Only shows the invitation. Nothing changes without a yes on that page.
+  void _openLink() {
+    final c = widget.c;
+    final text = c.openLink.value;
+    if (text == null || !mounted) return;
+    if (c.changing) {
+      _linkWaited = true; // The controller tells when it is over.
+      return;
+    }
+    c.openLink.value = null;
+    // Leave the page below that shows whether a change worked, with its undo.
+    if (!_linkWaited) {
+      _closeAbove((r) => r.isFirst || JoinConfirmScreen.hasResult(r));
+    }
+    _linkWaited = false;
+    try {
+      final link = TeamLink.parse(text);
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => JoinConfirmScreen(c, link)),
+        ),
+      );
+    } on LinkRefused catch (e) {
+      final t = L10n.of(context);
+      unawaited(
+        showDialog<void>(
+          context: context,
+          builder: (x) => AlertDialog(
+            scrollable: true,
+            content: Text(linkProblem(t, e.problem)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(x),
+                child: Text(MaterialLocalizations.of(x).okButtonLabel),
+              ),
+            ],
+          ),
+        ),
+      );
     }
   }
 

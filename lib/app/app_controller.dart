@@ -88,6 +88,15 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// A conversation to open, after a tap on its notification.
   final openTalk = ValueNotifier<String?>(null);
 
+  /// An invitation to show, after a tap on its link outside of the app. It
+  /// holds a key, so it is only here until a screen takes it, and never logged.
+  final openLink = ValueNotifier<String?>(null);
+
+  Future<void> _takeLink() async {
+    final link = await Phone.takeLink();
+    if (link != null && !_disposed) openLink.value = link;
+  }
+
   MyDevice? get current => devices.where((d) => d.id == _currentId).firstOrNull;
   RadioState get state => session?.state ?? RadioState.off;
   bool get isReady => state == RadioState.ready;
@@ -101,6 +110,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(recorder.begin());
     clearSharedFiles(old: true);
     _load();
+    Phone.onLink(() => unawaited(_takeLink()));
+    await _takeLink(); // The tap may have started the app.
     try {
       await notifier.start((talk) => openTalk.value = talk);
       _notifierReady = true;
@@ -441,6 +452,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         // The phone is full, for example. The result counts more.
         log.add('save_failed', {'reason': '${e.runtimeType}'});
       }
+      // An invitation may wait for this. Later, so that the page that asked
+      // for the change shows its result first.
+      Timer.run(() {
+        if (!_disposed) notifyListeners();
+      });
     }
   }
 
@@ -513,6 +529,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     session?.dispose();
     openTalk.dispose();
     recorder.dispose();
+    openLink.dispose();
     _demo?.close();
     _kept.close();
     super.dispose();

@@ -22,6 +22,22 @@ abstract final class Phone {
     }
   }
 
+  /// Calls [arrived] when somebody tapped an invitation. It waits on the phone
+  /// until [takeLink] gets it.
+  static void onLink(void Function() arrived) =>
+      _channel.setMethodCallHandler((call) async {
+        if (call.method == 'linkArrived') arrived();
+      });
+
+  /// The address of the tapped invitation, only once.
+  static Future<String?> takeLink() async {
+    try {
+      return await _channel.invokeMethod<String>('takeLink');
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// Whether the app may use the camera. With [ask] the user is asked if that
   /// is still open.
   static Future<bool> camera({required bool ask}) async {

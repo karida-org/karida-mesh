@@ -87,8 +87,18 @@ flutter run --dart-define-from-file=cloud.json   # git ignores this file
 - The login is in the Keychain or behind the Android Keystore, and never moves to another phone, also not with a backup.
 - Without a screen, when the system starts the app for the radio, nothing asks the internet.
 - It uses the package `gotrue`, the sign-in part of `supabase_flutter`. The rest is for links, passkeys and live updates, which the app does not need.
-- "Delete account" opens the page of Karida Cloud that deletes it. Google Play and the App Store ask for a way to start this in the app.
+- "Delete account" opens the page of Karida Cloud that explains how to delete it and leads to the button. Google Play and the App Store ask for a way to start this in the app.
 - Tests use `test/fake_cloud.dart` instead of a server.
+
+## Invitations
+
+An invitation is the standard data of Meshtastic behind our address: `https://karida.jp/join/#<data>`, or `https://karida.jp/join/?add=true#<data>`. The app reads this and the same with `https://meshtastic.org/e/`, by scanning and pasting. The official Meshtastic app accepts only its own address, so "Invite" has a choice between the two apps, starting with Karida Mesh.
+
+- The part behind the `#` holds the key of the team. Browsers do not send it to a server. Never put it into the query, a log or a report. The page at our address keeps it in the browser, where the address also stays in the history.
+- A tapped link only opens the page that shows the team and asks. It is untrusted: `TeamLink.parse` checks it like a scanned one.
+- Android: `LinkActivity` takes the link, so that the key never gets into the list of recent apps. It works while `https://karida.jp/.well-known/assetlinks.json` names the fingerprint of the key Google Play signs with. Builds signed with another key open the page in the browser. To test one: `adb shell pm set-app-links --package jp.karida.mesh 1 karida.jp`, then `adb shell pm set-app-links-user-selection --user 0 --package jp.karida.mesh true karida.jp`.
+- iPhone: the code is there, but a tap still opens the page in the browser. Missing: the Apple team id in `https://karida.jp/.well-known/apple-app-site-association`, "Associated Domains" switched on for `jp.karida.mesh` in the Apple account, and `CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements` in the three configurations of the target "Runner". The last one waits, because without a paid account Xcode then cannot sign the app.
+- The address is in `TeamLink.karida`, `AndroidManifest.xml`, `LinkActivity.kt`, `AppDelegate.swift` and `Runner.entitlements`. It never changes: links that were sent stay in use.
 
 ## iPhone
 

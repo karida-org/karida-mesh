@@ -25,6 +25,9 @@ class InviteScreen extends StatefulWidget {
 class _InviteScreenState extends State<InviteScreen> {
   bool _newDevice = false;
 
+  /// For the official Meshtastic app instead of this one.
+  bool _official = false;
+
   Future<void> _share(BuildContext button, Uri link) async {
     // An iPad shows the menu next to the button.
     final box = button.findRenderObject()! as RenderBox;
@@ -59,7 +62,7 @@ class _InviteScreenState extends State<InviteScreen> {
     final radio = radioText(t, d);
     final link = TeamLink.invite(d, replace: _newDevice && radio != null);
     if (link == null) return [Text(t.cannotInvite)];
-    final uri = link.toUri();
+    final uri = link.toUri(official: _official);
     return [
       DemoNote(widget.c, t.demoInvite),
       Text(
@@ -80,11 +83,28 @@ class _InviteScreenState extends State<InviteScreen> {
         style: TextStyle(color: MeshColors.of(context).warning),
       ),
       const SizedBox(height: 16),
+      Text(t.whichApp),
+      const SizedBox(height: 8),
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(value: false, label: Text('Karida Mesh')),
+          ButtonSegment(value: true, label: Text('Meshtastic')),
+        ],
+        selected: {_official},
+        onSelectionChanged: (v) => setState(() => _official = v.single),
+      ),
+      const SizedBox(height: 16),
       Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 320),
           child: QrView('$uri', label: t.qrLabel),
         ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        _official ? t.forMeshtastic : t.forKaridaMesh,
+        style: TextStyle(color: MeshColors.of(context).muted),
       ),
       const SizedBox(height: 16),
       if (radio != null) ...[

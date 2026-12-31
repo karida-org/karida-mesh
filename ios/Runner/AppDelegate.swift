@@ -11,6 +11,10 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate {
   private let location = LocationQuestion()
   private let place = PlaceStream()
+  /// A tapped invitation, until the Dart code asks for it. Only in memory: it holds a key.
+  private var link: String?
+  private lazy var phone = FlutterMethodChannel(
+    name: "mesh/phone", binaryMessenger: engine.binaryMessenger)
   let engine = FlutterEngine(name: "main", project: nil, allowHeadlessExecution: true)
 
   override func application(
@@ -22,9 +26,11 @@ import UserNotifications
     let byBluetooth = launchOptions?[.bluetoothCentrals] != nil
     engine.run()
     GeneratedPluginRegistrant.register(with: engine)
-    FlutterMethodChannel(name: "mesh/phone", binaryMessenger: engine.binaryMessenger)
-      .setMethodCallHandler { [location] call, result in
+    phone.setMethodCallHandler { [weak self, location] call, result in
         switch call.method {
+        case "takeLink":
+          result(self?.link)
+          self?.link = nil
         case "info":
           let device = UIDevice.current
           result([
@@ -59,6 +65,17 @@ import UserNotifications
     FlutterEventChannel(name: "mesh/place", binaryMessenger: engine.binaryMessenger)
       .setStreamHandler(place)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Every link the system gives to the app comes here. What is in it is checked in the Dart code.
+  func open(_ activity: NSUserActivity) {
+    guard activity.activityType == NSUserActivityTypeBrowsingWeb,
+      let url = activity.webpageURL, url.scheme == "https",
+      url.host?.lowercased() == "karida.jp", ["/join", "/join/"].contains(url.path),
+      url.absoluteString.count <= 5000
+    else { return }
+    link = url.absoluteString
+    phone.invokeMethod("linkArrived", arguments: nil)
   }
 
   /// The map package keeps everything in this file and its helpers.

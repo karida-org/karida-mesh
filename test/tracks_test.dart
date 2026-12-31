@@ -4,10 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
+import 'package:karida_mesh/app/join_confirm_screen.dart';
 import 'package:karida_mesh/app/map/tracks/track_recorder.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
 import 'package:karida_mesh/data/track.dart';
 import 'package:karida_mesh/main.dart';
+import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
+import 'package:karida_mesh/team/team_link.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'simple_areas.dart';
@@ -22,6 +25,9 @@ void main() {
   late String location;
   late bool saver;
 
+  /// An invitation that waits on the phone.
+  String? waiting;
+
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const phoneChannel = MethodChannel('mesh/phone');
@@ -31,10 +37,12 @@ void main() {
     phone = TrackPhoneMock(DateTime.now());
     location = 'granted';
     saver = false;
+    waiting = null;
     messenger.setMockMethodCallHandler(phoneChannel, (m) async {
       return switch (m.method) {
         'location' => location,
         'info' => {'lowPower': saver},
+        'takeLink' => waiting,
         _ => throw MissingPluginException(),
       };
     });
@@ -267,6 +275,94 @@ void main() {
     expect(find.text('The recording was interrupted'), findsNothing);
     expect(find.text('Recording paused'), findsOneWidget);
     await close(t);
+  });
+
+  group('an invitation is tapped outside of the app', () {
+    Future<void> invitation(WidgetTester t) async {
+      final team = ChannelSettings(name: 'Hike', psk: List.filled(32, 7));
+      c.openLink.value = '${TeamLink([team]).toUri()}';
+      await t.pumpAndSettle();
+      expect(find.byType(JoinConfirmScreen), findsOneWidget);
+    }
+
+    Future<void> back(WidgetTester t) async {
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.byType(JoinConfirmScreen), findsNothing);
+      expect(t.takeException(), isNull);
+    }
+
+    testWidgets('during a recording: it goes on', (t) async {
+      await open(t);
+      await toMap(t);
+      await start(t);
+      await found(t);
+      await invitation(t);
+      expect(c.recorder.state, TrackState.recording);
+      await walk(t, 100);
+      expect(c.recorder.metres, closeTo(100, 0.1));
+      await back(t);
+      expect(find.text('Recording your track'), findsOneWidget);
+      expect(find.text('100 m'), findsOneWidget);
+      // Finished in the notification while the invitation is there.
+      await invitation(t);
+      await phone.tap('finish');
+      await t.pumpAndSettle();
+      expect(find.byType(JoinConfirmScreen), findsOneWidget);
+      await back(t);
+      expect(find.text('Track saved'), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('while a track waits for its name', (t) async {
+      await open(t);
+      await toMap(t);
+      await start(t);
+      await found(t);
+      await tap(t, find.text('Finish'));
+      await t.enterText(find.byType(TextField), 'To the');
+      await invitation(t);
+      expect(c.tracks.all().single.name, 'To the');
+      await back(t);
+      expect(find.text('Track saved'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'To the hut');
+      expect(c.tracks.all().single.name, 'To the hut');
+      await close(t);
+    });
+
+    testWidgets('over the question about a recording: it is asked again', (
+      t,
+    ) async {
+      seed(ended: false);
+      await open(t);
+      expect(find.text('The recording was interrupted'), findsOneWidget);
+      await invitation(t);
+      expect(find.text('The recording was interrupted'), findsNothing);
+      expect(c.recorder.state, TrackState.interrupted);
+      await back(t);
+      expect(find.text('The recording was interrupted'), findsOneWidget);
+      // The same with a notification about a message.
+      c.openTalk.value = 'nobody';
+      await t.pumpAndSettle();
+      expect(find.text('The recording was interrupted'), findsOneWidget);
+      await tap(t, find.text('Continue recording'));
+      expect(c.recorder.state, TrackState.recording);
+      expect(c.recorder.metres, 6840);
+      await close(t);
+    });
+
+    testWidgets('it starts the app after an interruption', (t) async {
+      seed(ended: false);
+      final team = ChannelSettings(name: 'Hike', psk: List.filled(32, 7));
+      waiting = '${TeamLink([team]).toUri()}';
+      await open(t);
+      expect(find.byType(JoinConfirmScreen), findsOneWidget);
+      await back(t);
+      expect(find.text('The recording was interrupted'), findsOneWidget);
+      await tap(t, find.text('Finish here'));
+      expect(find.text('Track saved'), findsOneWidget);
+      await close(t);
+    });
   });
 
   testWidgets('list, details, new name, on the map, delete', (t) async {
