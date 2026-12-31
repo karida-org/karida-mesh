@@ -75,7 +75,7 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<!-- Apple's question about encryption. The app has only standard methods
-	     (https and hashes), and its source is public. The radio encrypts the
+	     (https, hashes and the Keychain), and its source is public. The radio encrypts the
 	     messages, not the app. NO holds only while the app is not offered in
 	     France: there, Apple asks for a French declaration first. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
