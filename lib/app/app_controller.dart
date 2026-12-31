@@ -528,7 +528,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The user has deleted this waypoint of the phone.
   void forgetSent(Waypoint w) {
-    store.teamWaypoints.forget(w.id);
+    _demo?.teamWaypoints.forget(w.id);
+    _kept.teamWaypoints.forget(w.id);
     if (!_disposed) notifyListeners();
   }
 
@@ -539,6 +540,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// From a message to the map, also if it was hidden there.
   void showWaypoint(TeamWaypoint w) {
+    // The message may be on the screen for longer than the waypoint.
+    if (w.isOver(DateTime.now())) return notifyListeners();
     if (w.hidden) hideWaypoint(w, hidden: false);
     openWaypoint.value = w.id;
   }

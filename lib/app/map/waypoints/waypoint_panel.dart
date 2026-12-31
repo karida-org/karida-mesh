@@ -1,13 +1,17 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/message.dart';
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../radio/place.dart';
 import '../../../theme/mesh_theme.dart';
+import '../../app_controller.dart';
+import '../../team_text.dart';
 import '../geo.dart';
 import '../map_panel.dart';
 import '../map_text.dart';
+import 'team_waypoint_panel.dart' show untilText;
 import 'waypoint_kinds.dart';
 
 /// How far a waypoint is. Null if the own place is not known well enough.
@@ -40,15 +44,23 @@ class WaypointPanel extends StatelessWidget {
     required this.onClose,
     required this.onEdit,
     required this.onDelete,
+    required this.c,
+    required this.onSend,
     super.key,
   });
+  final AppController c;
   final Waypoint w;
   final Spot? own;
-  final VoidCallback onClose, onEdit, onDelete;
+  final VoidCallback onClose, onEdit, onDelete, onSend;
 
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
+    final sent = c.sentToTeam(w);
+    final message = sent == null ? null : c.messageOf(sent);
+    final old = sent?.differs(w) ?? false;
+    final problem = c.waypointProblem;
+    final again = old || message?.delivery == Delivery.failed;
     return MapPanel(
       title: w.title(t),
       lines: waypointLines(
@@ -66,9 +78,44 @@ class WaypointPanel extends StatelessWidget {
               t.waypointMade,
               DateFormat.yMMMd(t.localeName).add_Hm().format(w.made),
             ),
-            PanelRow(t.whoSees, t.onlyMe),
+            PanelRow(
+              t.whoSees,
+              sent != null
+                  ? t.theTeam(teamOf(t, c.current!))
+                  : c.sentTo(w).isEmpty
+                  ? t.onlyMe
+                  : t.anotherTeam,
+            ),
+            if (sent != null)
+              PanelRow(t.waypointUntil, untilText(t, sent.until)),
+            if (message != null)
+              PanelRow(
+                t.waypointSent,
+                '${deliveryText(t, message)}, '
+                '${DateFormat.MMMd(t.localeName).add_Hm().format(message.time)}',
+              ),
           ],
         ),
+        if (old)
+          Text(
+            t.oldVersion,
+            style: TextStyle(color: MeshColors.of(context).warning),
+          ),
+        // Without a device there is no team.
+        if (c.teamTalk != null && (sent == null || again)) ...[
+          if (problem != null)
+            Text(switch (problem) {
+              WaypointProblem.public => t.sendNotPublic,
+              WaypointProblem.notSetUp => t.notSetUp,
+              WaypointProblem.notConnected => t.sendWhenConnected,
+            }, style: TextStyle(color: MeshColors.of(context).muted)),
+          if (problem != WaypointProblem.public)
+            FilledButton.icon(
+              onPressed: problem == null ? onSend : null,
+              icon: const Icon(Icons.send_rounded),
+              label: Text(sent == null ? t.sendToTeam : t.sendAgain),
+            ),
+        ],
         Row(
           spacing: 12,
           children: [

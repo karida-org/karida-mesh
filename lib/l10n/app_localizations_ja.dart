@@ -1225,7 +1225,8 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get waypointsEmpty => '車を止めた場所やわななど、また来たい場所に目印を付けられます。目印はほかの人には送りません。';
+  String get waypointsEmpty =>
+      '車を止めた場所やわななど、また来たい場所に目印を付けられます。目印は自分だけに見え、必要なものだけをチームに送れます。';
 
   @override
   String get addWaypoint => '目印を付ける';
@@ -1291,10 +1292,77 @@ class L10nJa extends L10n {
   String get onlyMe => '自分だけ';
 
   @override
+  String get sendToTeam => 'チームに送る';
+
+  @override
+  String get sendToTeamAsk => 'チームに送りますか？';
+
+  @override
+  String sendsExact(String team) {
+    return 'チーム「$team」の全員に、正確な位置を無線で送ります。';
+  }
+
+  @override
+  String theTeam(String team) {
+    return 'チーム「$team」';
+  }
+
+  @override
+  String shortened(String text) {
+    return '無線で送れる長さには限りがあります。チームには次のように届きます：$text';
+  }
+
+  @override
+  String get anotherTeam => '別のチーム';
+
+  @override
+  String get waypointSent => '送信';
+
+  @override
+  String get untilTomorrow => '明日';
+
+  @override
+  String get untilDays => '3日間';
+
+  @override
+  String get oldVersion => 'チームには、変更前の目印が表示されています。';
+
+  @override
+  String get sendWhenConnected => 'デバイスとつながると、チームに送れます。';
+
+  @override
+  String get sendNotPublic => '公開チャンネルでは目印を送れません。近くの誰もが正確な位置を読めるためです。';
+
+  @override
+  String get saveAndSend => '保存してチームに送る';
+
+  @override
+  String get changeStays => '変更は送信しません。チームには、変更前の目印が表示されたままになります。';
+
+  @override
+  String get deleteForTeam => 'チーム全員の地図から削除';
+
+  @override
+  String get deleteOnlyMine => '自分の地図からだけ削除';
+
+  @override
+  String get deleteTeamNote => '無線が届かなかった人の地図には、残ることがあります。';
+
+  @override
+  String get deleteTeamHow => 'チームの地図からも削除するには、送信したデバイスとつないでください。';
+
+  @override
+  String get deleteTeamFailed => '削除できませんでした。デバイスにメッセージを渡せませんでした。もう一度お試しください。';
+
+  @override
+  String get otherTeamKeeps =>
+      '別のチームの地図には、表示期限まで残ります。このスマートフォンでは、削除すると元に戻せません。';
+
+  @override
   String get waypointBy => '付けた人';
 
   @override
-  String get waypointUntil => '表示する期間';
+  String get waypointUntil => '表示期限';
 
   @override
   String get untilToday => '今日';
@@ -1306,7 +1374,7 @@ class L10nJa extends L10n {
   String get keepForMe => '自分用に残す';
 
   @override
-  String get hideWaypoint => '地図から消す';
+  String get hideWaypoint => '地図に表示しない';
 
   @override
   String get waypointOver => 'この目印は表示期間が終わったか、削除されました';
@@ -1315,7 +1383,7 @@ class L10nJa extends L10n {
   String get keptForMe => '自分用に残しました。ほかの人には見えず、期限もありません。';
 
   @override
-  String get hiddenWaypoint => '地図から消しました。もう一度見るときは、メッセージから開いてください。';
+  String get hiddenWaypoint => 'この地図では非表示にしました。もう一度見るときは、メッセージから開いてください。';
 
   @override
   String get kindPlace => '場所';

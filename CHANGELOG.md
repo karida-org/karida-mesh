@@ -4,6 +4,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- Send a waypoint to your team, change it, or delete it for everybody. You choose how long the team sees it, first until the end of the day. Without that, a waypoint stays on your phone as before
 - Waypoints from others in the team arrive in the messages, with a notification, and are on the map until they end. Keep a copy for yourself, or hide one. The official Meshtastic apps send the same kind of waypoint
 - The line at the top shows the name of your device. A tap opens its battery, team, model and firmware. If it is not connected, one tap on "Connect" is enough
 - Choose how exactly your track is recorded: "Detailed", "Balanced", "Long battery", or "Same as my device" with the settings read from your device. The app only reads them

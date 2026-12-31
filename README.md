@@ -18,7 +18,8 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too
 - Search for places in Japan by name, in Japanese, kana and Latin letters. Not for addresses, and only with internet. A found place can become a waypoint
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
-- Waypoints of the user, with name, icon and note, on the map and in a list. Not sent to anybody yet. On an iPhone they are part of the user's own backup, like the messages
+- Waypoints of the user, with name, icon and note, on the map and in a list. Only sent if the user chooses it. On an iPhone they are part of the user's own backup, like the messages
+- Send a waypoint to the team, with an end, change it, or delete it for everybody. Only the device that sent it can change it. Not on the public channel
 - Waypoints from others in the team, in the messages and on the map until they end. The standard Meshtastic message. Keep a copy, or hide one
 - Tracks of the own way, only on Android so far: record, pause, finish, name, see on the map, share as a GPX file. Kept on the phone, not sent to anybody. Works without a device, an account or a signal
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
@@ -26,7 +27,7 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, remove one, undo, and invite others. Standard Meshtastic links, only radio settings for Japan.
 - Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device.
 
-It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, ping, sending the own place, sending waypoints, recording tracks on an iPhone, using data from Karida Cloud.
+It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, ping, sending the own place, recording tracks on an iPhone, using data from Karida Cloud.
 
 ## Code
 

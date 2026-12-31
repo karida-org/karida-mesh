@@ -33,7 +33,7 @@ class TeamWaypoint {
   final String name, note;
   final WaypointKind kind;
 
-  /// Who set it, and when it came or was changed.
+  /// Who set it or changed it last, and when that came.
   final int from;
   final DateTime time;
 
@@ -139,8 +139,7 @@ class TeamWaypoint {
   }
 
   /// Without an end the apps send nothing, or the largest number there is.
-  static DateTime? endOf(mesh.Waypoint w) =>
-      w.expire == 0 || w.expire >= _never
+  static DateTime? endOf(mesh.Waypoint w) => w.expire == 0 || w.expire >= _never
       ? null
       : DateTime.fromMillisecondsSinceEpoch(w.expire * 1000);
 

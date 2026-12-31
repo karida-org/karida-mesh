@@ -1324,7 +1324,7 @@ class L10nEn extends L10n {
 
   @override
   String get waypointsEmpty =>
-      'Set a waypoint to find a place again, for example your car or a trap. Waypoints are not sent to anybody.';
+      'Set a waypoint to find a place again, for example your car or a trap. Only you see them, unless you send one to your team.';
 
   @override
   String get addWaypoint => 'Set a waypoint';
@@ -1390,6 +1390,80 @@ class L10nEn extends L10n {
 
   @override
   String get onlyMe => 'Only me';
+
+  @override
+  String get sendToTeam => 'Send to the team';
+
+  @override
+  String get sendToTeamAsk => 'Send it to the team?';
+
+  @override
+  String sendsExact(String team) {
+    return 'Sends the exact place by radio to everybody in the team \"$team\".';
+  }
+
+  @override
+  String theTeam(String team) {
+    return 'Team \"$team\"';
+  }
+
+  @override
+  String shortened(String text) {
+    return 'A radio message has little room. The team sees: $text';
+  }
+
+  @override
+  String get anotherTeam => 'Another of your teams';
+
+  @override
+  String get waypointSent => 'Sent';
+
+  @override
+  String get untilTomorrow => 'Tomorrow';
+
+  @override
+  String get untilDays => '3 days';
+
+  @override
+  String get oldVersion =>
+      'The team still sees it as it was before your change.';
+
+  @override
+  String get sendWhenConnected =>
+      'You can send it to the team when your device is connected.';
+
+  @override
+  String get sendNotPublic =>
+      'Waypoints cannot be sent on this public channel. Everybody nearby could read the exact place.';
+
+  @override
+  String get saveAndSend => 'Save and send to the team';
+
+  @override
+  String get changeStays =>
+      'The change is not sent. The team still sees it as it was before.';
+
+  @override
+  String get deleteForTeam => 'Delete for the whole team';
+
+  @override
+  String get deleteOnlyMine => 'Delete only on my map';
+
+  @override
+  String get deleteTeamNote =>
+      'It may stay on the map of people the radio does not reach.';
+
+  @override
+  String get deleteTeamHow =>
+      'To delete it for the team as well, connect the device that sent it.';
+
+  @override
+  String get deleteTeamFailed =>
+      'Not deleted. The device did not take the message. Please try again.';
+
+  @override
+  String get otherTeamKeeps =>
+      'Another of your teams still sees it until its time is over. Here it cannot be undone.';
 
   @override
   String get waypointBy => 'Set by';

@@ -1,18 +1,25 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
+import '../../app_controller.dart';
+import '../../safety/chat_rules.dart';
+import '../../team_text.dart';
 import '../geo.dart';
 import '../map_input.dart';
 import '../map_settings.dart';
 import 'place_screen.dart';
+import 'send_waypoint.dart';
 import 'waypoint_kinds.dart';
 import 'waypoints.dart';
 
 /// Name, icon and note of a waypoint. Closes with it when it is stored.
 class WaypointForm extends StatefulWidget {
   const WaypointForm(
+    this.c,
     this.waypoints, {
     required this.map,
     required this.settings,
@@ -21,6 +28,7 @@ class WaypointForm extends StatefulWidget {
     this.name = '',
     super.key,
   });
+  final AppController c;
   final Waypoints waypoints;
   final MapBuilder map;
   final MapSettings settings;
@@ -49,8 +57,21 @@ class _WaypointFormState extends State<WaypointForm> {
   late Spot _at = widget.at;
   bool _failed = false;
 
+  /// The team has the waypoint that is being changed.
+  late final _sent = switch (widget.old) {
+    null => null,
+    final old => widget.c.sentToTeam(old),
+  };
+  late bool _team = _sent != null;
+  late ShowUntil _until = ShowUntil.of(_sent);
+  late final _talk = widget.c.teamTalk;
+
+  bool get _maySend =>
+      widget.c.waypointProblem == null && widget.c.teamTalk == _talk;
+
   @override
   void dispose() {
+    widget.c.removeListener(_redraw);
     _name.dispose();
     _note.dispose();
     super.dispose();
@@ -61,6 +82,8 @@ class _WaypointFormState extends State<WaypointForm> {
     super.initState();
     _name.addListener(_redraw);
     _note.addListener(_redraw);
+    // The connection may come and go.
+    widget.c.addListener(_redraw);
   }
 
   void _redraw() => setState(() {});
@@ -112,7 +135,17 @@ class _WaypointFormState extends State<WaypointForm> {
     _mover.go(MapCamera(at, _zoom));
   }
 
-  void _save() {
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_saving) return;
+    _saving = true;
+    if (_team && _maySend && !await askForRules(context, widget.c)) {
+      _saving = false;
+      return;
+    }
+    if (!mounted) return;
+    _saving = false;
     final t = L10n.of(context);
     final saved = widget.waypoints.save(
       Waypoint(
@@ -125,7 +158,13 @@ class _WaypointFormState extends State<WaypointForm> {
         made: widget.old?.made ?? DateTime.now(),
       ),
     );
-    if (saved != null) return Navigator.pop(context, saved);
+    if (saved != null) {
+      if (_team && _maySend) {
+        final until = _until.from(DateTime.now());
+        unawaited(widget.c.sendWaypoint(saved, until: until));
+      }
+      return Navigator.pop(context, saved);
+    }
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(t.waypointFailed)));
   }
@@ -150,7 +189,7 @@ class _WaypointFormState extends State<WaypointForm> {
               final low = box.maxHeight < 300;
               final save = FilledButton(
                 onPressed: _save,
-                child: Text(t.saveWaypoint),
+                child: Text(_team && _maySend ? t.saveAndSend : t.saveWaypoint),
               );
               return Column(
                 children: [
@@ -194,12 +233,7 @@ class _WaypointFormState extends State<WaypointForm> {
                               counterText: '',
                             ),
                           ),
-                          Text(
-                            t.onlyThisPhone,
-                            style: TextStyle(
-                              color: MeshColors.of(context).muted,
-                            ),
-                          ),
+                          ..._who(t, label),
                           if (low) save,
                         ],
                       ),
@@ -218,6 +252,35 @@ class _WaypointFormState extends State<WaypointForm> {
       ),
     );
   }
+
+  /// Only for me at first. Without a connection there is nothing to choose.
+  List<Widget> _who(L10n t, TextStyle label) => [
+    if (_maySend) ...[
+      Text(t.whoSees, style: label),
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: [
+          ButtonSegment(value: false, label: Text(t.onlyMe)),
+          ButtonSegment(value: true, label: Text(t.tabTeam)),
+        ],
+        selected: {_team},
+        onSelectionChanged: (s) => setState(() => _team = s.first),
+      ),
+    ],
+    if (_team && _maySend)
+      SendOptions(
+        team: teamOf(t, widget.c.current!),
+        name: _name.text,
+        note: _note.text,
+        until: _until,
+        onUntil: (u) => setState(() => _until = u),
+      )
+    else
+      Text(
+        _sent == null ? t.onlyThisPhone : t.changeStays,
+        style: TextStyle(color: MeshColors.of(context).muted),
+      ),
+  ];
 
   /// Only to look at. The page scrolls when somebody pulls here.
   Widget _preview(L10n t) => ExcludeSemantics(

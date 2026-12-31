@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../app_controller.dart';
 import '../geo.dart';
 import '../gpx/share_gpx.dart';
 import '../map_input.dart';
@@ -16,10 +17,12 @@ import 'waypoints_screen.dart';
 /// step returns the waypoint the map should show then, or null.
 class WaypointFlow {
   const WaypointFlow(
+    this.c,
     this.waypoints, {
     required this.map,
     required this.settings,
   });
+  final AppController c;
   final Waypoints waypoints;
   final MapBuilder map;
   final MapSettings settings;
@@ -65,7 +68,10 @@ class WaypointFlow {
           map: map,
           settings: settings,
           from: from,
-          pins: [for (final w in waypoints.all) Pin.of(w)],
+          pins: [
+            for (final w in waypoints.all)
+              Pin.of(w, team: c.sentToTeam(w) != null),
+          ],
           toOwn: toOwn,
         ),
       ),
@@ -84,6 +90,7 @@ class WaypointFlow {
   }) => Navigator.of(context).push(
     MaterialPageRoute<Waypoint>(
       builder: (_) => WaypointForm(
+        c,
         waypoints,
         map: map,
         settings: settings,
@@ -96,24 +103,66 @@ class WaypointFlow {
 
   Future<void> delete(BuildContext context, Waypoint w) async {
     final t = L10n.of(context);
-    final yes = await showDialog<bool>(
+    final sent = c.sentToTeam(w);
+    final choice = await showDialog<_Delete>(
       context: context,
-      builder: (x) => AlertDialog(
-        title: Text(t.deleteAreaAsk(w.title(t))),
-        content: Text(t.deleteWaypointNote),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(x), child: Text(t.cancel)),
-          TextButton(
-            onPressed: () => Navigator.pop(x, true),
-            child: Text(t.deleteArea),
-          ),
-        ],
+      builder: (x) => sent == null
+          ? AlertDialog(
+              title: Text(t.deleteAreaAsk(w.title(t))),
+              content: Text(
+                c.sentTo(w).isEmpty ? t.deleteWaypointNote : t.otherTeamKeeps,
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(x),
+                  child: Text(t.cancel),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(x, _Delete.here),
+                  child: Text(t.deleteArea),
+                ),
+              ],
+            )
+          : _askTeam(x, t, w, mayEnd: c.mayEnd(sent)),
+    );
+    if (choice == null) return;
+    final ended = choice == _Delete.here || await c.endWaypoint(sent!);
+    if (ended && waypoints.delete(w)) {
+      c.forgetSent(w);
+      return clearSharedFiles();
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ended ? t.deleteWaypointFailed : t.deleteTeamFailed),
       ),
     );
-    if (!(yes ?? false)) return;
-    if (waypoints.delete(w)) return clearSharedFiles();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(t.deleteWaypointFailed)));
   }
+
+  /// The team has it too.
+  Widget _askTeam(BuildContext x, L10n t, Waypoint w, {required bool mayEnd}) =>
+      AlertDialog(
+        scrollable: true,
+        title: Text(t.deleteAreaAsk(w.title(t))),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            Text(mayEnd ? t.deleteTeamNote : t.deleteTeamHow),
+            OutlinedButton(
+              onPressed: mayEnd ? () => Navigator.pop(x, _Delete.team) : null,
+              child: Text(t.deleteForTeam, textAlign: TextAlign.center),
+            ),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(x, _Delete.here),
+              child: Text(t.deleteOnlyMine, textAlign: TextAlign.center),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(x), child: Text(t.cancel)),
+        ],
+      );
 }
+
+enum _Delete { team, here }

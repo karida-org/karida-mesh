@@ -26,18 +26,25 @@ class TeamWaypointStore {
       hidden INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (talk, id)
     );
+    CREATE TABLE waypoint_packets (
+      sender INTEGER NOT NULL,
+      packet_id INTEGER NOT NULL,
+      time INTEGER NOT NULL,
+      PRIMARY KEY (sender, packet_id)
+    );
   ''';
 
   static const addOwn = 'ALTER TABLE team_waypoints ADD COLUMN own INTEGER;';
 
-  /// Those that have not ended, the newest first. Not from blocked people.
+  /// Those that have not ended, the newest first. Not from blocked people, and
+  /// not more than a map can show.
   List<TeamWaypoint> all(String talk) {
     final now = DateTime.now();
     return [
       for (final r in _db.select(
         'SELECT * FROM team_waypoints WHERE talk = ? '
         'AND sender NOT IN (SELECT num FROM blocked) '
-        'ORDER BY time DESC, id',
+        'ORDER BY time DESC, id LIMIT 200',
         [talk],
       ))
         if (_waypoint(r) case final w when !w.isOver(now)) w,
@@ -68,6 +75,23 @@ class TeamWaypointStore {
       .map(_waypoint)
       .firstOrNull;
 
+  /// False if this packet was here before. An old one that comes once more
+  /// must not undo a later change.
+  bool isNew({required int from, required int packetId}) {
+    if (packetId == 0) return true;
+    final now = DateTime.now();
+    _db
+      ..execute('DELETE FROM waypoint_packets WHERE time < ?', [
+        now.subtract(const Duration(days: 7)).millisecondsSinceEpoch,
+      ])
+      ..execute('INSERT OR IGNORE INTO waypoint_packets VALUES (?,?,?)', [
+        from,
+        packetId,
+        now.millisecondsSinceEpoch,
+      ]);
+    return _db.updatedRows > 0;
+  }
+
   /// Takes over what [from] sent. Returns the waypoint if there is something
   /// new to see.
   TeamWaypoint? receive(
@@ -96,12 +120,7 @@ class TeamWaypointStore {
       ]);
       return null;
     }
-    final next = TeamWaypoint.of(
-      w,
-      talk: talk,
-      from: old?.from ?? from,
-      time: time,
-    );
+    final next = TeamWaypoint.of(w, talk: talk, from: from, time: time);
     if (next == null) return null;
     final same =
         old != null &&

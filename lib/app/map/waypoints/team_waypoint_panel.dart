@@ -18,7 +18,11 @@ String untilText(L10n t, DateTime? until) {
   if (today && until.hour == 23 && until.minute == 59) return t.untilToday;
   return today
       ? DateFormat.Hm(t.localeName).format(until)
-      : DateFormat.MMMd(t.localeName).add_Hm().format(until);
+      : (until.year == now.year
+                ? DateFormat.MMMd(t.localeName)
+                : DateFormat.yMMMd(t.localeName))
+            .add_Hm()
+            .format(until);
 }
 
 /// A waypoint that somebody else in the team has set.
@@ -39,7 +43,7 @@ class TeamWaypointPanel extends StatelessWidget {
   final Spot? own;
   final VoidCallback onClose, onHide;
 
-  /// Null: it cannot be kept, because it is made up.
+  /// Null: it cannot be kept, because it is made up or was kept before.
   final VoidCallback? onKeep;
 
   @override
