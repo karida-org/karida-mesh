@@ -139,8 +139,9 @@ class TrackSource(private val app: MeshApp, messenger: BinaryMessenger) :
             .setMinUpdateIntervalMillis(every)
             .setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY)
             .build()
-        // Only satellites before Android 12: networks are too rough for a line.
-        val provider = if (Build.VERSION.SDK_INT >= 31 && LocationManager.FUSED_PROVIDER in manager.allProviders) {
+        // Only satellites before Android 12: networks are too rough for a line. Also
+        // for a rest: the first position of the other one comes after twice the time.
+        val provider = if (!resting && Build.VERSION.SDK_INT >= 31 && LocationManager.FUSED_PROVIDER in manager.allProviders) {
             LocationManager.FUSED_PROVIDER
         } else {
             LocationManager.GPS_PROVIDER
