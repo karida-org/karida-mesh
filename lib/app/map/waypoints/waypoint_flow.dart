@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../geo.dart';
+import '../gpx/share_gpx.dart';
 import '../map_input.dart';
 import '../map_settings.dart';
 import 'place_screen.dart';
@@ -109,7 +110,9 @@ class WaypointFlow {
         ],
       ),
     );
-    if (!(yes ?? false) || waypoints.delete(w) || !context.mounted) return;
+    if (!(yes ?? false)) return;
+    if (waypoints.delete(w)) return clearSharedFiles();
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(t.deleteWaypointFailed)));
   }

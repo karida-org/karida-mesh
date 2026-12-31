@@ -28,6 +28,7 @@ import 'search/search_screen.dart';
 import 'tracks/recording_panel.dart';
 import 'tracks/track_actions.dart';
 import 'tracks/track_flow.dart';
+import 'tracks/track_pace.dart';
 import 'tracks/track_panel.dart';
 import 'tracks/track_phone.dart';
 import 'tracks/tracks.dart';
@@ -381,7 +382,12 @@ class _MapPageState extends State<MapPage> {
   Future<void> _record() async {
     _close();
     final runs = await _overMap(
-      () => startTrack(context, widget.c.recorder, _settings),
+      () => startTrack(
+        context,
+        widget.c.recorder,
+        _settings,
+        DevicePace.of(widget.c.data),
+      ),
     );
     // The recording needs the own place, so the map may show it too.
     if (runs && mounted && widget.visible) await _showOwn();

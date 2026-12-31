@@ -26,9 +26,17 @@ class TrackBar extends StatelessWidget {
     // Green only as long as positions really arrive.
     final trouble = trackTrouble(t, recorder);
     final well = runs && trouble == null;
-    final color = well ? scheme.primary : MeshColors.of(context).warning;
+    // Neither good nor a reason to worry.
+    final unseen = well && recorder.signal == TrackSignal.unseen;
+    final color = unseen
+        ? MeshColors.of(context).muted
+        : well
+        ? scheme.primary
+        : MeshColors.of(context).warning;
     return Material(
-      color: well ? scheme.secondaryContainer : color.withValues(alpha: 0.12),
+      color: well && !unseen
+          ? scheme.secondaryContainer
+          : color.withValues(alpha: 0.12),
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -46,7 +54,13 @@ class TrackBar extends StatelessWidget {
                   liveRegion: true,
                   child: Text(
                     switch (recorder.state) {
-                      TrackState.recording => trouble ?? t.trackRunning,
+                      TrackState.recording =>
+                        trouble ??
+                            switch (recorder.signal) {
+                              TrackSignal.resting => t.trackResting,
+                              TrackSignal.unseen => t.trackSearching,
+                              _ => t.trackRunning,
+                            },
                       TrackState.paused => t.trackPaused,
                       _ => t.trackStopped,
                     },

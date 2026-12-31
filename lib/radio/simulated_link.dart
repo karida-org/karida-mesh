@@ -472,6 +472,16 @@ class SimulatedLink implements MeshLink {
       if (!answerIncomplete) FromRadio(config: Config(lora: current.lora)),
       FromRadio(
         config: Config(
+          position: Config_PositionConfig(
+            positionBroadcastSmartEnabled: true,
+            broadcastSmartMinimumDistance: 100,
+            broadcastSmartMinimumIntervalSecs: 30,
+            gpsUpdateInterval: 30,
+          ),
+        ),
+      ),
+      FromRadio(
+        config: Config(
           security: Config_SecurityConfig(
             privateKey: secretBytes,
             adminKey: [secretBytes],

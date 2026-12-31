@@ -16,8 +16,8 @@ class TrackPhone {
   static bool get supported => defaultTargetPlatform == TargetPlatform.android;
 
   /// [onAction]: "pause", "continue" and "finish" from the notification,
-  /// "off" and "on" when somebody switches location, and "refused" when the
-  /// phone does not let the recording go on.
+  /// "off" and "on" when somebody switches location, "moved" at the end of a
+  /// [rest], and "refused" when the phone does not let the recording go on.
   void listen({
     required void Function(Fix f) onFix,
     required void Function(String action) onAction,
@@ -64,6 +64,14 @@ class TrackPhone {
       await _ask<String>('listen', every.inMilliseconds) == null
       ? null
       : TrackProblem.refused;
+
+  /// Whether the phone can feel that somebody starts to move.
+  Future<bool> canRest() async => await _ask<bool>('canRest') ?? false;
+
+  /// Positions only this often, until the phone feels a movement. Then it goes
+  /// on as before by itself, and says "moved". False if it cannot do that.
+  Future<bool> rest(Duration check) async =>
+      await _ask<bool>('rest', check.inMilliseconds) ?? false;
 
   /// The clock that nobody can set, in milliseconds. See [Fix.steady].
   Future<int?> clock() => _ask<int>('clock');

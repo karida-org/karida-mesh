@@ -8,15 +8,19 @@ import '../../../data/track.dart';
 import '../../../data/track_store.dart';
 import '../../../log/app_log.dart';
 import 'track_line.dart';
+import 'track_pace.dart';
 import 'track_phone.dart';
+import 'track_rest.dart';
 import 'track_shape.dart';
 import 'track_text.dart';
 
 /// [interrupted]: the app was closed in the middle of a recording.
 enum TrackState { idle, recording, paused, interrupted }
 
-/// Whether positions arrive. [off]: location is switched off.
-enum TrackSignal { good, searching, off }
+/// Whether positions arrive. [off]: location is switched off. [resting]: the
+/// person stands still, and all is well. [unseen]: also resting, but the phone
+/// finds no position any more, as in a building.
+enum TrackSignal { good, searching, off, resting, unseen }
 
 /// What came out of a recording. Without a [track], no position was found.
 class TrackEnd {
@@ -31,7 +35,6 @@ class TrackRecorder extends ChangeNotifier {
   TrackRecorder(this._store, this._log, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
-  static const every = Duration(seconds: 5);
   static const _minute = Duration(minutes: 1);
 
   final TrackStore _store;
@@ -47,6 +50,7 @@ class TrackRecorder extends ChangeNotifier {
 
   int? _id;
   TrackLine _line = TrackLine();
+  TrackPace get _pace => _line.pace;
   double get metres => _line.metres;
 
   /// Null while there is no recording.
@@ -87,7 +91,9 @@ class TrackRecorder extends ChangeNotifier {
     final now = _clock(), counted = _counted, since = _since;
     if (counted != null && now.isBefore(counted)) _counted = now;
     // A position is always a little old.
-    if (since != null && now.isBefore(since)) _since = now.subtract(every);
+    if (since != null && now.isBefore(since)) {
+      _since = now.subtract(_pace.every);
+    }
   }
 
   DateTime? _pausedAt;
@@ -96,15 +102,52 @@ class TrackRecorder extends ChangeNotifier {
   DateTime? get seen => _seen;
   DateTime? _seen;
 
+  /// GPS rests while the person stands still.
+  bool _resting = false;
+  late TrackRest _rest;
+
+  /// False after the phone has said that it does not feel movements.
+  bool _mayRest = true;
+  bool _restAsked = false;
+
+  Future<void> _lieDown() async {
+    if (!_mayRest || _restAsked || !TrackRest.fits(_pace)) return;
+    _restAsked = true;
+    _mayRest = await _phone.rest(TrackRest.check);
+    _restAsked = false;
+    // Paused or finished meanwhile: that has ended it on the phone too.
+    if (!_mayRest || _state != TrackState.recording || _disposed) return;
+    _resting = true;
+    _line.resting = TrackRest.check;
+    notifyListeners();
+    await _show();
+  }
+
+  void _getUp() {
+    _resting = false;
+    _rest.clear();
+    _line.resting = Duration.zero;
+  }
+
+  /// Moving again after a rest without positions, and none found yet.
+  bool _lost = false;
+
   bool _off = false;
   TrackSignal get signal {
     if (_off) return TrackSignal.off;
     final good = _line.lastGood, since = _since;
+    if (_resting) {
+      return good != null && _clock().difference(good) > TrackRest.patience
+          ? TrackSignal.unseen
+          : TrackSignal.resting;
+    }
     // A position from before the pause says nothing about now.
     if (good == null || since == null || good.isBefore(since)) {
       return TrackSignal.searching;
     }
-    return _clock().difference(good).abs() > _minute
+    if (_lost) return TrackSignal.searching;
+    final wait = _pace.every * 3;
+    return _clock().difference(good).abs() > (wait > _minute ? wait : _minute)
         ? TrackSignal.searching
         : TrackSignal.good;
   }
@@ -125,7 +168,18 @@ class TrackRecorder extends ChangeNotifier {
     final open = _store.open();
     if (open == null) return;
     _id = open.id;
-    _line = TrackLine.from(TrackShape.of(_store.points(open.id)), open.metres);
+    _line = TrackLine.from(
+      TrackShape.of(_store.points(open.id)),
+      open.metres,
+      switch (_store.pace(open.id)) {
+        (final every, final metres, final longest) => TrackPace(
+          every,
+          metres,
+          longest: longest,
+        ),
+        null => TrackPace.detailed,
+      },
+    );
     _before = open.time;
     _seen = _pausedAt = open.seen;
     _state = open.paused ? TrackState.paused : TrackState.interrupted;
@@ -162,32 +216,36 @@ class TrackRecorder extends ChangeNotifier {
   }
 
   /// Null if it worked.
-  Future<TrackProblem?> start() => _inTurn(() async {
-    if (_state != TrackState.idle) return null;
-    _off = false;
-    _line = TrackLine();
-    _before = Duration.zero;
-    _waiting.clear();
-    _full = false;
-    final int id;
-    try {
-      id = _store.begin(_clock());
-    } on SqliteException {
-      return TrackProblem.storage;
-    }
-    final refused = await _open();
-    if (refused != null) {
-      try {
-        _store.delete(id);
-      } on SqliteException {
-        // Then the app asks about it at the next start.
-      }
-      return refused;
-    }
-    _id = id;
-    await _run('start');
-    return null;
-  });
+  Future<TrackProblem?> start([TrackPace pace = TrackPace.detailed]) =>
+      _inTurn(() async {
+        if (_state != TrackState.idle) return null;
+        _off = false;
+        _line = TrackLine(pace);
+        _before = Duration.zero;
+        _waiting.clear();
+        _full = false;
+        final int id;
+        try {
+          id = _store.begin(
+            _clock(),
+            pace: (pace.every, pace.metres, pace.longest),
+          );
+        } on SqliteException {
+          return TrackProblem.storage;
+        }
+        final refused = await _open();
+        if (refused != null) {
+          try {
+            _store.delete(id);
+          } on SqliteException {
+            // Then the app asks about it at the next start.
+          }
+          return refused;
+        }
+        _id = id;
+        await _run('start');
+        return null;
+      });
 
   /// After a pause or an interruption. Null if it worked.
   Future<TrackProblem?> resume() => _inTurn(() async {
@@ -209,7 +267,7 @@ class TrackRecorder extends ChangeNotifier {
         : await _phone.begin(trackLine(phoneTexts, time, metres));
     if (refused != null) return refused;
     _served = true;
-    refused = await _phone.positions(every);
+    refused = await _phone.positions(_pace.every);
     // After a pause the notification stays, for the next try.
     if (refused != null && !served) await _close();
     return refused;
@@ -222,6 +280,10 @@ class TrackRecorder extends ChangeNotifier {
 
   Future<void> _run(String what) async {
     _steady = await _phone.clock();
+    _rest = TrackRest(_pace);
+    _mayRest = true;
+    _lost = false;
+    _getUp();
     _since = _counted = _clock();
     _state = TrackState.recording;
     _save();
@@ -234,8 +296,10 @@ class TrackRecorder extends ChangeNotifier {
   Future<void> pause() => _inTurn(() async {
     if (_state != TrackState.recording) return;
     _count(steady: await _phone.clock());
+    if (_line.end()) _keepPoint();
     _pausedAt = _clock();
     _stopClock();
+    _getUp();
     _state = TrackState.paused;
     _save();
     if (!_full) _stopTick();
@@ -261,6 +325,7 @@ class TrackRecorder extends ChangeNotifier {
     if (id == null) return true;
     if (_state == TrackState.recording) {
       _count(steady: await _phone.clock());
+      if (_line.end()) _keepPoint();
     }
     final at = _last();
     final empty = _line.isEmpty;
@@ -275,6 +340,7 @@ class TrackRecorder extends ChangeNotifier {
     }
     _stopClock();
     _stopTick();
+    _resting = false;
     _state = TrackState.idle;
     _id = null;
     _log.add('track', {'what': 'finish'});
@@ -332,8 +398,7 @@ class TrackRecorder extends ChangeNotifier {
   Future<void> _show() {
     final t = phoneTexts;
     _told = (_full, signal);
-    final text = trackTrouble(t, this) ?? trackLine(t, time, metres);
-    return _phone.show(text, paused: _state == TrackState.paused);
+    return _phone.show(trackNote(t, this), paused: _state == TrackState.paused);
   }
 
   /// What the notification says about this.
@@ -351,12 +416,36 @@ class TrackRecorder extends ChangeNotifier {
         _log.add('track', {'what': 'refused'});
         _served = false;
         unawaited(pause());
+      case 'moved':
+        // The phone looks for the position as before already.
+        if (!_resting) return;
+        _lost = signal == TrackSignal.unseen;
+        _getUp();
+        _line.wake(_clock());
+        notifyListeners();
+        unawaited(_show());
       case 'off' || 'on':
         _off = action == 'off';
         if (_state != TrackState.recording) return;
         notifyListeners();
         unawaited(_show());
     }
+  }
+
+  /// The last point of the line has to go to the disk.
+  void _keepPoint() {
+    final p = _line.last!;
+    _waiting.add(
+      TrackPoint(
+        part: _line.part,
+        time: p.time,
+        lat: p.at.lat,
+        lon: p.at.lon,
+        accuracy: p.at.accuracy,
+        height: p.height,
+        seaHeight: p.seaHeight,
+      ),
+    );
   }
 
   void _onFix(Fix f) {
@@ -366,19 +455,17 @@ class TrackRecorder extends ChangeNotifier {
     if (_state != TrackState.recording || f.time.isBefore(_since!)) return;
     _off = false;
     _count(steady: f.steady);
-    final kept = _line.add(f) == FixUse.kept;
-    if (kept) {
-      _waiting.add(
-        TrackPoint(
-          part: _line.part,
-          time: f.time,
-          lat: f.at.lat,
-          lon: f.at.lon,
-          accuracy: f.at.accuracy,
-          height: f.height,
-          seaHeight: f.seaHeight,
-        ),
-      );
+    final use = _line.add(f), kept = use == FixUse.kept;
+    if (kept || use == FixUse.still) _lost = false;
+    if (kept) _keepPoint();
+    if (_resting) {
+      // The phone felt nothing, but the person is somewhere else.
+      if (_rest.leaves(f)) {
+        _getUp();
+        unawaited(_phone.positions(_pace.every));
+      }
+    } else if (_rest.stays(f)) {
+      unawaited(_lieDown());
     }
     // The timer can sleep together with the phone, positions wake it up.
     if (kept || _clock().difference(_seen!) >= _minute) _save();

@@ -2,6 +2,10 @@ package jp.karida.mesh
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
+import android.hardware.TriggerEvent
+import android.hardware.TriggerEventListener
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
@@ -24,18 +28,40 @@ class TrackSource(private val app: MeshApp, messenger: BinaryMessenger) :
     private val channel = MethodChannel(messenger, "mesh/track").also { it.setMethodCallHandler(this) }
     private val manager = app.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
+    /**
+     * Feels that somebody starts to walk or drive, also with the screen off. It
+     * needs no permission, and it does not say what the person does. Not every
+     * phone has it.
+     */
+    private val sensors = app.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val motion: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
+
+    private val moved = object : TriggerEventListener() {
+        override fun onTrigger(event: TriggerEvent?) {
+            if (!resting) return
+            // At once and here: the phone may sleep again before Dart answers.
+            tell(if (listen(every) == null) "moved" else "refused")
+        }
+    }
+    private var resting = false
+
+    /** Between two positions while the person moves, in milliseconds. */
+    private var every = 0L
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "begin" -> result.success(begin(call.arguments as String))
             "listen" -> result.success(listen((call.arguments as Number).toLong()))
+            "canRest" -> result.success(motion != null)
+            "rest" -> result.success(rest((call.arguments as Number).toLong()))
             "clock" -> result.success(SystemClock.elapsedRealtime())
             "silent" -> {
-                LocationManagerCompat.removeUpdates(manager, this)
+                silent()
                 TrackReminder.watch(app, false)
                 result.success(null)
             }
             "end" -> {
-                LocationManagerCompat.removeUpdates(manager, this)
+                silent()
                 TrackReminder.watch(app, false)
                 TrackReminder.show(app, false)
                 KeepAliveService.track = null
@@ -76,23 +102,52 @@ class TrackSource(private val app: MeshApp, messenger: BinaryMessenger) :
 
     /** Returns null if it worked, otherwise the reason. */
     private fun listen(every: Long): String? = try {
+        this.every = every
+        stopResting()
+        request(every)
+        TrackReminder.watch(app, true)
+        null
+    } catch (e: RuntimeException) {
+        e.javaClass.simpleName
+    }
+
+    /** Positions only each [check] milliseconds until somebody moves. False if the phone cannot feel that. */
+    private fun rest(check: Long): Boolean = try {
+        // The sensor first: without it GPS must not rest.
+        resting = motion != null && sensors.requestTriggerSensor(moved, motion)
+        if (resting) request(check)
+        resting
+    } catch (e: RuntimeException) {
+        listen(every)
+        false
+    }
+
+    private fun stopResting() {
+        if (resting) sensors.cancelTriggerSensor(moved, motion)
+        resting = false
+    }
+
+    private fun silent() {
+        stopResting()
         LocationManagerCompat.removeUpdates(manager, this)
-        val request = LocationRequestCompat.Builder(every)
+    }
+
+    /** One each [wait] milliseconds, instead of what was asked for before. */
+    private fun request(wait: Long) {
+        LocationManagerCompat.removeUpdates(manager, this)
+        val request = LocationRequestCompat.Builder(wait)
             .setMinUpdateIntervalMillis(every)
             .setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY)
             .build()
-        // Only satellites before Android 12: networks are too rough for a line.
-        val provider = if (Build.VERSION.SDK_INT >= 31 && LocationManager.FUSED_PROVIDER in manager.allProviders) {
+        // Only satellites before Android 12: networks are too rough for a line. Also
+        // for a rest: the first position of the other one comes after twice the time.
+        val provider = if (!resting && Build.VERSION.SDK_INT >= 31 && LocationManager.FUSED_PROVIDER in manager.allProviders) {
             LocationManager.FUSED_PROVIDER
         } else {
             LocationManager.GPS_PROVIDER
         }
         LocationManagerCompat.requestLocationUpdates(manager, provider, request, this, Looper.getMainLooper())
-        TrackReminder.watch(app, true)
         if (!manager.isProviderEnabled(provider)) tell("off")
-        null
-    } catch (e: RuntimeException) {
-        e.javaClass.simpleName
     }
 
     override fun onLocationChanged(location: Location) {

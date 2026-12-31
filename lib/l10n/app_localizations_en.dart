@@ -1548,12 +1548,6 @@ class L10nEn extends L10n {
       'Record the way you walk, for example on a hike. Tracks are not sent to anybody.';
 
   @override
-  String get trackScreenOff => 'Goes on with the screen off';
-
-  @override
-  String get trackScreenOffMore => 'Also while you use other apps.';
-
-  @override
   String get trackPlaceOnly =>
       'Location in the background only while recording';
 
@@ -1622,6 +1616,101 @@ class L10nEn extends L10n {
 
   @override
   String get finishHere => 'Finish here';
+
+  @override
+  String get paceTitle => 'How exactly?';
+
+  @override
+  String get paceDetailed => 'Detailed';
+
+  @override
+  String get paceDetailedNote => 'Follows small bends too.';
+
+  @override
+  String get paceBalanced => 'Balanced';
+
+  @override
+  String get paceBalancedNote => 'Small bends can be missing.';
+
+  @override
+  String get paceLong => 'Long battery';
+
+  @override
+  String get paceLongNote =>
+      'A simpler line, and a distance that is a little too short.';
+
+  @override
+  String get paceDevice => 'Same as my device';
+
+  @override
+  String get paceDeviceNote => 'Read from your device.';
+
+  @override
+  String get paceDeviceRough =>
+      'Read from your device. The line will be rough: bends are cut off, and the distance is too short.';
+
+  @override
+  String get paceDeviceNone =>
+      'Connect your device first, so that the app can read its settings.';
+
+  @override
+  String paceDeviceRare(String time) {
+    return 'Your device looks for its position, or sends it, less often than every $time. That is not enough for a track.';
+  }
+
+  @override
+  String paceValues(String time, int metres) {
+    return 'Every $time, points at least $metres m apart';
+  }
+
+  @override
+  String paceRest(String time) {
+    return 'While you stand still, the recording rests and looks for your position less often, to save battery. A point is then kept about every $time.';
+  }
+
+  @override
+  String trackSeconds(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get trackResting => 'Recording, resting';
+
+  @override
+  String get trackRestingNote =>
+      'You are standing still, so the recording rests and looks for your position less often. It goes on as before when you move.';
+
+  @override
+  String trackRestingLine(String line) {
+    return '$line. Resting until you move.';
+  }
+
+  @override
+  String get trackLocationUse =>
+      'Karida Mesh uses your location to record your track, even when the app is closed or not in use.';
+
+  @override
+  String get paceDeviceFixed =>
+      'Your device sends its position at fixed times, however far you move. That does not fit a track.';
+
+  @override
+  String paceDeviceFar(int metres) {
+    return 'Your device waits for more than $metres m before it sends a new position. That is too far apart for a track.';
+  }
+
+  @override
+  String get trackUnseenNote =>
+      'The recording rests, and the phone finds no good position at the moment. That is normal in a building. It goes on when you move.';
+
+  @override
+  String trackUnseenLine(String line) {
+    return '$line. Resting, looking for your position.';
+  }
+
+  @override
+  String paceHours(int hours) {
+    return '$hours h';
+  }
 
   @override
   String get trackOff =>

@@ -50,7 +50,7 @@ class RecordingPanel extends StatelessWidget {
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.3,
               child: Text(
-                _note(t) ?? trackLine(t, recorder.time, recorder.metres),
+                _note(t) ?? trackNote(t, recorder),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w700),
@@ -75,6 +75,12 @@ class RecordingPanel extends StatelessWidget {
   Widget _panel(BuildContext context) {
     final t = L10n.of(context);
     final note = _note(t);
+    final calm = switch (recorder.signal) {
+      _ when !_runs => null,
+      TrackSignal.resting => t.trackRestingNote,
+      TrackSignal.unseen => t.trackUnseenNote,
+      _ => null,
+    };
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
       child: Column(
@@ -91,6 +97,9 @@ class RecordingPanel extends StatelessWidget {
                 style: TextStyle(color: MeshColors.of(context).warning),
               ),
             ),
+          // Calm: nothing is wrong.
+          if (note == null && calm != null)
+            Text(calm, style: TextStyle(color: MeshColors.of(context).muted)),
           Row(
             spacing: 12,
             children: [

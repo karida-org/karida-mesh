@@ -33,6 +33,12 @@ class TrackStore {
       sea_height REAL
     );
     CREATE INDEX IF NOT EXISTS track_points_track ON track_points (track, id);
+    CREATE TABLE IF NOT EXISTS track_paces (
+      track INTEGER PRIMARY KEY,
+      every INTEGER NOT NULL,
+      metres REAL NOT NULL,
+      longest INTEGER NOT NULL
+    );
   ''';
 
   static DateTime _time(Object? ms) =>
@@ -65,10 +71,31 @@ class TrackStore {
     return r.isEmpty ? null : _track(r.first);
   }
 
-  int begin(DateTime at) {
+  /// [pace]: how it is recorded, so that it goes on like that after an
+  /// interruption. See `TrackPace`.
+  int begin(DateTime at, {(Duration, double, Duration)? pace}) {
     final ms = at.millisecondsSinceEpoch;
-    _db.execute('INSERT INTO tracks (started, seen) VALUES (?, ?)', [ms, ms]);
-    return _db.lastInsertRowId;
+    late final int id;
+    _together(() {
+      _db.execute('INSERT INTO tracks (started, seen) VALUES (?, ?)', [ms, ms]);
+      id = _db.lastInsertRowId;
+      if (pace case (final every, final metres, final longest)) {
+        _db.execute(
+          'INSERT INTO track_paces (track, every, metres, longest) '
+          'VALUES (?,?,?,?)',
+          [id, every.inMilliseconds, metres, longest.inMilliseconds],
+        );
+      }
+    });
+    return id;
+  }
+
+  /// Null for a track from before there was a choice.
+  (Duration, double, Duration)? pace(int track) {
+    final r = _db.select('SELECT * FROM track_paces WHERE track = ?', [track]);
+    if (r.isEmpty) return null;
+    Duration time(String name) => Duration(milliseconds: r.first[name] as int);
+    return (time('every'), r.first['metres'] as double, time('longest'));
   }
 
   /// Adds [points] and says how the recording stands, both or nothing.
@@ -119,6 +146,7 @@ class TrackStore {
   void delete(int track) => _together(() {
     _db
       ..execute('DELETE FROM track_points WHERE track = ?', [track])
+      ..execute('DELETE FROM track_paces WHERE track = ?', [track])
       ..execute('DELETE FROM tracks WHERE id = ?', [track]);
   });
 

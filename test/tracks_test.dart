@@ -5,12 +5,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/join_confirm_screen.dart';
+import 'package:karida_mesh/app/map/tracks/recording_panel.dart';
+import 'package:karida_mesh/app/map/tracks/track_bar.dart';
+import 'package:karida_mesh/app/map/tracks/track_pace.dart';
 import 'package:karida_mesh/app/map/tracks/track_recorder.dart';
+import 'package:karida_mesh/app/map/tracks/track_rest.dart';
+import 'package:karida_mesh/app/map/tracks/track_start_sheet.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
 import 'package:karida_mesh/data/track.dart';
+import 'package:karida_mesh/l10n/app_localizations.dart';
+import 'package:karida_mesh/log/app_log.dart';
 import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
+import 'package:karida_mesh/proto/meshtastic/config.pb.dart';
+import 'package:karida_mesh/radio/radio_snapshot.dart';
 import 'package:karida_mesh/team/team_link.dart';
+import 'package:karida_mesh/theme/mesh_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'simple_areas.dart';
@@ -23,6 +33,9 @@ void main() {
   late TrackPhoneMock phone;
   late AppController c;
   late String location;
+
+  /// What Android has asked: only these calls show its question.
+  late int asked;
   late bool saver;
 
   /// An invitation that waits on the phone.
@@ -36,11 +49,15 @@ void main() {
     folder = Directory.systemTemp.createTempSync();
     phone = TrackPhoneMock(DateTime.now());
     location = 'granted';
+    asked = 0;
     saver = false;
     waiting = null;
     messenger.setMockMethodCallHandler(phoneChannel, (m) async {
       return switch (m.method) {
-        'location' => location,
+        'location' => () {
+          if (m.arguments == true && location == 'denied') asked++;
+          return location;
+        }(),
         'info' => {'lowPower': saver},
         'takeLink' => waiting,
         _ => throw MissingPluginException(),
@@ -103,10 +120,14 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  Future<void> start(WidgetTester t, {bool first = true}) async {
+  Future<void> choose(WidgetTester t) async {
     await tap(t, find.text('Records'));
     await tap(t, find.text('Record my track'));
-    if (first) await tap(t, find.text('Start recording'));
+  }
+
+  Future<void> start(WidgetTester t) async {
+    await choose(t);
+    await tap(t, find.text('Start recording'));
   }
 
   /// The first position. The phone looks for it a moment after the start.
@@ -170,8 +191,10 @@ void main() {
     await t.pumpAndSettle();
     await tap(t, find.text('Done'));
     expect(SimpleMap.last.tracks, isEmpty);
-    // The second time there is nothing to explain.
-    await start(t, first: false);
+    // The second time there is nothing to explain, only to choose.
+    await choose(t);
+    expect(find.text('Stays on this phone'), findsNothing);
+    await tap(t, find.text('Start recording'));
     expect(c.recorder.state, TrackState.recording);
     await close(t);
   });
@@ -203,11 +226,51 @@ void main() {
     await tap(t, find.text('Close'));
     location = 'granted';
     phone.refuseBegin = 'exact';
-    await start(t, first: false);
+    await start(t);
     expect(find.textContaining('exact location'), findsOneWidget);
     await tap(t, find.text('Close'));
     expect(c.recorder.state, TrackState.idle);
     expect(c.tracks.open(), isNull);
+    await close(t);
+  });
+
+  testWidgets('explains the location before the phone asks', (t) async {
+    final use = find.textContaining('Karida Mesh uses your location');
+    // Somebody who has seen only the older text.
+    File('${folder.path}/map.json')
+        .writeAsStringSync('{"trackExplained":true}');
+    await open(t);
+    await toMap(t);
+    location = 'denied';
+    for (var i = 0; i < 2; i++) {
+      await choose(t);
+      expect((use.evaluate().length, asked), (1, i));
+      await tap(t, find.text('Start recording'));
+      expect(asked, i + 1);
+      await tap(t, find.text('Close'));
+    }
+    location = 'granted';
+    await start(t);
+    await found(t);
+    await tap(t, find.text('Pause'));
+
+    // Taken back during the pause.
+    location = 'denied';
+    await tap(t, find.text('Continue'));
+    expect((use.evaluate().length, asked), (1, 2));
+    await tap(t, find.text('Cancel'));
+    expect((c.recorder.state, asked), (TrackState.paused, 2));
+    location = 'granted';
+    await tap(t, find.text('Finish'));
+    await tap(t, find.text('Done'));
+
+    // Allowed and read: once is enough, until it is taken back.
+    await choose(t);
+    expect(use, findsNothing);
+    await tap(t, find.byTooltip('Close'));
+    location = 'denied';
+    await choose(t);
+    expect(use, findsOneWidget);
     await close(t);
   });
 
@@ -218,7 +281,7 @@ void main() {
     await start(t);
     await tap(t, find.text('Cancel'));
     expect(c.recorder.state, TrackState.idle);
-    await start(t, first: false);
+    await start(t);
     await tap(t, find.text('Start anyway'));
     expect(c.recorder.state, TrackState.recording);
     await close(t);
@@ -275,6 +338,209 @@ void main() {
     expect(find.text('The recording was interrupted'), findsNothing);
     expect(find.text('Recording paused'), findsOneWidget);
     await close(t);
+  });
+
+  group('how exactly', () {
+    int every() =>
+        phone.calls.lastWhere((c) => c.method == 'listen').arguments as int;
+
+    testWidgets('is chosen at the start and remembered', (t) async {
+      await open(t);
+      await toMap(t);
+      await choose(t);
+      expect(find.textContaining('Connect your device first'), findsOneWidget);
+      await tap(t, find.text('Same as my device')); // Not possible.
+      await tap(t, find.text('Long battery'));
+      await tap(t, find.text('Start recording'));
+      expect(every(), 30000);
+      await found(t);
+      await walk(t, 40);
+      expect(find.text('0 m'), findsOneWidget);
+      await tap(t, find.text('Finish'));
+      await tap(t, find.text('Done'));
+      await close(t);
+
+      await open(t);
+      await toMap(t);
+      await start(t);
+      expect(every(), 30000);
+      await close(t);
+    });
+
+    testWidgets('the bar and the panel are calm while GPS rests', (t) async {
+      await open(t);
+      await toMap(t);
+      await start(t);
+      await found(t);
+      await phone.stand(0, const Duration(minutes: 3));
+      await t.pumpAndSettle();
+      expect(find.text('Recording, resting'), findsOneWidget);
+      expect(find.textContaining('You are standing still'), findsOneWidget);
+      await phone.tap('moved');
+      await t.pumpAndSettle();
+      expect(find.text('Recording your track'), findsOneWidget);
+      expect(find.textContaining('You are standing still'), findsNothing);
+      await close(t);
+    });
+
+    testWidgets('in a building: looking, but no alarm', (t) async {
+      final db = MeshStore('${folder.path}/other.db');
+      final r = TrackRecorder(
+        db.tracks,
+        AppLog(File('${folder.path}/other.jsonl')),
+        clock: () => phone.now,
+      );
+      await t.runAsync(r.begin);
+      await r.start();
+      await phone.stand(0, const Duration(minutes: 3));
+      phone.now = phone.now.add(const Duration(minutes: 11));
+      await t.pumpWidget(
+        MaterialApp(
+          theme: MeshTheme.light,
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          home: Scaffold(
+            body: Column(
+              children: [
+                TrackBar(r, onTap: () {}),
+                RecordingPanel(r, low: false),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(r.signal, TrackSignal.unseen);
+      expect(find.text('Looking for your position'), findsOneWidget);
+      expect(find.textContaining('normal in a building'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      await r.finish();
+      r.dispose();
+      db.close();
+    });
+
+    testWidgets('the device: why it is not possible', (t) async {
+      Future<void> says(Config_PositionConfig p, String why) async {
+        final device = DevicePace.of(RadioSnapshot()..position = p);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: MeshTheme.light,
+            localizationsDelegates: L10n.localizationsDelegates,
+            supportedLocales: L10n.supportedLocales,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showTrackStart(
+                  context,
+                  choice: TrackChoice.detailed,
+                  device: device,
+                  explain: false,
+                  rests: true,
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        );
+        await tap(t, find.text('go'));
+        expect(find.textContaining(why), findsOneWidget);
+        await t.pumpWidget(const SizedBox());
+      }
+
+      await says(Config_PositionConfig(), 'at fixed times');
+      await says(
+        Config_PositionConfig(
+          positionBroadcastSmartEnabled: true,
+          gpsUpdateInterval: 0xFFFFFFFF,
+        ),
+        'less often than every 5 min',
+      );
+      await says(
+        Config_PositionConfig(
+          positionBroadcastSmartEnabled: true,
+          broadcastSmartMinimumDistance: 5000,
+          gpsUpdateInterval: 30,
+        ),
+        'more than 500 m',
+      );
+    });
+
+    testWidgets('no promise of a rest that never comes', (t) async {
+      expect(TrackRest.fits(TrackPace.longBattery), isTrue);
+      expect(
+        TrackRest.fits(const TrackPace(Duration(minutes: 3), 100)),
+        isFalse,
+      );
+    });
+
+    testWidgets('a phone that cannot rest does not promise it', (t) async {
+      phone.feels = false;
+      await open(t);
+      await toMap(t);
+      await choose(t);
+      expect(find.textContaining('the recording rests'), findsNothing);
+      await close(t);
+    });
+
+    for (final (lang, scale) in [
+      ('en', 1.3),
+      ('ja', 1.3),
+      ('en', 2.0),
+      ('ja', 2.0),
+    ]) {
+      testWidgets('fits with large letters, $lang, $scale', (t) async {
+        final sheet = ValueNotifier<TrackChoice?>(null);
+        addTearDown(sheet.dispose);
+        t.view
+          ..physicalSize = const Size(320, 560)
+          ..devicePixelRatio = 1;
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(t.view.reset);
+        addTearDown(t.platformDispatcher.clearAllTestValues);
+        final device = DevicePace.of(
+          RadioSnapshot()
+            ..position = Config_PositionConfig(
+              positionBroadcastSmartEnabled: true,
+            ),
+        );
+        await t.pumpWidget(
+          MaterialApp(
+            theme: MeshTheme.light,
+            locale: Locale(lang),
+            localizationsDelegates: L10n.localizationsDelegates,
+            supportedLocales: L10n.supportedLocales,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => sheet.value = await showTrackStart(
+                  context,
+                  choice: TrackChoice.device,
+                  device: device,
+                  explain: true,
+                  rests: true,
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        );
+        await tap(t, find.text('go'));
+        final l = lookupL10n(Locale(lang));
+        // What Google asks for is there at once, above the button.
+        final use = t.getRect(find.text(l.trackLocationUse));
+        final button = t.getRect(find.text(l.startRecording));
+        final view = t.getRect(find.byType(Scrollbar).last);
+        expect(use.top, greaterThanOrEqualTo(view.top));
+        if (scale == 2) {
+          // Too high for this phone: its end is one drag away, and the bar
+          // shows that there is more.
+          expect(use.bottom - view.bottom, lessThan(view.height * 1.5));
+        } else {
+          expect(use.bottom, lessThanOrEqualTo(view.bottom));
+        }
+        expect(view.bottom, lessThanOrEqualTo(button.top));
+        await t.ensureVisible(find.textContaining(l.paceDeviceRough));
+        await tap(t, find.text(l.startRecording));
+        expect(sheet.value, TrackChoice.device);
+      });
+    }
   });
 
   group('an invitation is tapped outside of the app', () {
@@ -348,6 +614,19 @@ void main() {
       await tap(t, find.text('Continue recording'));
       expect(c.recorder.state, TrackState.recording);
       expect(c.recorder.metres, 6840);
+      await close(t);
+    });
+
+    testWidgets('over that question, and it cannot be used', (t) async {
+      seed(ended: false);
+      await open(t);
+      c.openLink.value = 'https://karida.jp/join/#nonsense';
+      await t.pumpAndSettle();
+      expect(find.byType(JoinConfirmScreen), findsNothing);
+      expect(find.text('The recording was interrupted'), findsNothing);
+      await tap(t, find.text('OK'));
+      expect(find.text('The recording was interrupted'), findsOneWidget);
+      expect(c.recorder.state, TrackState.interrupted);
       await close(t);
     });
 

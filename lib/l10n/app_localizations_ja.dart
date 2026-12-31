@@ -1437,12 +1437,6 @@ class L10nJa extends L10n {
   String get tracksEmpty => '山歩きなどで歩いた道を記録できます。軌跡はほかの人には送りません。';
 
   @override
-  String get trackScreenOff => '画面を消しても続きます';
-
-  @override
-  String get trackScreenOffMore => 'ほかのアプリを使っていても記録します。';
-
-  @override
   String get trackPlaceOnly => 'バックグラウンドで位置情報を使うのは記録中だけ';
 
   @override
@@ -1509,6 +1503,98 @@ class L10nJa extends L10n {
 
   @override
   String get finishHere => 'ここで終了';
+
+  @override
+  String get paceTitle => '記録の細かさ';
+
+  @override
+  String get paceDetailed => 'くわしく';
+
+  @override
+  String get paceDetailedNote => '細かい曲がり道まで残ります。';
+
+  @override
+  String get paceBalanced => '標準';
+
+  @override
+  String get paceBalancedNote => '小さな曲がり道は省かれることがあります。';
+
+  @override
+  String get paceLong => '電池を長持ち';
+
+  @override
+  String get paceLongNote => '線は大まかになり、距離は実際より少し短く出ます。';
+
+  @override
+  String get paceDevice => 'デバイスと同じ';
+
+  @override
+  String get paceDeviceNote => 'デバイスから読み取った設定を使います。';
+
+  @override
+  String get paceDeviceRough =>
+      'デバイスから読み取った設定を使います。曲がり道が省かれて線は粗くなり、距離も実際より短く出ます。';
+
+  @override
+  String get paceDeviceNone => 'デバイスとつなぐと、その設定で記録できます。';
+
+  @override
+  String paceDeviceRare(String time) {
+    return 'デバイスが位置を調べる間隔、または送る間隔が$timeより長いため、軌跡の記録には足りません。';
+  }
+
+  @override
+  String paceValues(String time, int metres) {
+    return '$timeごとに測位、$metres m以上進むと1点';
+  }
+
+  @override
+  String paceRest(String time) {
+    return '立ち止まっている間は、電池の節約のため、測位の回数を減らして待機します。その間は、約$timeに1点を記録します。';
+  }
+
+  @override
+  String trackSeconds(int seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String get trackResting => '軌跡を記録中（待機中）';
+
+  @override
+  String get trackRestingNote => '立ち止まっているため、測位の回数を減らして待機しています。動き出すと元に戻ります。';
+
+  @override
+  String trackRestingLine(String line) {
+    return '$line（動き出すまで待機中）';
+  }
+
+  @override
+  String get trackLocationUse =>
+      'Karida Meshは、軌跡を記録するために位置情報を使います。記録中は、アプリを閉じているときや使っていないときも位置情報を使います。';
+
+  @override
+  String get paceDeviceFixed =>
+      'デバイスは、移動した距離に関係なく、決まった時間ごとに位置を送る設定になっています。軌跡の記録には使えません。';
+
+  @override
+  String paceDeviceFar(int metres) {
+    return 'デバイスは、$metres mを超えて移動するまで次の位置を送らない設定になっています。間隔が広すぎるため、軌跡の記録には使えません。';
+  }
+
+  @override
+  String get trackUnseenNote =>
+      '記録は待機中ですが、今は正確な現在地がわかりません。建物の中ではよくあることです。動き出すと元に戻ります。';
+
+  @override
+  String trackUnseenLine(String line) {
+    return '$line（待機中・現在地を探しています）';
+  }
+
+  @override
+  String paceHours(int hours) {
+    return '$hours時間';
+  }
 
   @override
   String get trackOff => 'スマートフォンの位置情報がオフになっているため、記録できていません。';
