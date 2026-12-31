@@ -2296,6 +2296,60 @@ abstract class L10n {
   /// **'Only me'**
   String get onlyMe;
 
+  /// No description provided for @waypointBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by'**
+  String get waypointBy;
+
+  /// No description provided for @waypointUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown until'**
+  String get waypointUntil;
+
+  /// No description provided for @untilToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get untilToday;
+
+  /// No description provided for @untilNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No end'**
+  String get untilNone;
+
+  /// No description provided for @keepForMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep for me'**
+  String get keepForMe;
+
+  /// No description provided for @hideWaypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get hideWaypoint;
+
+  /// No description provided for @waypointOver.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer on the map'**
+  String get waypointOver;
+
+  /// No description provided for @keptForMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept. Only you can see this copy, and it does not end.'**
+  String get keptForMe;
+
+  /// No description provided for @hiddenWaypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden. To see it again, tap it in the messages.'**
+  String get hiddenWaypoint;
+
   /// No description provided for @kindPlace.
   ///
   /// In en, this message translates to:

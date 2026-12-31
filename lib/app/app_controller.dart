@@ -8,6 +8,7 @@ import '../data/mesh_store.dart';
 import '../data/message.dart';
 import '../data/messenger.dart';
 import '../data/rules_store.dart';
+import '../data/team_waypoint.dart';
 import '../data/track_store.dart';
 import '../data/waypoint_store.dart';
 import '../log/app_log.dart';
@@ -91,6 +92,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// An invitation to show, after a tap on its link outside of the app. It
   /// holds a key, so it is only here until a screen takes it, and never logged.
   final openLink = ValueNotifier<String?>(null);
+
+  /// The number of a waypoint of the team to show on the map.
+  final openWaypoint = ValueNotifier<int?>(null);
 
   Future<void> _takeLink() async {
     final link = await Phone.takeLink();
@@ -312,6 +316,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _unseen = null;
     _peers = null;
     _blocked = null;
+    _teamWaypoints = null;
     super.notifyListeners();
   }
 
@@ -428,6 +433,30 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   List<Message> get teamMessages => current?.channelId == null
       ? const []
       : store.messages(Talk.channel(current!.channelId!));
+
+  List<TeamWaypoint>? _teamWaypoints;
+
+  /// The waypoints of the current team that have not ended, also those that
+  /// are hidden on the map.
+  List<TeamWaypoint> get teamWaypoints {
+    final talk = teamTalk;
+    if (talk == null) return const [];
+    final now = DateTime.now();
+    return (_teamWaypoints ??= store.teamWaypoints.all(
+      talk,
+    )).where((w) => !w.isOver(now)).toList();
+  }
+
+  void hideWaypoint(TeamWaypoint w, {bool hidden = true}) {
+    store.teamWaypoints.hide(w, hidden: hidden);
+    notifyListeners();
+  }
+
+  /// From a message to the map, also if it was hidden there.
+  void showWaypoint(TeamWaypoint w) {
+    if (w.hidden) hideWaypoint(w, hidden: false);
+    openWaypoint.value = w.id;
+  }
 
   List<Message> personMessages(int peer) => current?.num == null
       ? const []
@@ -552,6 +581,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     openTalk.dispose();
     recorder.dispose();
     openLink.dispose();
+    openWaypoint.dispose();
     _demo?.close();
     _kept.close();
     super.dispose();

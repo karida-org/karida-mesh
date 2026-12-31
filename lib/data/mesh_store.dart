@@ -5,6 +5,7 @@ import '../radio/radio_snapshot.dart';
 import 'block_store.dart';
 import 'message.dart';
 import 'rules_store.dart';
+import 'team_waypoint_store.dart';
 import 'track_store.dart';
 import 'waypoint_store.dart';
 
@@ -19,6 +20,7 @@ class MeshStore {
 
   final Database _db;
   late final waypoints = WaypointStore(_db);
+  late final teamWaypoints = TeamWaypointStore(_db);
   late final tracks = TrackStore(_db);
   late final blocked = BlockStore(_db);
   late final rules = RulesStore(_db);
@@ -98,6 +100,15 @@ class MeshStore {
         COMMIT;
       ''');
     }
+    if (_db.userVersion < 7) {
+      _db.execute('''
+        BEGIN;
+        ALTER TABLE messages ADD COLUMN waypoint INTEGER;
+        ${TeamWaypointStore.table}
+        PRAGMA user_version = 7;
+        COMMIT;
+      ''');
+    }
     _db.execute('BEGIN; ${TrackStore.tables} COMMIT;');
     // The app was closed while a message was on its way to the device.
     _db.execute(
@@ -109,7 +120,8 @@ class MeshStore {
   bool addMessage(Message m) {
     _db.execute(
       'INSERT OR IGNORE INTO messages '
-      '(packet_id, talk, sender, body, time, delivery) VALUES (?,?,?,?,?,?)',
+      '(packet_id, talk, sender, body, time, delivery, waypoint) '
+      'VALUES (?,?,?,?,?,?,?)',
       [
         m.packetId,
         m.talk,
@@ -117,9 +129,20 @@ class MeshStore {
         m.text,
         m.time.millisecondsSinceEpoch,
         m.delivery?.name,
+        m.waypoint,
       ],
     );
-    return _db.updatedRows > 0;
+    if (_db.updatedRows == 0) return false;
+    // A changed waypoint has only one message, the newest. The new one is
+    // stored first: otherwise it could get the number of the old one, which
+    // may count as seen.
+    if (m.waypoint case final waypoint?) {
+      _db.execute(
+        'DELETE FROM messages WHERE talk = ? AND waypoint = ? AND id < ?',
+        [m.talk, waypoint, _db.lastInsertRowId],
+      );
+    }
+    return true;
   }
 
   /// The newest messages of a conversation, oldest first. Those of blocked
@@ -198,6 +221,7 @@ class MeshStore {
     from: r['sender'] as int,
     text: r['body'] as String,
     time: DateTime.fromMillisecondsSinceEpoch(r['time'] as int),
+    waypoint: r['waypoint'] as int?,
     delivery: r['delivery'] == null
         ? null
         : Delivery.values.byName(r['delivery'] as String),

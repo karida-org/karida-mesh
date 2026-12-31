@@ -174,6 +174,8 @@ void main() {
       ..execute('DROP TABLE waypoints')
       ..execute('DROP TABLE blocked')
       ..execute('DROP TABLE rules')
+      ..execute('DROP TABLE team_waypoints')
+      ..execute('ALTER TABLE messages DROP COLUMN waypoint')
       ..execute('ALTER TABLE peers DROP COLUMN lat')
       ..execute('ALTER TABLE peers DROP COLUMN lon')
       ..execute('ALTER TABLE peers DROP COLUMN place_time')

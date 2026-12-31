@@ -25,6 +25,7 @@ class Message {
     required this.text,
     required this.time,
     this.delivery,
+    this.waypoint,
   });
 
   final int id;
@@ -35,6 +36,9 @@ class Message {
   final int from;
   final String text;
   final DateTime time;
+
+  /// The number of a waypoint of the team, for a message that brought one.
+  final int? waypoint;
 
   /// Only for our own messages.
   final Delivery? delivery;

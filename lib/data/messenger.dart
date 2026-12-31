@@ -4,7 +4,8 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
-import '../proto/meshtastic/mesh.pb.dart';
+import '../proto/meshtastic/mesh.pb.dart' hide Waypoint;
+import '../proto/meshtastic/mesh.pb.dart' as mesh show Waypoint;
 import '../proto/meshtastic/portnums.pbenum.dart';
 import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
@@ -102,6 +103,8 @@ class Messenger {
     switch (p.decoded.portnum) {
       case PortNum.TEXT_MESSAGE_APP:
         _onText(p, data);
+      case PortNum.WAYPOINT_APP:
+        _onWaypoint(p, data);
       case PortNum.ROUTING_APP:
         _onRouting(p, data.nodeNum!);
       default:
@@ -115,11 +118,9 @@ class Messenger {
     final own = data.nodeNum!;
     final String talk;
     if (p.to == _everybody) {
-      // We do not know which channel this is. Better none than the wrong team.
-      if (session.changing && !(session.mainStays && p.channel == 0)) return;
-      final channel = data.channels[p.channel];
-      if (channel == null) return;
-      talk = Talk.channel(channel.id);
+      final team = _teamOf(p, data);
+      if (team == null) return;
+      talk = team;
     } else if (p.to == own) {
       talk = Talk.person(own, p.from);
     } else {
@@ -133,6 +134,47 @@ class Messenger {
         from: p.from,
         text: utf8.decode(p.decoded.payload, allowMalformed: true),
         time: RadioSnapshot.timeOf(p.rxTime) ?? DateTime.now(),
+      ),
+    );
+    if (isNew && !store.blocked.has(p.from)) onReceived?.call(talk);
+  }
+
+  /// The conversation of the team this was sent to.
+  String? _teamOf(MeshPacket p, RadioSnapshot data) {
+    // We do not know which channel this is. Better none than the wrong team.
+    if (session.changing && !(session.mainStays && p.channel == 0)) return null;
+    final channel = data.channels[p.channel];
+    return channel == null ? null : Talk.channel(channel.id);
+  }
+
+  /// New, changed or deleted. Only the first two are worth a message.
+  void _onWaypoint(MeshPacket p, RadioSnapshot data) {
+    if (p.to != _everybody || p.from == data.nodeNum) return;
+    final talk = _teamOf(p, data);
+    if (talk == null) return;
+    final mesh.Waypoint sent;
+    try {
+      sent = mesh.Waypoint.fromBuffer(p.decoded.payload);
+    } catch (_) {
+      return;
+    }
+    final time = RadioSnapshot.timeOf(p.rxTime) ?? DateTime.now();
+    final w = store.teamWaypoints.receive(
+      sent,
+      talk: talk,
+      from: p.from,
+      time: time,
+    );
+    if (w == null) return;
+    final isNew = store.addMessage(
+      Message(
+        id: 0,
+        packetId: p.id,
+        talk: talk,
+        from: p.from,
+        text: w.text,
+        time: time,
+        waypoint: w.id,
       ),
     );
     if (isNew && !store.blocked.has(p.from)) onReceived?.call(talk);

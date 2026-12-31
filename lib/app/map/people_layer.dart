@@ -73,6 +73,7 @@ class PeopleLayer extends StatelessWidget {
         p.kind,
         name: named || selected ? title : null,
         large: selected,
+        team: p.team,
       ),
     );
   }

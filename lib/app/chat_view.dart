@@ -13,6 +13,7 @@ import 'close_keyboard.dart';
 import 'safety/block_person.dart';
 import 'safety/chat_rules.dart';
 import 'safety/person_menu.dart';
+import 'waypoint_card.dart';
 import 'widgets.dart';
 
 /// The messages of the team, or with one [person], and the field to write.
@@ -243,23 +244,28 @@ class _Bubble extends StatelessWidget {
     final when = _when(context, m.time);
     final small = TextStyle(fontSize: 14, color: failed ? s.error : c.muted);
     const r = Radius.circular(20), corner = Radius.circular(6);
-    final text = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: mine ? s.primary : Theme.of(context).cardTheme.color,
-        border: mine ? null : Border.all(color: c.line),
-        borderRadius: BorderRadius.only(
-          topLeft: r,
-          topRight: r,
-          bottomLeft: mine ? r : corner,
-          bottomRight: mine ? corner : r,
-        ),
-      ),
-      child: Text(
-        m.text,
-        style: TextStyle(fontSize: 17, color: mine ? s.onPrimary : s.onSurface),
-      ),
-    );
+    final text = m.waypoint != null
+        ? WaypointCard(app, m)
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: mine ? s.primary : Theme.of(context).cardTheme.color,
+              border: mine ? null : Border.all(color: c.line),
+              borderRadius: BorderRadius.only(
+                topLeft: r,
+                topRight: r,
+                bottomLeft: mine ? r : corner,
+                bottomRight: mine ? corner : r,
+              ),
+            ),
+            child: Text(
+              m.text,
+              style: TextStyle(
+                fontSize: 17,
+                color: mine ? s.onPrimary : s.onSurface,
+              ),
+            ),
+          );
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(

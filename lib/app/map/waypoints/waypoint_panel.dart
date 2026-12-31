@@ -14,6 +14,24 @@ import 'waypoint_kinds.dart';
 String? waypointAway(L10n t, Spot? own, Waypoint w) =>
     own == null ? null : awayText(t, own, Place(w.lat, w.lon));
 
+/// Below the title: what the icon means, and how far it is.
+List<Widget> waypointLines(
+  BuildContext context, {
+  required String? word,
+  required String? away,
+}) => [
+  if (word != null)
+    Text(
+      word,
+      style: TextStyle(fontSize: 16, color: MeshColors.of(context).muted),
+    ),
+  if (away != null)
+    Text(
+      away,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    ),
+];
+
 /// What we know about one waypoint on the map.
 class WaypointPanel extends StatelessWidget {
   const WaypointPanel(
@@ -33,18 +51,11 @@ class WaypointPanel extends StatelessWidget {
     final t = L10n.of(context);
     return MapPanel(
       title: w.title(t),
-      lines: [
-        if (w.kindWord(t) case final word?)
-          Text(
-            word,
-            style: TextStyle(fontSize: 16, color: MeshColors.of(context).muted),
-          ),
-        if (waypointAway(t, own, w) case final away?)
-          Text(
-            away,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-      ],
+      lines: waypointLines(
+        context,
+        word: w.kindWord(t),
+        away: waypointAway(t, own, w),
+      ),
       onClose: onClose,
       children: [
         if (w.note.isNotEmpty)
