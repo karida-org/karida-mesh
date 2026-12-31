@@ -285,4 +285,43 @@ void main() {
       c.dispose();
     });
   });
+
+  test('disconnect calls off a change to another device', () async {
+    final c = AppController(
+      folder,
+      makeLink: (id) =>
+          SimulatedLink(deviceId: id, delay: const Duration(milliseconds: 1)),
+    );
+    await c.begin();
+    await c.connect(device);
+    await until(() => c.isReady);
+    final change = c.connect(const MyDevice('AA:BB', 'New one'));
+    expect(c.mayConnect, isFalse);
+    await c.disconnect();
+    await change;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(c.state, RadioState.off);
+    expect(c.mayConnect, isTrue);
+    expect(c.shown!.id, SimulatedLink.id);
+    c.dispose();
+  });
+
+  testWidgets('a long name leaves room for the state', (t) async {
+    await t.runAsync(() async {
+      final c = AppController(
+        folder,
+        makeLink: (_) =>
+            SimulatedLink(delay: const Duration(milliseconds: 1))
+              ..inRange = false,
+      );
+      await c.begin();
+      await c.connect(MyDevice(SimulatedLink.id, 'Long name ' * 3));
+      await until(() => c.state != RadioState.off);
+      await show(t, c, size: const Size(320, 568));
+      expect(line('Long name Long name…'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+  });
 }

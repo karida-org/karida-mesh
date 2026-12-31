@@ -28,7 +28,7 @@ class L10nJa extends L10n {
   String get linkConnecting => '接続しています…';
 
   @override
-  String get linkReading => '情報を読み込んでいます';
+  String get linkReading => '情報を読み込んでいます…';
 
   @override
   String get linkReady => '接続済み';

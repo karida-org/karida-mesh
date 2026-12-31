@@ -25,6 +25,10 @@ class DeviceLine extends StatelessWidget {
     if (all) onDevices!();
   }
 
+  /// A name can have 36 letters. The state has to stay readable.
+  static String _short(String name) =>
+      name.characters.length > 20 ? '${name.characters.take(19)}…' : name;
+
   bool get _named => !c.isDemo && c.shown != null;
 
   // It is on every page, and very large letters would leave nothing of them.
@@ -54,7 +58,7 @@ class DeviceLine extends StatelessWidget {
                       children: [
                         if (_named)
                           TextSpan(
-                            text: '${c.shown!.name}  ',
+                            text: '${_short(c.shown!.name)}  ',
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         TextSpan(

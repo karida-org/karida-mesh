@@ -159,6 +159,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     final demo = d.id == SimulatedLink.demoId;
     if (!demo) await endDemo();
     if (mine != _choice || _disposed) return;
+    _wanted = true; // Already now, see [mayConnect].
     if (session == null || session!.link.deviceId != d.id) {
       await _closeSession();
       if (mine != _choice || _disposed) return;
@@ -178,7 +179,6 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     } else {
       _candidate = d;
     }
-    _wanted = true;
     _save();
     notifyListeners(); // The people belong to the other device now.
     if (!demo) {
@@ -202,7 +202,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (isDemo || devices.isNotEmpty) return;
     final mine = ++_choice;
     // A device that did not answer.
-    await disconnect();
+    await _disconnect();
     if (mine != _choice || _disposed) return;
     await _closeSession();
     if (mine != _choice || _disposed) return;
@@ -249,6 +249,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> disconnect() async {
     if (isDemo) return endDemo();
+    _choice++; // Also calls off a change to another device.
+    await _disconnect();
+  }
+
+  Future<void> _disconnect() async {
     _wanted = false;
     _save();
     await session?.stop();

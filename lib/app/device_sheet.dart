@@ -112,7 +112,7 @@ class _DeviceSheet extends StatelessWidget {
                 },
                 child: Text(t.disconnect),
               ),
-            if (c.devices.length > 1)
+            if (c.devices.any((x) => x.id != d.id))
               TextButton(onPressed: all, child: Text(t.otherDevice)),
           ],
         ),

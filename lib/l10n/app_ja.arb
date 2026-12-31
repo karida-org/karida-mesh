@@ -6,7 +6,7 @@
   "linkNone": "デバイスは未登録です",
   "linkOff": "未接続",
   "linkConnecting": "接続しています…",
-  "linkReading": "情報を読み込んでいます",
+  "linkReading": "情報を読み込んでいます…",
   "linkReady": "接続済み",
   "linkWaiting": "見つかりません。近づくと自動でつながります",
   "linkFailed": "接続できませんでした",
