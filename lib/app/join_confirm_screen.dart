@@ -4,12 +4,15 @@ import '../l10n/app_localizations.dart';
 import '../proto/meshtastic/channel.pb.dart';
 import '../proto/meshtastic/config.pbenum.dart';
 import '../radio/device_settings.dart';
+import '../radio/radio_session.dart';
 import '../radio/settings_writer.dart';
 import '../team/join_plan.dart';
 import '../team/team_link.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'find_screen.dart';
 import 'invite_screen.dart';
+import 'my_device.dart';
 import 'team_text.dart';
 import 'widgets.dart';
 
@@ -41,13 +44,19 @@ class JoinConfirmScreen extends StatefulWidget {
   /// What undo goes back to, if an earlier try has already changed something.
   final DeviceSettings? before;
 
+  static final _results = Expando<bool>();
+
+  /// [page] shows how a change went. Only the user closes it.
+  static bool hasResult(Route<Object?> page) => _results[page] ?? false;
+
   @override
   State<JoinConfirmScreen> createState() => _JoinConfirmScreenState();
 }
 
 class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
-  /// Which device this page is about. Another one is never written to.
-  late final _device = c.current?.id;
+  /// Which device this page is about: the first one that is connected while it
+  /// is open. Another one is never written to.
+  String? _device;
 
   /// Before the first change. In memory only, because of the keys.
   DeviceSettings? _before;
@@ -151,7 +160,9 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       _result = result;
       _read = _canWrite ? c.data!.settings : null;
     });
-    final front = ModalRoute.of(context)?.isCurrent ?? false;
+    final page = ModalRoute.of(context);
+    if (page != null) JoinConfirmScreen._results[page] = true;
+    final front = page?.isCurrent ?? false;
     if (_isNewTeam && front) _invite();
   }
 
@@ -183,21 +194,64 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
           listenable: c,
           builder: (context, _) => ListView(
             padding: const EdgeInsets.all(20),
-            children: [
-              DemoNote(c, L10n.of(context).demoChange),
-              ..._busy
-                  ? _working(context)
-                  : _result != null
-                  ? _finished(context, _result!)
-                  : _canWrite
-                  ? _question(context, _plan(c.data!.settings))
-                  : [Text(L10n.of(context).deviceNeeded), ..._close(context)],
-            ],
+            children: _content(context),
           ),
         ),
       ),
     ),
   );
+
+  List<Widget> _content(BuildContext context) {
+    if (c.isReady) _device ??= c.current?.id;
+    return [
+      DemoNote(c, L10n.of(context).demoChange),
+      ..._busy
+          ? _working(context)
+          : _result != null
+          ? _finished(context, _result!)
+          : _canWrite
+          ? _question(context, _plan(c.data!.settings))
+          : _waiting(context),
+    ];
+  }
+
+  bool get _isJoin => !widget.created && !widget.alreadyThere && !widget.remove;
+
+  /// A tapped invitation also opens without a device.
+  List<Widget> _waiting(BuildContext context) {
+    final t = L10n.of(context);
+    final isOff = c.state == RadioState.off || c.state == RadioState.failed;
+    return [
+      if (_isJoin) ...[
+        _title(t.inviteTo(teamName(t, widget.link.channels.first))),
+        const SizedBox(height: 16),
+      ],
+      Text(t.deviceNeeded),
+      if (_isJoin && _device == null) ...[
+        const SizedBox(height: 12),
+        Text(t.invitationWaits),
+        const SizedBox(height: 24),
+        LinkLine(c, inset: 0),
+        if (isOff) ...[
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _connect,
+            child: Text(c.current == null ? t.findDevice : t.connect),
+          ),
+        ],
+      ],
+      ..._close(context),
+    ];
+  }
+
+  Future<void> _connect() async {
+    final d =
+        c.current ??
+        await Navigator.of(
+          context,
+        ).push<MyDevice>(MaterialPageRoute(builder: (_) => const FindScreen()));
+    if (d != null) await c.connect(d);
+  }
 
   List<Widget> _close(BuildContext context) => [
     const SizedBox(height: 24),

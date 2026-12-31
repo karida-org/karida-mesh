@@ -1018,6 +1018,30 @@ abstract class L10n {
   /// **'Also sets the radio setting in the official Meshtastic app. Removes all other teams from the other device.'**
   String get forNewDeviceNote;
 
+  /// No description provided for @whichApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Which app does the other person use?'**
+  String get whichApp;
+
+  /// No description provided for @forKaridaMesh.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the official Meshtastic app on the other phone? Then choose \"Meshtastic\".'**
+  String get forKaridaMesh;
+
+  /// No description provided for @forMeshtastic.
+  ///
+  /// In en, this message translates to:
+  /// **'For the official Meshtastic app. This code and link also work in Karida Mesh.'**
+  String get forMeshtastic;
+
+  /// No description provided for @invitationWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'Once it is connected, this page shows what joining would change. Nothing is changed before you agree.'**
+  String get invitationWaits;
+
   /// No description provided for @shareLink.
   ///
   /// In en, this message translates to:

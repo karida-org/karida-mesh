@@ -4,6 +4,9 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- Invitations have an address of Karida, `https://karida.jp/join/`. On Android a tap on the link opens the app and shows the team. Nothing changes before you agree. Without the app, a page explains what to do. Links from `meshtastic.org` still work here by scanning and pasting
+- "Invite" has a choice above the QR code: "Karida Mesh", or "Meshtastic" for people who only have the official app, which cannot read our address
+
 ## 0.1.1 (2026-12-31)
 
 - Removing a team normally no longer restarts the device. If a restart is needed, the app says so before. Undo still restarts it

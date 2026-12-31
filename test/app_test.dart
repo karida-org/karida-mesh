@@ -395,6 +395,11 @@ void main() {
         expect(c.data!.settings.sameAs(before), isTrue);
 
         await show(InviteScreen(c));
+        await t.scrollUntilVisible(
+          find.byType(QrView),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
         final qr = t.widget<QrView>(find.byType(QrView));
         final invited = TeamLink.parse(qr.data);
         expect(invited.channels.single.name, 'Trial');

@@ -7,8 +7,11 @@ import 'app_controller.dart';
 
 /// Answers on every screen: is my device connected?
 class LinkLine extends StatelessWidget {
-  const LinkLine(this.c, {super.key});
+  const LinkLine(this.c, {this.inset = 20, super.key});
   final AppController c;
+
+  /// The space at the sides. None on a page that has its own.
+  final double inset;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +31,7 @@ class LinkLine extends StatelessWidget {
       container: true,
       liveRegion: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+        padding: EdgeInsets.fromLTRB(inset, 12, inset, 8),
         child: Row(
           children: [
             Container(

@@ -7,6 +7,7 @@ import '../team/team_link.dart';
 import 'app_controller.dart';
 import 'join_confirm_screen.dart';
 import 'qr_scanner.dart';
+import 'team_text.dart';
 
 /// Scan the code of an invitation, or paste the link.
 class JoinScreen extends StatefulWidget {
@@ -33,14 +34,7 @@ class _JoinScreenState extends State<JoinScreen> {
         ),
       );
     } on LinkRefused catch (e) {
-      setState(
-        () => _problem = switch (e.problem) {
-          LinkProblem.notAnInvitation => t.notAnInvitation,
-          LinkProblem.damaged => t.linkDamaged,
-          LinkProblem.otherCountry => t.otherCountry,
-          LinkProblem.unusualRadio => t.unusualRadio,
-        },
-      );
+      setState(() => _problem = linkProblem(t, e.problem));
     }
   }
 
