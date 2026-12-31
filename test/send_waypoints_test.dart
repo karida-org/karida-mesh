@@ -172,6 +172,91 @@ void main() {
     c.dispose();
   });
 
+  test('another own device or team keeps its copy', () async {
+    final c = await ready();
+    final w = keep(c);
+    await c.sendWaypoint(w, until: null);
+    final ours = c.sentToTeam(w)!;
+    TeamWaypoint copy({required String talk, required int from}) =>
+        TeamWaypoint.ours(
+          w,
+          talk: talk,
+          id: 5,
+          from: from,
+          time: DateTime.now(),
+          until: null,
+        );
+    c.store.teamWaypoints.save(copy(talk: 'c:other', from: own));
+    expect(await c.endWaypoint(ours), isTrue);
+    expect(c.sentToTeam(w), isNull);
+    expect(c.sentTo(w).single.talk, 'c:other');
+
+    // The one of another device is not sent a second time.
+    c.store.teamWaypoints.save(copy(talk: c.teamTalk!, from: 0x5555));
+    c.markSeen(c.teamTalk!);
+    expect(c.isFromOtherDevice(w), isTrue);
+    expect(await c.sendWaypoint(w, until: null), isFalse);
+    expect(await c.endWaypoint(c.sentToTeam(w)!), isFalse);
+    expect(onAir(), hasLength(2));
+    c.dispose();
+  });
+
+  test('a deletion that nobody heard can be sent again', () async {
+    final c = await ready();
+    final w = keep(c);
+    await c.sendWaypoint(w, until: null);
+    link.result = mesh.Routing_Error.MAX_RETRANSMIT;
+    await c.endWaypoint(c.sentToTeam(w)!);
+    await until(() => c.unheardEnd.value != null);
+    link.result = mesh.Routing_Error.NONE;
+    expect(await c.endWaypoint(c.unheardEnd.value!), isTrue);
+    expect(onAir().map((x) => x.expire), [0x7fffffff, 1, 1]);
+    c.dispose();
+  });
+
+  testWidgets('the form never sends to another team', (t) async {
+    await t.runAsync(() async {
+      final c = await ready();
+      c.rules.accept();
+      final w = keep(c);
+      await c.sendWaypoint(w, until: null);
+      link.leave();
+      await until(() => !c.isReady);
+      await t.pumpWidget(
+        KaridaMesh(
+          c,
+          locale: const Locale('en'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
+      );
+      await t.pumpAndSettle();
+      SimpleMap.last.onPin!(w.id);
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Edit'));
+      await t.tap(find.text('Edit'));
+      await t.pumpAndSettle();
+      // Another app changes the team while this page is open.
+      link.current = DeviceSettings([
+        Channel(
+          index: 0,
+          role: Channel_Role.PRIMARY,
+          settings: ChannelSettings(name: 'Other', psk: List.filled(32, 7)),
+        ),
+      ], link.current.lora);
+      link.comeBack();
+      await until(() => c.isReady && c.current!.channelName == 'Other');
+      await t.pumpAndSettle();
+      expect(find.text('Save and send to the team'), findsNothing);
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      expect(onAir(), hasLength(1));
+      expect(find.text('Another of your teams'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+  });
+
   test('failed, and once more with the same number', () async {
     final c = await ready();
     final w = keep(c);
@@ -188,10 +273,7 @@ void main() {
   test('not on the public channel, and not without a connection', () async {
     var c = await ready(public: true);
     expect(c.waypointProblem, WaypointProblem.public);
-    await expectLater(
-      c.sendWaypoint(keep(c), until: null),
-      throwsA(isA<StateError>()),
-    );
+    expect(await c.sendWaypoint(keep(c), until: null), isFalse);
     expect(onAir(), isEmpty);
     c.dispose();
     folder.listSync().forEach((f) => f.deleteSync(recursive: true));

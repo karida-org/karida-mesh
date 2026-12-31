@@ -1392,6 +1392,30 @@ class L10nEn extends L10n {
   String get onlyMe => 'Only me';
 
   @override
+  String get waypointNotSent =>
+      'Saved, but not sent. Please check the connection and the team.';
+
+  @override
+  String get maybeNotThere => 'The team may not have received this.';
+
+  @override
+  String get sentByOther =>
+      'Another of your devices sent this. Connect that one to change it for the team.';
+
+  @override
+  String get deleteMineNote =>
+      'If you delete it only on your map, you cannot delete it for the team later.';
+
+  @override
+  String get stillElsewhere =>
+      'Deleted for this team. Another team still has it, or another of your devices sent it too. So it stays on your map.';
+
+  @override
+  String endUnheard(String name) {
+    return 'Nobody was heard when \"$name\" was deleted. The team may still see it.';
+  }
+
+  @override
   String get sendToTeam => 'Send to the team';
 
   @override
@@ -1416,7 +1440,7 @@ class L10nEn extends L10n {
   String get anotherTeam => 'Another of your teams';
 
   @override
-  String get waypointSent => 'Sent';
+  String get waypointSent => 'Status';
 
   @override
   String get untilTomorrow => 'Tomorrow';
@@ -1463,7 +1487,7 @@ class L10nEn extends L10n {
 
   @override
   String get otherTeamKeeps =>
-      'Another of your teams still sees it until its time is over. Here it cannot be undone.';
+      'Another of your teams still sees it. If you delete it here, you cannot delete it there later.';
 
   @override
   String get waypointBy => 'Set by';

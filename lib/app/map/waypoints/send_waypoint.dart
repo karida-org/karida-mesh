@@ -108,9 +108,24 @@ Future<void> askToSend(
   );
   if (until == null || !context.mounted) return;
   if (!await askForRules(context, c)) return;
-  // The connection may be gone, or another app has changed the team.
-  if (c.waypointProblem != null || c.teamTalk != talk) return;
-  await c.sendWaypoint(w, until: until.from(DateTime.now()));
+  if (!context.mounted) return;
+  // Another app may have changed the team in the meantime.
+  await sendNow(context, c, c.teamTalk == talk ? w : null, until);
+}
+
+/// Sends [w], or tells that it was not sent. [context] may close meanwhile.
+Future<void> sendNow(
+  BuildContext context,
+  AppController c,
+  Waypoint? w,
+  ShowUntil until,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final t = L10n.of(context);
+  if (w != null && await c.sendWaypoint(w, until: until.from(DateTime.now()))) {
+    return;
+  }
+  messenger.showSnackBar(SnackBar(content: Text(t.waypointNotSent)));
 }
 
 class _SendSheet extends StatefulWidget {

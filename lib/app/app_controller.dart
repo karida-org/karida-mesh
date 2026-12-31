@@ -104,6 +104,10 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// holds a key, so it is only here until a screen takes it, and never logged.
   final openLink = ValueNotifier<String?>(null);
 
+  /// A waypoint that was deleted for the team, but nobody was heard. A screen
+  /// takes it from here.
+  final unheardEnd = ValueNotifier<TeamWaypoint?>(null);
+
   /// The number of a waypoint of the team to show on the map.
   final openWaypoint = ValueNotifier<int?>(null);
 
@@ -185,7 +189,13 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         ..unsaved = _unsaved.contains(d.id)
         ..editing = _editing.contains(d.id);
       session = s;
-      messenger = Messenger(s, store, notifyListeners, onReceived: _onReceived);
+      messenger = Messenger(
+        s,
+        store,
+        notifyListeners,
+        onReceived: _onReceived,
+        onEndUnheard: (w) => unheardEnd.value = w,
+      );
       s.addListener(_onSession);
     }
     if (devices.any((x) => x.id == d.id)) {
@@ -493,26 +503,37 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       ? WaypointProblem.notSetUp
       : null;
 
+  /// Another device of the user has sent it to this team. Only that one may
+  /// change it, and a second one would only confuse the others.
+  bool isFromOtherDevice(Waypoint w) => switch (sentToTeam(w)) {
+    null => false,
+    final sent => sent.from != current?.num,
+  };
+
   /// Only the device that has sent it.
   bool mayEnd(TeamWaypoint w) =>
       waypointProblem == null && w.talk == teamTalk && w.from == current?.num;
 
-  Future<void> sendWaypoint(Waypoint w, {required DateTime? until}) async {
-    if (waypointProblem != null) throw StateError('Cannot send');
-    final before = sentToTeam(w);
-    await messenger!.sendWaypoint(
-      TeamWaypoint.ours(
-        w,
-        talk: teamTalk!,
-        // Another own device may not change it. It sends a new one.
-        id: before != null && mayEnd(before)
-            ? before.id
-            : 1 + Random.secure().nextInt(0x7ffffffe),
-        from: current!.num!,
-        time: DateTime.now(),
-        until: until,
-      ),
-    );
+  /// False if nothing was sent. After that the message tells how far it came.
+  Future<bool> sendWaypoint(Waypoint w, {required DateTime? until}) async {
+    if (waypointProblem != null || isFromOtherDevice(w)) return false;
+    try {
+      await messenger!.sendWaypoint(
+        TeamWaypoint.ours(
+          w,
+          talk: teamTalk!,
+          id: sentToTeam(w)?.id ?? 1 + Random.secure().nextInt(0x7ffffffe),
+          from: current!.num!,
+          time: DateTime.now(),
+          until: until,
+        ),
+      );
+      return true;
+    } catch (e) {
+      // The phone is full, for example.
+      log.add('waypoint_failed', {'reason': '${e.runtimeType}'});
+      return false;
+    }
   }
 
   /// Deletes it for the team. False if our device did not take the message.
@@ -520,13 +541,15 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (!mayEnd(w)) return false;
     try {
       await messenger!.endWaypoint(w);
+      store.teamWaypoints.remove(w);
+      if (!_disposed) notifyListeners();
       return true;
     } catch (_) {
       return false;
     }
   }
 
-  /// The user has deleted this waypoint of the phone.
+  /// The user has deleted this waypoint of the phone. The teams keep it.
   void forgetSent(Waypoint w) {
     _demo?.teamWaypoints.forget(w.id);
     _kept.teamWaypoints.forget(w.id);
@@ -677,6 +700,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     recorder.dispose();
     openLink.dispose();
     openWaypoint.dispose();
+    unheardEnd.dispose();
     _demo?.close();
     _kept.close();
     super.dispose();

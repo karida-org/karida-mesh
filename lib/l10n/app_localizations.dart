@@ -2296,6 +2296,42 @@ abstract class L10n {
   /// **'Only me'**
   String get onlyMe;
 
+  /// No description provided for @waypointNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but not sent. Please check the connection and the team.'**
+  String get waypointNotSent;
+
+  /// No description provided for @maybeNotThere.
+  ///
+  /// In en, this message translates to:
+  /// **'The team may not have received this.'**
+  String get maybeNotThere;
+
+  /// No description provided for @sentByOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another of your devices sent this. Connect that one to change it for the team.'**
+  String get sentByOther;
+
+  /// No description provided for @deleteMineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If you delete it only on your map, you cannot delete it for the team later.'**
+  String get deleteMineNote;
+
+  /// No description provided for @stillElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted for this team. Another team still has it, or another of your devices sent it too. So it stays on your map.'**
+  String get stillElsewhere;
+
+  /// No description provided for @endUnheard.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody was heard when \"{name}\" was deleted. The team may still see it.'**
+  String endUnheard(String name);
+
   /// No description provided for @sendToTeam.
   ///
   /// In en, this message translates to:
@@ -2335,7 +2371,7 @@ abstract class L10n {
   /// No description provided for @waypointSent.
   ///
   /// In en, this message translates to:
-  /// **'Sent'**
+  /// **'Status'**
   String get waypointSent;
 
   /// No description provided for @untilTomorrow.
@@ -2413,7 +2449,7 @@ abstract class L10n {
   /// No description provided for @otherTeamKeeps.
   ///
   /// In en, this message translates to:
-  /// **'Another of your teams still sees it until its time is over. Here it cannot be undone.'**
+  /// **'Another of your teams still sees it. If you delete it here, you cannot delete it there later.'**
   String get otherTeamKeeps;
 
   /// No description provided for @waypointBy.

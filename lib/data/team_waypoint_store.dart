@@ -63,7 +63,13 @@ class TeamWaypointStore {
     ];
   }
 
-  /// The user has deleted this one of ours.
+  /// It was deleted for its team.
+  void remove(TeamWaypoint w) => _db.execute(
+    'DELETE FROM team_waypoints WHERE talk = ? AND id = ?',
+    [w.talk, w.id],
+  );
+
+  /// The user has deleted this one of ours only on the phone.
   void forget(int own) =>
       _db.execute('DELETE FROM team_waypoints WHERE own = ?', [own]);
 
@@ -103,8 +109,6 @@ class TeamWaypointStore {
     if (w.id == 0) return null;
     _dropOld();
     final old = _find(talk, w.id);
-    // Ours are as they are on this phone.
-    if (old?.own != null) return null;
     // A rule that the apps follow. The radio itself does not check it.
     final owner = old?.lockedTo ?? 0;
     if (owner != 0 && owner != from) return null;

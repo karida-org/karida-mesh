@@ -60,7 +60,8 @@ class WaypointPanel extends StatelessWidget {
     final message = sent == null ? null : c.messageOf(sent);
     final old = sent?.differs(w) ?? false;
     final problem = c.waypointProblem;
-    final again = old || message?.delivery == Delivery.failed;
+    final failed = message?.delivery == Delivery.failed;
+    final other = c.isFromOtherDevice(w);
     return MapPanel(
       title: w.title(t),
       lines: waypointLines(
@@ -96,13 +97,18 @@ class WaypointPanel extends StatelessWidget {
               ),
           ],
         ),
-        if (old)
+        if (old || failed)
           Text(
-            t.oldVersion,
+            old ? t.oldVersion : t.maybeNotThere,
             style: TextStyle(color: MeshColors.of(context).warning),
           ),
         // Without a device there is no team.
-        if (c.teamTalk != null && (sent == null || again)) ...[
+        if (c.teamTalk != null && (sent == null || old || failed)) ...[
+          if (problem == null && other)
+            Text(
+              t.sentByOther,
+              style: TextStyle(color: MeshColors.of(context).muted),
+            ),
           if (problem != null)
             Text(switch (problem) {
               WaypointProblem.public => t.sendNotPublic,
@@ -111,7 +117,7 @@ class WaypointPanel extends StatelessWidget {
             }, style: TextStyle(color: MeshColors.of(context).muted)),
           if (problem != WaypointProblem.public)
             FilledButton.icon(
-              onPressed: problem == null ? onSend : null,
+              onPressed: problem == null && !other ? onSend : null,
               icon: const Icon(Icons.send_rounded),
               label: Text(sent == null ? t.sendToTeam : t.sendAgain),
             ),

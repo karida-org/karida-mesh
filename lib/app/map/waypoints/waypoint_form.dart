@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/team_waypoint.dart';
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
@@ -58,16 +59,17 @@ class _WaypointFormState extends State<WaypointForm> {
   bool _failed = false;
 
   /// The team has the waypoint that is being changed.
-  late final _sent = switch (widget.old) {
-    null => null,
-    final old => widget.c.sentToTeam(old),
-  };
-  late bool _team = _sent != null;
-  late ShowUntil _until = ShowUntil.of(_sent);
-  late final _talk = widget.c.teamTalk;
+  TeamWaypoint? _sent;
+  late bool _team;
+  late ShowUntil _until;
+
+  /// The team when the page was opened. Never send to another one.
+  late final String? _talk;
 
   bool get _maySend =>
-      widget.c.waypointProblem == null && widget.c.teamTalk == _talk;
+      widget.c.waypointProblem == null &&
+      widget.c.teamTalk == _talk &&
+      (_sent == null || widget.c.mayEnd(_sent!));
 
   @override
   void dispose() {
@@ -80,6 +82,10 @@ class _WaypointFormState extends State<WaypointForm> {
   @override
   void initState() {
     super.initState();
+    if (widget.old case final old?) _sent = widget.c.sentToTeam(old);
+    _team = _sent != null;
+    _until = ShowUntil.of(_sent);
+    _talk = widget.c.teamTalk;
     _name.addListener(_redraw);
     _note.addListener(_redraw);
     // The connection may come and go.
@@ -160,8 +166,7 @@ class _WaypointFormState extends State<WaypointForm> {
     );
     if (saved != null) {
       if (_team && _maySend) {
-        final until = _until.from(DateTime.now());
-        unawaited(widget.c.sendWaypoint(saved, until: until));
+        unawaited(sendNow(context, widget.c, saved, _until));
       }
       return Navigator.pop(context, saved);
     }

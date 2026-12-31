@@ -1292,6 +1292,28 @@ class L10nJa extends L10n {
   String get onlyMe => '自分だけ';
 
   @override
+  String get waypointNotSent => '保存しましたが、送信していません。接続とチームを確認してください。';
+
+  @override
+  String get maybeNotThere => 'チームに届いていない可能性があります。';
+
+  @override
+  String get sentByOther =>
+      'この目印は、自分の別のデバイスから送信しました。チームの地図の目印を変更するには、そのデバイスとつないでください。';
+
+  @override
+  String get deleteMineNote => '自分の地図からだけ削除すると、あとでチームの地図から削除できなくなります。';
+
+  @override
+  String get stillElsewhere =>
+      'このチームの地図から削除しました。別のチームに送ったものや、別のデバイスから送ったものが残っているため、自分の地図には残します。';
+
+  @override
+  String endUnheard(String name) {
+    return '「$name」の削除に、ほかのデバイスから反応がありませんでした。チームの地図に残っている可能性があります。';
+  }
+
+  @override
   String get sendToTeam => 'チームに送る';
 
   @override
@@ -1316,7 +1338,7 @@ class L10nJa extends L10n {
   String get anotherTeam => '別のチーム';
 
   @override
-  String get waypointSent => '送信';
+  String get waypointSent => '送信状況';
 
   @override
   String get untilTomorrow => '明日';
@@ -1356,7 +1378,7 @@ class L10nJa extends L10n {
 
   @override
   String get otherTeamKeeps =>
-      '別のチームの地図には、表示期限まで残ります。このスマートフォンでは、削除すると元に戻せません。';
+      '別のチームの地図には残ります。ここで削除すると、あとでそのチームの地図から削除できなくなります。';
 
   @override
   String get waypointBy => '付けた人';

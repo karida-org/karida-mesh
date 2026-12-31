@@ -17,6 +17,7 @@ import 'map/search/found_place.dart';
 import 'map/tracks/track_actions.dart';
 import 'map/tracks/track_bar.dart';
 import 'map/tracks/track_recorder.dart';
+import 'map/waypoints/waypoint_kinds.dart';
 import 'messages_page.dart';
 import 'person_list.dart';
 import 'team_page.dart';
@@ -54,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.c.openTalk.addListener(_openTalk);
     widget.c.openLink.addListener(_openLink);
     widget.c.openWaypoint.addListener(_openWaypoint);
+    widget.c.unheardEnd.addListener(_tellUnheard);
     widget.c.addListener(_openLink);
     widget.c.reports.addListener(_askReports);
     widget.c.addListener(_askReports);
@@ -80,6 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.c.openTalk.removeListener(_openTalk);
     widget.c.openLink.removeListener(_openLink);
     widget.c.openWaypoint.removeListener(_openWaypoint);
+    widget.c.unheardEnd.removeListener(_tellUnheard);
     widget.c.removeListener(_openLink);
     widget.c.reports.removeListener(_askReports);
     widget.c.removeListener(_askReports);
@@ -104,6 +107,29 @@ class _HomeScreenState extends State<HomeScreen> {
       if (here) _team = !person;
     });
     if (person) openPerson(context, c, peer);
+  }
+
+  /// A deletion may have reached nobody. The user can try once more.
+  void _tellUnheard() {
+    final c = widget.c;
+    final w = c.unheardEnd.value;
+    if (w == null || !mounted) return;
+    c.unheardEnd.value = null;
+    final t = L10n.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 20),
+        content: Text(t.endUnheard(w.kind.title(t, w.name))),
+        action: SnackBarAction(
+          label: t.sendAgain,
+          onPressed: () async {
+            if (await c.endWaypoint(w) || !mounted) return;
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(t.deleteTeamFailed)));
+          },
+        ),
+      ),
+    );
   }
 
   /// The map takes it from there.

@@ -15,7 +15,13 @@ import 'team_waypoint.dart';
 
 /// Turns packets of one device into messages, and messages into packets.
 class Messenger {
-  Messenger(this.session, this.store, this.onChange, {this.onReceived}) {
+  Messenger(
+    this.session,
+    this.store,
+    this.onChange, {
+    this.onReceived,
+    this.onEndUnheard,
+  }) {
     _subs = [
       session.packetStream.listen(_onPacket),
       session.queueStream.listen(_onQueue),
@@ -34,6 +40,12 @@ class Messenger {
   /// Called once for each new message in a conversation, not for those of
   /// blocked people.
   final void Function(String talk)? onReceived;
+
+  /// Nobody was heard when this waypoint was deleted for the team.
+  final void Function(TeamWaypoint w)? onEndUnheard;
+
+  /// Deletions on their way, by the number of the packet.
+  final _ending = <int, TeamWaypoint>{};
   late final List<StreamSubscription<Object?>> _subs;
   final _random = Random.secure();
 
@@ -63,18 +75,25 @@ class Messenger {
 
   /// Deletes it for everybody the radio reaches. Fails if our device does not
   /// take the message.
-  Future<void> endWaypoint(TeamWaypoint w) {
+  Future<void> endWaypoint(TeamWaypoint w) async {
     if (w.talk != Talk.channel(_data!.main!.id)) {
       throw StateError('Another team');
     }
-    return session.send(
-      _packet(
-        to: _everybody,
-        number: _newNumber(),
-        port: PortNum.WAYPOINT_APP,
-        payload: w.message(over: true).writeToBuffer(),
-      ),
-    );
+    final number = _newNumber();
+    _ending[number] = w;
+    try {
+      await session.send(
+        _packet(
+          to: _everybody,
+          number: number,
+          port: PortNum.WAYPOINT_APP,
+          payload: w.message(over: true).writeToBuffer(),
+        ),
+      );
+    } catch (_) {
+      _ending.remove(number);
+      rethrow;
+    }
   }
 
   /// For packets and waypoints. Never 0.
@@ -139,6 +158,7 @@ class Messenger {
   void _onQueue(QueueStatus q) {
     final own = _data?.nodeNum;
     if (own == null || q.meshPacketId == 0) return;
+    if (q.res != 0) _endAnswered(q.meshPacketId, heard: false);
     _raise(own, q.meshPacketId, q.res == 0 ? Delivery.sent : Delivery.failed);
   }
 
@@ -238,6 +258,10 @@ class Messenger {
       return;
     }
     if (!routing.hasErrorReason()) return;
+    _endAnswered(
+      p.decoded.requestId,
+      heard: routing.errorReason == Routing_Error.NONE,
+    );
     final m = store.sentMessage(own, p.decoded.requestId);
     if (m == null) return;
     if (routing.errorReason != Routing_Error.NONE) {
@@ -248,6 +272,11 @@ class Messenger {
       // Only the person's own device can say this, not one on the way.
       _raise(own, m.packetId, Delivery.received);
     }
+  }
+
+  void _endAnswered(int number, {required bool heard}) {
+    final w = _ending.remove(number);
+    if (w != null && !heard) onEndUnheard?.call(w);
   }
 
   /// Reports can come in any order, so a message never goes back a step. A

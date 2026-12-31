@@ -127,14 +127,23 @@ class WaypointFlow {
     );
     if (choice == null) return;
     final ended = choice == _Delete.here || await c.endWaypoint(sent!);
-    if (ended && waypoints.delete(w)) {
+    // Another team, or one of the user's other devices. Without the waypoint
+    // here nobody could delete it there any more.
+    final elsewhere = choice == _Delete.team && c.sentTo(w).isNotEmpty;
+    if (ended && !elsewhere && waypoints.delete(w)) {
       c.forgetSent(w);
       return clearSharedFiles();
     }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(ended ? t.deleteWaypointFailed : t.deleteTeamFailed),
+        content: Text(
+          !ended
+              ? t.deleteTeamFailed
+              : elsewhere
+              ? t.stillElsewhere
+              : t.deleteWaypointFailed,
+        ),
       ),
     );
   }
@@ -149,6 +158,7 @@ class WaypointFlow {
           spacing: 8,
           children: [
             Text(mayEnd ? t.deleteTeamNote : t.deleteTeamHow),
+            Text(t.deleteMineNote),
             OutlinedButton(
               onPressed: mayEnd ? () => Navigator.pop(x, _Delete.team) : null,
               child: Text(t.deleteForTeam, textAlign: TextAlign.center),
