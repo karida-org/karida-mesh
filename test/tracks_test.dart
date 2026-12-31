@@ -5,12 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/join_confirm_screen.dart';
+import 'package:karida_mesh/app/map/tracks/recording_panel.dart';
+import 'package:karida_mesh/app/map/tracks/track_bar.dart';
 import 'package:karida_mesh/app/map/tracks/track_pace.dart';
 import 'package:karida_mesh/app/map/tracks/track_recorder.dart';
+import 'package:karida_mesh/app/map/tracks/track_rest.dart';
 import 'package:karida_mesh/app/map/tracks/track_start_sheet.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
 import 'package:karida_mesh/data/track.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
+import 'package:karida_mesh/log/app_log.dart';
 import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/config.pb.dart';
@@ -332,6 +336,94 @@ void main() {
       await close(t);
     });
 
+    testWidgets('in a building: looking, but no alarm', (t) async {
+      final db = MeshStore('${folder.path}/other.db');
+      final r = TrackRecorder(
+        db.tracks,
+        AppLog(File('${folder.path}/other.jsonl')),
+        clock: () => phone.now,
+      );
+      await t.runAsync(r.begin);
+      await r.start();
+      await phone.stand(0, const Duration(minutes: 3));
+      phone.now = phone.now.add(const Duration(minutes: 11));
+      await t.pumpWidget(
+        MaterialApp(
+          theme: MeshTheme.light,
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          home: Scaffold(
+            body: Column(
+              children: [
+                TrackBar(r, onTap: () {}),
+                RecordingPanel(r, low: false),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(r.signal, TrackSignal.unseen);
+      expect(find.text('Looking for your position'), findsOneWidget);
+      expect(find.textContaining('normal in a building'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      await r.finish();
+      r.dispose();
+      db.close();
+    });
+
+    testWidgets('the device: why it is not possible', (t) async {
+      Future<void> says(Config_PositionConfig p, String why) async {
+        final device = DevicePace.of(RadioSnapshot()..position = p);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: MeshTheme.light,
+            localizationsDelegates: L10n.localizationsDelegates,
+            supportedLocales: L10n.supportedLocales,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showTrackStart(
+                  context,
+                  choice: TrackChoice.detailed,
+                  device: device,
+                  explain: false,
+                  rests: true,
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        );
+        await tap(t, find.text('go'));
+        expect(find.textContaining(why), findsOneWidget);
+        await t.pumpWidget(const SizedBox());
+      }
+
+      await says(Config_PositionConfig(), 'at fixed times');
+      await says(
+        Config_PositionConfig(
+          positionBroadcastSmartEnabled: true,
+          gpsUpdateInterval: 0xFFFFFFFF,
+        ),
+        'less often than every 5 min',
+      );
+      await says(
+        Config_PositionConfig(
+          positionBroadcastSmartEnabled: true,
+          broadcastSmartMinimumDistance: 5000,
+          gpsUpdateInterval: 30,
+        ),
+        'more than 500 m',
+      );
+    });
+
+    testWidgets('no promise of a rest that never comes', (t) async {
+      expect(TrackRest.fits(TrackPace.longBattery), isTrue);
+      expect(
+        TrackRest.fits(const TrackPace(Duration(minutes: 3), 100)),
+        isFalse,
+      );
+    });
+
     testWidgets('a phone that cannot rest does not promise it', (t) async {
       phone.feels = false;
       await open(t);
@@ -341,14 +433,19 @@ void main() {
       await close(t);
     });
 
-    for (final lang in ['en', 'ja']) {
-      testWidgets('fits with large letters, $lang', (t) async {
+    for (final (lang, scale) in [
+      ('en', 1.3),
+      ('ja', 1.3),
+      ('en', 2.0),
+      ('ja', 2.0),
+    ]) {
+      testWidgets('fits with large letters, $lang, $scale', (t) async {
         final sheet = ValueNotifier<TrackChoice?>(null);
         addTearDown(sheet.dispose);
         t.view
           ..physicalSize = const Size(320, 560)
           ..devicePixelRatio = 1;
-        t.platformDispatcher.textScaleFactorTestValue = 2;
+        t.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(t.view.reset);
         addTearDown(t.platformDispatcher.clearAllTestValues);
         final device = DevicePace.of(
@@ -379,6 +476,19 @@ void main() {
         );
         await tap(t, find.text('go'));
         final l = lookupL10n(Locale(lang));
+        // What Google asks for is there at once, above the button.
+        final use = t.getRect(find.text(l.trackLocationUse));
+        final button = t.getRect(find.text(l.startRecording));
+        final view = t.getRect(find.byType(Scrollbar).last);
+        expect(use.top, greaterThanOrEqualTo(view.top));
+        if (scale == 2) {
+          // Too high for this phone: its end is one drag away, and the bar
+          // shows that there is more.
+          expect(use.bottom - view.bottom, lessThan(view.height * 1.5));
+        } else {
+          expect(use.bottom, lessThanOrEqualTo(view.bottom));
+        }
+        expect(view.bottom, lessThanOrEqualTo(button.top));
         await t.ensureVisible(find.textContaining(l.paceDeviceRough));
         await tap(t, find.text(l.startRecording));
         expect(sheet.value, TrackChoice.device);

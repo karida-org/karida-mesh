@@ -75,6 +75,12 @@ class RecordingPanel extends StatelessWidget {
   Widget _panel(BuildContext context) {
     final t = L10n.of(context);
     final note = _note(t);
+    final calm = switch (recorder.signal) {
+      _ when !_runs => null,
+      TrackSignal.resting => t.trackRestingNote,
+      TrackSignal.unseen => t.trackUnseenNote,
+      _ => null,
+    };
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
       child: Column(
@@ -92,11 +98,8 @@ class RecordingPanel extends StatelessWidget {
               ),
             ),
           // Calm: nothing is wrong.
-          if (note == null && _runs && recorder.signal == TrackSignal.resting)
-            Text(
-              t.trackRestingNote,
-              style: TextStyle(color: MeshColors.of(context).muted),
-            ),
+          if (note == null && calm != null)
+            Text(calm, style: TextStyle(color: MeshColors.of(context).muted)),
           Row(
             spacing: 12,
             children: [

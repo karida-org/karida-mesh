@@ -1437,12 +1437,6 @@ class L10nJa extends L10n {
   String get tracksEmpty => '山歩きなどで歩いた道を記録できます。軌跡はほかの人には送りません。';
 
   @override
-  String get trackScreenOff => '画面を消しても続きます';
-
-  @override
-  String get trackScreenOffMore => 'ほかのアプリを使っていても記録します。';
-
-  @override
   String get trackPlaceOnly => 'バックグラウンドで位置情報を使うのは記録中だけ';
 
   @override
@@ -1535,18 +1529,18 @@ class L10nJa extends L10n {
   String get paceDevice => 'デバイスと同じ';
 
   @override
-  String get paceDeviceNote => '接続中のデバイスの設定を使います。';
+  String get paceDeviceNote => 'デバイスから読み取った設定を使います。';
 
   @override
   String get paceDeviceRough =>
-      '接続中のデバイスの設定を使います。曲がり道が省かれて線は粗くなり、距離も実際より短く出ます。';
+      'デバイスから読み取った設定を使います。曲がり道が省かれて線は粗くなり、距離も実際より短く出ます。';
 
   @override
   String get paceDeviceNone => 'デバイスとつなぐと、その設定で記録できます。';
 
   @override
   String paceDeviceRare(String time) {
-    return 'デバイスが位置を更新するのは$timeに1回だけなので、軌跡の記録には足りません。';
+    return 'デバイスが位置を調べる間隔が$timeより長いため、軌跡の記録には足りません。';
   }
 
   @override
@@ -1556,7 +1550,7 @@ class L10nJa extends L10n {
 
   @override
   String paceRest(String time) {
-    return '立ち止まっている間は、電池の節約のため測位の回数を減らします。その間は、約$timeに1点を記録します。';
+    return '立ち止まっている間は、電池の節約のため、測位の回数を減らして待機します。その間は、約$timeに1点を記録します。';
   }
 
   @override
@@ -1573,6 +1567,28 @@ class L10nJa extends L10n {
   @override
   String trackRestingLine(String line) {
     return '$line（動き出すまで待機中）';
+  }
+
+  @override
+  String get trackLocationUse =>
+      'Karida Meshは、軌跡を記録するために位置情報を使います。アプリを閉じているときや使っていないときも、記録は続きます。';
+
+  @override
+  String get paceDeviceFixed =>
+      'デバイスは、移動した距離に関係なく、決まった時間ごとに位置を送る設定になっています。軌跡の記録には使えません。';
+
+  @override
+  String paceDeviceFar(int metres) {
+    return 'デバイスは、$metres mを超えて移動するまで次の位置を送らない設定になっています。間隔が広すぎるため、軌跡の記録には使えません。';
+  }
+
+  @override
+  String get trackUnseenNote =>
+      '記録は待機中ですが、今は正確な現在地がわかりません。建物の中ではよくあることです。動き出すと元に戻ります。';
+
+  @override
+  String trackUnseenLine(String line) {
+    return '$line（待機中・現在地を探しています）';
   }
 
   @override

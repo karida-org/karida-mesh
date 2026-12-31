@@ -4,6 +4,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
 import '../sheet_title.dart';
 import 'track_pace.dart';
+import 'track_rest.dart';
 import 'track_text.dart';
 
 /// Before each recording: how exactly. The first time also what a recording
@@ -43,6 +44,14 @@ class _StartState extends State<_Start> {
       ? TrackChoice.detailed
       : widget.choice;
 
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   TrackPace? _pace(TrackChoice c) => c.pace ?? widget.device?.pace;
 
   @override
@@ -59,39 +68,46 @@ class _StartState extends State<_Start> {
           children: [
             SheetTitle(t.recordTrack),
             Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.explain) ..._about(t, m),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4, bottom: 4),
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          t.paceTitle,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                    RadioGroup<TrackChoice>(
-                      groupValue: _choice,
-                      onChanged: (c) => setState(() => _choice = c!),
-                      child: Column(
-                        children: [
-                          for (final c in TrackChoice.values) _row(t, m, c),
-                        ],
-                      ),
-                    ),
-                    if (widget.rests)
+              // Always with its bar: with large letters there is more below.
+              child: Scrollbar(
+                controller: _scroll,
+                thumbVisibility: true,
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.explain) ..._about(t, m),
                       Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          t.paceRest(paceTime(t, _pace(_choice)!.longest)),
-                          style: TextStyle(color: m.muted, fontSize: 14),
+                        padding: const EdgeInsets.only(top: 4, bottom: 4),
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            t.paceTitle,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ),
-                  ],
+                      RadioGroup<TrackChoice>(
+                        groupValue: _choice,
+                        onChanged: (c) => setState(() => _choice = c!),
+                        child: Column(
+                          children: [
+                            for (final c in TrackChoice.values) _row(t, m, c),
+                          ],
+                        ),
+                      ),
+                      if (widget.rests && TrackRest.fits(_pace(_choice)!))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            t.paceRest(paceTime(t, _pace(_choice)!.longest)),
+                            style: TextStyle(color: m.muted, fontSize: 14),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -114,8 +130,12 @@ class _StartState extends State<_Start> {
       TrackChoice.longBattery => t.paceLongNote,
       TrackChoice.device => switch (widget.device) {
         null => t.paceDeviceNone,
-        DevicePace(pace: null, :final every) => t.paceDeviceRare(
-          paceTime(t, every),
+        DevicePace(limit: DeviceLimit.fixedTimes) => t.paceDeviceFixed,
+        DevicePace(limit: DeviceLimit.rare) => t.paceDeviceRare(
+          paceTime(t, DevicePace.mostTime),
+        ),
+        DevicePace(limit: DeviceLimit.far) => t.paceDeviceFar(
+          DevicePace.mostMetres,
         ),
         _ => pace!.rough ? t.paceDeviceRough : t.paceDeviceNote,
       },
@@ -138,9 +158,12 @@ class _StartState extends State<_Start> {
     );
   }
 
+  /// The first sentence is there for the rules of Google Play: "location" and
+  /// "closed or not in use", before the phone asks for it.
   List<Widget> _about(L10n t, MeshColors m) => [
+    Text(t.trackLocationUse),
+    const SizedBox(height: 12),
     for (final (icon, title, more) in [
-      (Icons.smartphone_rounded, t.trackScreenOff, t.trackScreenOffMore),
       (Icons.my_location_rounded, t.trackPlaceOnly, t.trackPlaceOnlyMore),
       (Icons.lock_outline_rounded, t.trackStays, t.trackStaysMore),
       (Icons.battery_std_rounded, t.trackBattery, t.trackBatteryMore),

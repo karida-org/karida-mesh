@@ -13,6 +13,12 @@ class TrackRest {
   /// While GPS rests it still looks this often, in case the phone felt nothing.
   static const check = Duration(minutes: 3);
 
+  /// Three looks without a position, and a little more: then the app says so.
+  static const patience = Duration(minutes: 10);
+
+  /// Otherwise the recording does not look more often than during a rest.
+  static bool fits(TrackPace pace) => pace.every < check;
+
   /// So long in one place.
   final Duration _calm;
 

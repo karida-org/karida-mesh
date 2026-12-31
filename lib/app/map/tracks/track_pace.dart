@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../../radio/radio_snapshot.dart';
 
 /// How often a recording looks for the position and keeps a point. The same
@@ -44,48 +46,61 @@ enum TrackChoice {
   final TrackPace? pace;
 }
 
+/// Why a track cannot be recorded as a device does it.
+enum DeviceLimit {
+  /// It sends at fixed times, however far it moved.
+  fixedTimes,
+
+  /// Too long between two positions.
+  rare,
+
+  /// Too far between two positions.
+  far,
+}
+
 /// What a device does with its own position, from the settings it reported.
 /// Only read, nothing here is ever sent to a device.
 class DevicePace {
-  const DevicePace._(this.every, this.pace);
+  const DevicePace._(TrackPace this.pace) : limit = null;
+  const DevicePace._not(DeviceLimit this.limit) : pace = null;
 
-  /// How often it has a new position at best.
-  final Duration every;
-
-  /// Null if that is too rare for a track.
+  /// One of both is null.
   final TrackPace? pace;
+  final DeviceLimit? limit;
+
+  static const mostTime = Duration(minutes: 5);
+  static const mostMetres = 500;
+  static const _longest = Duration(hours: 1);
 
   /// Null as long as no device has told its settings.
   static DevicePace? of(RadioSnapshot? data) {
     final p = data?.position;
     if (p == null) return null;
+    if (!p.positionBroadcastSmartEnabled) {
+      return const DevicePace._not(DeviceLimit.fixedTimes);
+    }
     // 0 stands for the default of the firmware: Default.h and
     // PositionModule.cpp in version 2.7.15.
     Duration seconds(int set, int normal, int router) =>
         Duration(seconds: set > 0 ? set : (data!.isRouter ? router : normal));
     const day = 24 * 60 * 60;
-    final gps = seconds(p.gpsUpdateInterval, 2 * 60, day);
-    final send = seconds(p.positionBroadcastSecs, 15 * 60, day ~/ 2);
-    // Without smart position it sends at fixed times, however far it moved.
-    if (!p.positionBroadcastSmartEnabled) return DevicePace._(send, null);
     // It cannot send a new position before its GPS has looked for one.
-    final least = seconds(p.broadcastSmartMinimumIntervalSecs, 30, 30);
-    final every = _longer(least, gps);
-    final metres = p.broadcastSmartMinimumDistance;
+    final every = _longer(
+      seconds(p.broadcastSmartMinimumIntervalSecs, 30, 30),
+      seconds(p.gpsUpdateInterval, 2 * 60, day),
+    );
+    if (every > mostTime) return const DevicePace._not(DeviceLimit.rare);
+    final set = p.broadcastSmartMinimumDistance;
+    final metres = set == 0 ? 100 : set;
+    if (metres > mostMetres) return const DevicePace._not(DeviceLimit.far);
+    final send = seconds(p.positionBroadcastSecs, 15 * 60, day ~/ 2);
     return DevicePace._(
-      every,
-      every > const Duration(minutes: 5)
-          ? null
-          : TrackPace(
-              // Closer than "Detailed" would only be noise.
-              _longer(every, TrackPace.detailed.every),
-              metres == 0
-                  ? 100
-                  : metres < TrackPace.detailed.metres
-                  ? TrackPace.detailed.metres
-                  : metres.toDouble(),
-              longest: _longer(send, every),
-            ),
+      TrackPace(
+        // Closer than "Detailed" would only be noise.
+        _longer(every, TrackPace.detailed.every),
+        max(metres.toDouble(), TrackPace.detailed.metres),
+        longest: send > _longest ? _longest : _longer(send, every),
+      ),
     );
   }
 

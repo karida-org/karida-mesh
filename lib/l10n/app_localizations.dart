@@ -2506,18 +2506,6 @@ abstract class L10n {
   /// **'Record the way you walk, for example on a hike. Tracks are not sent to anybody.'**
   String get tracksEmpty;
 
-  /// No description provided for @trackScreenOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Goes on with the screen off'**
-  String get trackScreenOff;
-
-  /// No description provided for @trackScreenOffMore.
-  ///
-  /// In en, this message translates to:
-  /// **'Also while you use other apps.'**
-  String get trackScreenOffMore;
-
   /// No description provided for @trackPlaceOnly.
   ///
   /// In en, this message translates to:
@@ -2701,13 +2689,13 @@ abstract class L10n {
   /// No description provided for @paceDeviceNote.
   ///
   /// In en, this message translates to:
-  /// **'Read from your connected device.'**
+  /// **'Read from your device.'**
   String get paceDeviceNote;
 
   /// No description provided for @paceDeviceRough.
   ///
   /// In en, this message translates to:
-  /// **'Read from your connected device. The line will be rough: bends are cut off, and the distance is too short.'**
+  /// **'Read from your device. The line will be rough: bends are cut off, and the distance is too short.'**
   String get paceDeviceRough;
 
   /// No description provided for @paceDeviceNone.
@@ -2719,7 +2707,7 @@ abstract class L10n {
   /// No description provided for @paceDeviceRare.
   ///
   /// In en, this message translates to:
-  /// **'Your device has a new position only every {time}. That is not enough for a track.'**
+  /// **'Your device looks for its position less often than every {time}. That is not enough for a track.'**
   String paceDeviceRare(String time);
 
   /// No description provided for @paceValues.
@@ -2731,7 +2719,7 @@ abstract class L10n {
   /// No description provided for @paceRest.
   ///
   /// In en, this message translates to:
-  /// **'While you stand still, the recording rests and looks for your position less often. A point is then kept about every {time}.'**
+  /// **'While you stand still, the recording rests and looks for your position less often, to save battery. A point is then kept about every {time}.'**
   String paceRest(String time);
 
   /// No description provided for @trackSeconds.
@@ -2757,6 +2745,36 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{line}. Resting until you move.'**
   String trackRestingLine(String line);
+
+  /// No description provided for @trackLocationUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida Mesh uses your location to record your track, even when the app is closed or not in use.'**
+  String get trackLocationUse;
+
+  /// No description provided for @paceDeviceFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device sends its position at fixed times, however far you move. That does not fit a track.'**
+  String get paceDeviceFixed;
+
+  /// No description provided for @paceDeviceFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device waits for more than {metres} m before it sends a new position. That is too far apart for a track.'**
+  String paceDeviceFar(int metres);
+
+  /// No description provided for @trackUnseenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording rests, and the phone finds no good position at the moment. That is normal in a building. It goes on when you move.'**
+  String get trackUnseenNote;
+
+  /// No description provided for @trackUnseenLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{line}. Resting, looking for your position.'**
+  String trackUnseenLine(String line);
 
   /// No description provided for @trackOff.
   ///

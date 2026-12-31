@@ -60,6 +60,16 @@ void main() {
       expect(d.pace!.rough, isTrue);
     });
 
+    test('a point at least every hour', () {
+      final d = of(
+        Config_PositionConfig(
+          positionBroadcastSmartEnabled: true,
+          positionBroadcastSecs: 0x7FFFFFFF,
+        ),
+      );
+      expect(d.pace!.longest, const Duration(hours: 1));
+    });
+
     test('never closer than "Detailed"', () {
       final p = of(
         Config_PositionConfig(
@@ -72,14 +82,30 @@ void main() {
       expect((p.every, p.metres), (const Duration(seconds: 5), 10));
     });
 
-    test('too rare for a track', () {
-      final fixed = of(Config_PositionConfig(positionBroadcastSecs: 900));
-      expect((fixed.pace, fixed.every), (null, const Duration(minutes: 15)));
+    test('not possible, each with its own reason', () {
+      void not(DevicePace d, DeviceLimit why) =>
+          expect((d.pace, d.limit), (null, why));
+      not(
+        of(Config_PositionConfig(positionBroadcastSecs: 60)),
+        DeviceLimit.fixedTimes,
+      );
+      DevicePace smart({int metres = 0, int gps = 30}) => of(
+        Config_PositionConfig(
+          positionBroadcastSmartEnabled: true,
+          broadcastSmartMinimumDistance: metres,
+          gpsUpdateInterval: gps,
+        ),
+      );
+      expect(smart(metres: 500, gps: 300).limit, isNull);
+      not(smart(metres: 501), DeviceLimit.far);
+      not(smart(metres: 0xFFFFFFFF), DeviceLimit.far);
+      not(smart(gps: 301), DeviceLimit.rare);
+      not(smart(gps: 0xFFFFFFFF), DeviceLimit.rare);
       final router = of(
         Config_PositionConfig(positionBroadcastSmartEnabled: true),
         role: Config_DeviceConfig_Role.ROUTER,
       );
-      expect((router.pace, router.every), (null, const Duration(days: 1)));
+      not(router, DeviceLimit.rare);
     });
   });
 
@@ -141,6 +167,49 @@ void main() {
       // The checks found nothing for a long time.
       expect(l.add(fix(900, 185 + 1200)), FixUse.kept);
       expect(l.shape.gaps, hasLength(1));
+    });
+  });
+
+  group('the end of the way', () {
+    test('counts, although it is shorter than the least distance', () {
+      final l = TrackLine(TrackPace.longBattery)
+        ..add(fix(0, 0))
+        ..add(fix(60, 60))
+        ..add(fix(105, 90));
+      expect(l.end(), isTrue);
+      expect(l.metres, closeTo(105, 0.1));
+      expect(l.last!.time, t0.add(const Duration(seconds: 90)));
+      expect(l.end(), isFalse);
+    });
+
+    test('not after lying still, also with rough positions', () {
+      final l = TrackLine(TrackPace.longBattery)..add(fix(0, 0));
+      for (final (i, m) in [4.0, -7.0, 9.0].indexed) {
+        l.add(fix(m, 30 * i + 30));
+      }
+      expect(l.end(), isFalse);
+      l.add(fix(30, 120, accuracy: 35));
+      expect(l.end(), isFalse);
+      expect(l.metres, 0);
+      // The first position was the rough one.
+      final rough = TrackLine(TrackPace.longBattery)
+        ..add(fix(0, 0, accuracy: 40))
+        ..add(fix(35, 30));
+      expect(rough.end(), isFalse);
+    });
+
+    test('never at a wrong or old position', () {
+      final l = TrackLine(TrackPace.longBattery);
+      expect(l.end(), isFalse);
+      l
+        ..add(fix(0, 0))
+        ..add(fix(90000, 30))
+        ..add(fix(40, 60, accuracy: 80));
+      expect(l.end(), isFalse);
+      l
+        ..add(fix(40, 90))
+        ..cut();
+      expect(l.end(), isFalse);
     });
   });
 

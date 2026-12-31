@@ -18,8 +18,9 @@ import 'track_text.dart';
 enum TrackState { idle, recording, paused, interrupted }
 
 /// Whether positions arrive. [off]: location is switched off. [resting]: the
-/// person stands still, and all is well.
-enum TrackSignal { good, searching, off, resting }
+/// person stands still, and all is well. [unseen]: also resting, but the phone
+/// finds no position any more, as in a building.
+enum TrackSignal { good, searching, off, resting, unseen }
 
 /// What came out of a recording. Without a [track], no position was found.
 class TrackEnd {
@@ -110,7 +111,7 @@ class TrackRecorder extends ChangeNotifier {
   bool _restAsked = false;
 
   Future<void> _lieDown() async {
-    if (!_mayRest || _restAsked || _pace.every >= TrackRest.check) return;
+    if (!_mayRest || _restAsked || !TrackRest.fits(_pace)) return;
     _restAsked = true;
     _mayRest = await _phone.rest(TrackRest.check);
     _restAsked = false;
@@ -131,8 +132,12 @@ class TrackRecorder extends ChangeNotifier {
   bool _off = false;
   TrackSignal get signal {
     if (_off) return TrackSignal.off;
-    if (_resting) return TrackSignal.resting;
     final good = _line.lastGood, since = _since;
+    if (_resting) {
+      return good != null && _clock().difference(good) > TrackRest.patience
+          ? TrackSignal.unseen
+          : TrackSignal.resting;
+    }
     // A position from before the pause says nothing about now.
     if (good == null || since == null || good.isBefore(since)) {
       return TrackSignal.searching;
@@ -286,6 +291,7 @@ class TrackRecorder extends ChangeNotifier {
   Future<void> pause() => _inTurn(() async {
     if (_state != TrackState.recording) return;
     _count(steady: await _phone.clock());
+    if (_line.end()) _keepPoint();
     _pausedAt = _clock();
     _stopClock();
     _getUp();
@@ -314,6 +320,7 @@ class TrackRecorder extends ChangeNotifier {
     if (id == null) return true;
     if (_state == TrackState.recording) {
       _count(steady: await _phone.clock());
+      if (_line.end()) _keepPoint();
     }
     final at = _last();
     final empty = _line.isEmpty;
@@ -419,6 +426,22 @@ class TrackRecorder extends ChangeNotifier {
     }
   }
 
+  /// The last point of the line has to go to the disk.
+  void _keepPoint() {
+    final p = _line.last!;
+    _waiting.add(
+      TrackPoint(
+        part: _line.part,
+        time: p.time,
+        lat: p.at.lat,
+        lon: p.at.lon,
+        accuracy: p.at.accuracy,
+        height: p.height,
+        seaHeight: p.seaHeight,
+      ),
+    );
+  }
+
   void _onFix(Fix f) {
     _checkClock();
     // One that was on its way when the user pressed "Pause", or one the phone
@@ -427,21 +450,7 @@ class TrackRecorder extends ChangeNotifier {
     _off = false;
     _count(steady: f.steady);
     final kept = _line.add(f) == FixUse.kept;
-    if (kept) {
-      // Not always this position, see [TrackPace.longest].
-      final p = _line.last!;
-      _waiting.add(
-        TrackPoint(
-          part: _line.part,
-          time: p.time,
-          lat: p.at.lat,
-          lon: p.at.lon,
-          accuracy: p.at.accuracy,
-          height: p.height,
-          seaHeight: p.seaHeight,
-        ),
-      );
-    }
+    if (kept) _keepPoint();
     if (_resting) {
       // The phone felt nothing, but the person is somewhere else.
       if (_rest.leaves(f)) {

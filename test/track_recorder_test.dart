@@ -314,6 +314,35 @@ void main() {
     expect(text(), contains('location is off'));
   });
 
+  test('a pause and the end keep the way up to there', () async {
+    await r.start(TrackPace.longBattery);
+    await phone.walk(0);
+    await phone.walk(40, seconds: 30);
+    expect(onDisk(), 1);
+    await r.pause();
+    expect(onDisk(), 2);
+    expect(r.metres, closeTo(40, 0.1));
+    await r.resume();
+    await phone.walk(500, seconds: 30);
+    await phone.walk(530, seconds: 30);
+    await r.finish();
+    final t = db.tracks.all().single;
+    expect(t.metres, closeTo(70, 0.1));
+    expect(onDisk(), 4);
+    expect([for (final p in db.tracks.points(t.id)) p.part], [0, 0, 1, 1]);
+  });
+
+  test('a phone that lay still gets no longer way at the end', () async {
+    await r.start(TrackPace.longBattery);
+    for (final m in [0.0, 6.0, -5.0, 9.0]) {
+      await phone.walk(m, seconds: 30);
+    }
+    await r.pause();
+    await r.finish();
+    expect(db.tracks.all().single.metres, 0);
+    expect(onDisk(), 1);
+  });
+
   group('GPS rests while the person stands still', () {
     const minutes3 = Duration(minutes: 3);
     String text() => phone.calls.last.arguments['text'] as String;
@@ -329,13 +358,26 @@ void main() {
       expect(count('rest'), 1);
     }
 
+    test('says so when the checks find nothing any more', () async {
+      await rest();
+      phone.now = phone.now.add(const Duration(minutes: 9));
+      expect(r.signal, TrackSignal.resting);
+      await phone.walk(20, seconds: 120, accuracy: 90);
+      expect(r.signal, TrackSignal.unseen);
+      await settle();
+      final told = phone.calls.lastWhere((c) => c.method == 'show');
+      expect('${told.arguments}', contains('looking for your position'));
+      await phone.walk(20, seconds: 180);
+      expect(r.signal, TrackSignal.resting);
+    });
+
     test('the phone feels a movement', () async {
       await rest();
       expect(text(), contains('Resting'));
       // Nothing for an hour, and nobody has to worry about it.
       phone.now = phone.now.add(const Duration(hours: 1));
       phone.steady += 3600000;
-      expect(r.signal, TrackSignal.resting);
+      expect(r.signal, TrackSignal.unseen);
       await phone.tap('moved');
       expect(r.signal, TrackSignal.good);
       expect(text(), isNot(contains('Resting')));

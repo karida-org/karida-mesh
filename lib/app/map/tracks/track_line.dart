@@ -55,6 +55,9 @@ class TrackLine {
   Fix? get last => _last;
   Fix? _last;
 
+  /// The last position that was good enough and no jump.
+  Fix? _here;
+
   /// The time of the last position that was good enough.
   DateTime? lastGood;
 
@@ -93,6 +96,7 @@ class TrackLine {
     }
     _jumps = 0;
     lastGood = f.time;
+    _here = f;
     // A rough position moves by itself, also while the phone lies still.
     if (d < max(f.at.accuracy, pace.metres)) {
       if (f.time.difference(last.time) < pace.longest) return FixUse.still;
@@ -106,9 +110,24 @@ class TrackLine {
     return _keep(f);
   }
 
+  /// Before a pause and at the end. The way since the last point can be as long
+  /// as the least distance of the pace, so it gets a point too. Not if the
+  /// person only seems to have moved. True if there is a new point.
+  bool end() {
+    final last = _last, here = _here;
+    if (last == null || here == null || _cut) return false;
+    final d = distance(last.at, here.at);
+    final noise = max(last.at.accuracy, here.at.accuracy);
+    if (d < max(noise, TrackPace.detailed.metres)) return false;
+    metres += d;
+    _keep(here);
+    return true;
+  }
+
   FixUse _begin(Fix f) {
     _parts.add([]);
     lastGood = f.time;
+    _here = f;
     _cut = false;
     _jumps = 0;
     return _keep(f);

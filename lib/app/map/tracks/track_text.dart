@@ -57,7 +57,11 @@ String? trackTrouble(L10n t, TrackRecorder r) => switch (r) {
 String trackNote(L10n t, TrackRecorder r) {
   final line = trackLine(t, r.time, r.metres);
   return trackTrouble(t, r) ??
-      (r.signal == TrackSignal.resting ? t.trackRestingLine(line) : line);
+      switch (r.signal) {
+        TrackSignal.resting => t.trackRestingLine(line),
+        TrackSignal.unseen => t.trackUnseenLine(line),
+        _ => line,
+      };
 }
 
 /// A time of today, or with its day.
