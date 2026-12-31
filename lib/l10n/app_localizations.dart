@@ -2725,13 +2725,13 @@ abstract class L10n {
   /// No description provided for @paceValues.
   ///
   /// In en, this message translates to:
-  /// **'Looks every {time}, a point from {metres} m'**
+  /// **'Every {time}, points at least {metres} m apart'**
   String paceValues(String time, int metres);
 
   /// No description provided for @paceRest.
   ///
   /// In en, this message translates to:
-  /// **'While you stand still, GPS rests. A point is kept at least every {time}, also then.'**
+  /// **'While you stand still, the recording rests and looks for your position less often. A point is then kept about every {time}.'**
   String paceRest(String time);
 
   /// No description provided for @trackSeconds.
@@ -2743,19 +2743,19 @@ abstract class L10n {
   /// No description provided for @trackResting.
   ///
   /// In en, this message translates to:
-  /// **'Recording, GPS rests'**
+  /// **'Recording, resting'**
   String get trackResting;
 
   /// No description provided for @trackRestingNote.
   ///
   /// In en, this message translates to:
-  /// **'You are standing still, so GPS rests. It goes on when you move.'**
+  /// **'You are standing still, so the recording rests and looks for your position less often. It goes on as before when you move.'**
   String get trackRestingNote;
 
   /// No description provided for @trackRestingLine.
   ///
   /// In en, this message translates to:
-  /// **'{line}. GPS rests until you move.'**
+  /// **'{line}. Resting until you move.'**
   String trackRestingLine(String line);
 
   /// No description provided for @trackOff.

@@ -1556,7 +1556,7 @@ class L10nJa extends L10n {
 
   @override
   String paceRest(String time) {
-    return '立ち止まっている間はGPSを休ませます。その間も、少なくとも$timeに1点は記録します。';
+    return '立ち止まっている間は、電池の節約のため測位の回数を減らします。その間は、約$timeに1点を記録します。';
   }
 
   @override
@@ -1565,14 +1565,14 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get trackResting => '軌跡を記録中（GPSは休止）';
+  String get trackResting => '軌跡を記録中（待機中）';
 
   @override
-  String get trackRestingNote => '立ち止まっているため、GPSを休ませています。動き出すと再開します。';
+  String get trackRestingNote => '立ち止まっているため、測位の回数を減らして待機しています。動き出すと元に戻ります。';
 
   @override
   String trackRestingLine(String line) {
-    return '$line（動き出すまでGPSは休止）';
+    return '$line（動き出すまで待機中）';
   }
 
   @override

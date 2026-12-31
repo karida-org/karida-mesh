@@ -1666,12 +1666,12 @@ class L10nEn extends L10n {
 
   @override
   String paceValues(String time, int metres) {
-    return 'Looks every $time, a point from $metres m';
+    return 'Every $time, points at least $metres m apart';
   }
 
   @override
   String paceRest(String time) {
-    return 'While you stand still, GPS rests. A point is kept at least every $time, also then.';
+    return 'While you stand still, the recording rests and looks for your position less often. A point is then kept about every $time.';
   }
 
   @override
@@ -1680,15 +1680,15 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get trackResting => 'Recording, GPS rests';
+  String get trackResting => 'Recording, resting';
 
   @override
   String get trackRestingNote =>
-      'You are standing still, so GPS rests. It goes on when you move.';
+      'You are standing still, so the recording rests and looks for your position less often. It goes on as before when you move.';
 
   @override
   String trackRestingLine(String line) {
-    return '$line. GPS rests until you move.';
+    return '$line. Resting until you move.';
   }
 
   @override

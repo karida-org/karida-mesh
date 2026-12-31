@@ -31,7 +31,7 @@ String paceTime(L10n t, Duration d) => d.inSeconds % 60 == 0 || d.inHours > 0
     ? trackTime(t, d)
     : t.trackSeconds(d.inSeconds);
 
-/// "Every 15 s, a point from 20 m"
+/// "Every 15 s, points at least 20 m apart"
 String paceValues(L10n t, TrackPace p) =>
     t.paceValues(paceTime(t, p.every), p.metres.round());
 

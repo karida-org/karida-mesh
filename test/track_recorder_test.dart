@@ -331,14 +331,14 @@ void main() {
 
     test('the phone feels a movement', () async {
       await rest();
-      expect(text(), contains('GPS rests'));
+      expect(text(), contains('Resting'));
       // Nothing for an hour, and nobody has to worry about it.
       phone.now = phone.now.add(const Duration(hours: 1));
       phone.steady += 3600000;
       expect(r.signal, TrackSignal.resting);
       await phone.tap('moved');
       expect(r.signal, TrackSignal.good);
-      expect(text(), isNot(contains('GPS')));
+      expect(text(), isNot(contains('Resting')));
       await phone.walk(60, seconds: 20);
       expect(r.shape!.gaps, isEmpty);
       expect(r.metres, closeTo(60, 0.1));
@@ -406,7 +406,7 @@ void main() {
       expect(text(), contains('location is off'));
       await phone.tap('on');
       expect(r.signal, TrackSignal.resting);
-      expect(text(), contains('GPS rests'));
+      expect(text(), contains('Resting'));
     });
 
     test('closed meanwhile: goes on in the same way', () async {

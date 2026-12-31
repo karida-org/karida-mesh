@@ -323,7 +323,7 @@ void main() {
       await found(t);
       await phone.stand(0, const Duration(minutes: 3));
       await t.pumpAndSettle();
-      expect(find.text('Recording, GPS rests'), findsOneWidget);
+      expect(find.text('Recording, resting'), findsOneWidget);
       expect(find.textContaining('You are standing still'), findsOneWidget);
       await phone.tap('moved');
       await t.pumpAndSettle();
@@ -337,7 +337,7 @@ void main() {
       await open(t);
       await toMap(t);
       await choose(t);
-      expect(find.textContaining('GPS rests'), findsNothing);
+      expect(find.textContaining('the recording rests'), findsNothing);
       await close(t);
     });
 
