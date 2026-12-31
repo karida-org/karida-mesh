@@ -22,22 +22,22 @@ class L10nEn extends L10n {
   String get linkNone => 'No device yet';
 
   @override
-  String get linkOff => 'Not connected';
+  String get linkOff => 'not connected';
 
   @override
-  String get linkConnecting => 'Connecting';
+  String get linkConnecting => 'connecting';
 
   @override
-  String get linkReading => 'Reading the device';
+  String get linkReading => 'reading its settings';
 
   @override
-  String get linkReady => 'Connected to your device';
+  String get linkReady => 'connected';
 
   @override
-  String get linkWaiting => 'Out of reach, connects again by itself';
+  String get linkWaiting => 'out of reach, connects again by itself';
 
   @override
-  String get linkFailed => 'Could not connect';
+  String get linkFailed => 'could not connect';
 
   @override
   String battery(int level) {
@@ -309,6 +309,15 @@ class L10nEn extends L10n {
 
   @override
   String get connectedNow => 'Connected';
+
+  @override
+  String get batteryName => 'Battery';
+
+  @override
+  String get allDetails => 'All details';
+
+  @override
+  String get otherDevice => 'Other device';
 
   @override
   String get model => 'Model';

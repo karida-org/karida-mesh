@@ -121,37 +121,37 @@ abstract class L10n {
   /// No description provided for @linkOff.
   ///
   /// In en, this message translates to:
-  /// **'Not connected'**
+  /// **'not connected'**
   String get linkOff;
 
   /// No description provided for @linkConnecting.
   ///
   /// In en, this message translates to:
-  /// **'Connecting'**
+  /// **'connecting'**
   String get linkConnecting;
 
   /// No description provided for @linkReading.
   ///
   /// In en, this message translates to:
-  /// **'Reading the device'**
+  /// **'reading its settings'**
   String get linkReading;
 
   /// No description provided for @linkReady.
   ///
   /// In en, this message translates to:
-  /// **'Connected to your device'**
+  /// **'connected'**
   String get linkReady;
 
   /// No description provided for @linkWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Out of reach, connects again by itself'**
+  /// **'out of reach, connects again by itself'**
   String get linkWaiting;
 
   /// No description provided for @linkFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not connect'**
+  /// **'could not connect'**
   String get linkFailed;
 
   /// No description provided for @battery.
@@ -597,6 +597,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Connected'**
   String get connectedNow;
+
+  /// No description provided for @batteryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get batteryName;
+
+  /// No description provided for @allDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'All details'**
+  String get allDetails;
+
+  /// No description provided for @otherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Other device'**
+  String get otherDevice;
 
   /// No description provided for @model.
   ///

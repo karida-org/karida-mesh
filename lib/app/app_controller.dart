@@ -98,6 +98,16 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   MyDevice? get current => devices.where((d) => d.id == _currentId).firstOrNull;
+
+  /// The device the connection is about, also one that is only being added.
+  MyDevice? get shown {
+    final id = session?.link.deviceId;
+    if (id == null) return current;
+    final known = devices.where((d) => d.id == id).firstOrNull;
+    // One that never answered does not stay on the screen.
+    return known ?? (state == RadioState.off ? current : _candidate);
+  }
+
   RadioState get state => session?.state ?? RadioState.off;
   bool get isReady => state == RadioState.ready;
   RadioSnapshot? get data => session?.snapshot;

@@ -4,6 +4,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- The line at the top shows the name of your device. A tap opens its battery, team, model and firmware. If it is not connected, one tap on "Connect" is enough
 - Choose how exactly your track is recorded: "Detailed", "Balanced", "Long battery", or "Same as my device" with the settings read from your device. The app only reads them
 - While you stand still, a recording rests: it looks for your position less often, and goes on as before when you move. Only on phones that feel when you start to move
 - Record your track on Android: start it under "Records" on the map, pause, continue and finish, also in the notification and with the screen off. Every position is saved at once. After a crash, an update or a restart of the phone you can continue or finish it. Your tracks are on the map and in a list, with date, distance and time. They stay on the phone, unless you share one as a GPX file

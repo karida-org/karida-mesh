@@ -703,7 +703,8 @@ class _MapPageState extends State<MapPage> {
                 children: [
                   if (!panel)
                     MapButtons(
-                      low: _size.height < (_tracks.records ? 480 : 360),
+                      // The panel of a recording takes up to a third of it.
+                      low: _size.height < (_tracks.records ? 560 : 360),
                       searching: _searching != null,
                       threeD: _failed ? null : threeD,
                       bearing: _camera.bearing,

@@ -10,6 +10,7 @@ import '../team/join_plan.dart';
 import '../team/team_link.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'device_line.dart';
 import 'find_screen.dart';
 import 'invite_screen.dart';
 import 'my_device.dart';
@@ -231,7 +232,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         const SizedBox(height: 12),
         Text(t.invitationWaits),
         const SizedBox(height: 24),
-        LinkLine(c, inset: 0),
+        DeviceLine(c, inset: 0),
         if (isOff) ...[
           const SizedBox(height: 12),
           FilledButton(

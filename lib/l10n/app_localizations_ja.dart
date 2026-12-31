@@ -22,19 +22,19 @@ class L10nJa extends L10n {
   String get linkNone => 'デバイスは未登録です';
 
   @override
-  String get linkOff => 'デバイスとつながっていません';
+  String get linkOff => '未接続';
 
   @override
-  String get linkConnecting => 'デバイスに接続しています';
+  String get linkConnecting => '接続しています';
 
   @override
-  String get linkReading => 'デバイスの情報を読み込んでいます';
+  String get linkReading => '情報を読み込んでいます';
 
   @override
-  String get linkReady => 'デバイスとつながっています';
+  String get linkReady => '接続中';
 
   @override
-  String get linkWaiting => 'デバイスが見つかりません。近づくと自動でつながります';
+  String get linkWaiting => '見つかりません。近づくと自動でつながります';
 
   @override
   String get linkFailed => '接続できませんでした';
@@ -285,6 +285,15 @@ class L10nJa extends L10n {
 
   @override
   String get connectedNow => '接続中';
+
+  @override
+  String get batteryName => '電池';
+
+  @override
+  String get allDetails => 'すべての情報';
+
+  @override
+  String get otherDevice => 'ほかのデバイス';
 
   @override
   String get model => '機種';
