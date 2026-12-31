@@ -169,6 +169,28 @@ void main() {
       expect((l.replace, l.channels.single.name), (false, 'AB'));
     });
 
+    test('data that an app has written with "%"', () {
+      final whole = url([
+        ChannelSettings(name: 'A', psk: List.filled(32, 0xfb)),
+      ]);
+      final data = whole.split('#').last;
+      expect(data, allOf(contains('-'), contains('_')));
+      for (final d in [
+        data.replaceAll('-', '%2D').replaceAll('_', '%5f'),
+        data.replaceAll('-', '%2B').replaceAll('_', '%2f'),
+      ]) {
+        final l = TeamLink.parse('${TeamLink.karida}#$d');
+        expect(l.channels.single.psk, List.filled(32, 0xfb));
+      }
+    });
+
+    test('does not search a very long text', () {
+      expect(
+        () => TeamLink.parse('${TeamLink.karida}?' * 20000),
+        refused(LinkProblem.notAnInvitation),
+      );
+    }, timeout: const Timeout(Duration(seconds: 5)));
+
     test('"Default" means no name, as in the firmware', () {
       expect(TeamLink.parse(url([team('Default')])).channels.single.name, '');
     });

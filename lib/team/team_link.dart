@@ -61,7 +61,7 @@ class TeamLink {
   static const _longest = 4096;
 
   static final _pattern = RegExp(
-    r'https?://(?:(?:www\.)?meshtastic\.org/e|(?:www\.)?karida\.jp/join)/?(\?[^#\s]*)?#((?:[A-Za-z0-9_+/=-]|%3d)*)(\?\S*)?',
+    r'https?://(?:(?:www\.)?meshtastic\.org/e|(?:www\.)?karida\.jp/join)/?(\?[^#\s]*)?#((?:[A-Za-z0-9_+/=-]|%(?:2b|2d|2f|3d|5f))*)(\?\S*)?',
     caseSensitive: false,
   );
 
@@ -70,15 +70,18 @@ class TeamLink {
   /// Finds the link in [text], also inside a longer message. The page at our
   /// address reads links by the same rules.
   static TeamLink parse(String text) {
+    // Searching a pasted book would take minutes.
+    if (text.length > 5 * _longest) {
+      throw const LinkRefused(LinkProblem.notAnInvitation);
+    }
     final m = _pattern.firstMatch(text);
     if (m == null) throw const LinkRefused(LinkProblem.notAnInvitation);
     // Older apps put "?add=true" behind the data.
     final add = _add.hasMatch('${m[1] ?? ''}${m[3] ?? ''}');
     final ChannelSet set;
     try {
-      final data = m[2]!
-          // Some apps write "=" like this.
-          .replaceAll(RegExp('%3d', caseSensitive: false), '=')
+      // Some apps write "=" as "%3D", and the like.
+      final data = Uri.decodeComponent(m[2]!)
           .replaceAll('-', '+')
           .replaceAll('_', '/');
       if (data.length > _longest) throw const FormatException();
