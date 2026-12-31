@@ -64,6 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openTalk();
       _openLink();
+      _tellUnheard();
       unawaited(_askTrack());
       unawaited(_askReports());
     });
@@ -110,14 +111,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// A deletion may have reached nobody. The user can try once more.
-  void _tellUnheard() {
+  Future<void> _tellUnheard() async {
     final c = widget.c;
     final w = c.unheardEnd.value;
     if (w == null || !mounted) return;
     c.unheardEnd.value = null;
     final t = L10n.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
+    final note = ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        // Later ones wait for it. It comes back with the next connection.
+        persist: false,
         duration: const Duration(seconds: 20),
         content: Text(t.endUnheard(w.kind.title(t, w.name))),
         action: SnackBarAction(
@@ -130,6 +133,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+    final reason = await note.closed;
+    if (reason == SnackBarClosedReason.swipe && mounted) c.giveUpEnd(w);
   }
 
   /// The map takes it from there.

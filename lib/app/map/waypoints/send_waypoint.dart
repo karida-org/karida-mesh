@@ -104,6 +104,7 @@ Future<void> askToSend(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    backgroundColor: Theme.of(context).cardTheme.color,
     builder: (_) => _SendSheet(c, w),
   );
   if (until == null || !context.mounted) return;

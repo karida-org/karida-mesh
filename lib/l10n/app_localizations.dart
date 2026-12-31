@@ -2443,7 +2443,7 @@ abstract class L10n {
   /// No description provided for @deleteTeamFailed.
   ///
   /// In en, this message translates to:
-  /// **'Not deleted. The device did not take the message. Please try again.'**
+  /// **'Not deleted for the team. Please check the connection and the team, and try again.'**
   String get deleteTeamFailed;
 
   /// No description provided for @otherTeamKeeps.

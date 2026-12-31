@@ -853,7 +853,7 @@
   "deleteOnlyMine": "Delete only on my map",
   "deleteTeamNote": "It may stay on the map of people the radio does not reach.",
   "deleteTeamHow": "To delete it for the team as well, connect the device that sent it.",
-  "deleteTeamFailed": "Not deleted. The device did not take the message. Please try again.",
+  "deleteTeamFailed": "Not deleted for the team. Please check the connection and the team, and try again.",
   "otherTeamKeeps": "Another of your teams still sees it. If you delete it here, you cannot delete it there later.",
   "waypointBy": "Set by",
   "waypointUntil": "Shown until",

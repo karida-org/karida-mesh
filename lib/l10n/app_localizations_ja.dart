@@ -1374,7 +1374,7 @@ class L10nJa extends L10n {
   String get deleteTeamHow => 'チームの地図からも削除するには、送信したデバイスとつないでください。';
 
   @override
-  String get deleteTeamFailed => '削除できませんでした。デバイスにメッセージを渡せませんでした。もう一度お試しください。';
+  String get deleteTeamFailed => 'チームの地図から削除できませんでした。接続とチームを確認して、もう一度お試しください。';
 
   @override
   String get otherTeamKeeps =>

@@ -1483,7 +1483,7 @@ class L10nEn extends L10n {
 
   @override
   String get deleteTeamFailed =>
-      'Not deleted. The device did not take the message. Please try again.';
+      'Not deleted for the team. Please check the connection and the team, and try again.';
 
   @override
   String get otherTeamKeeps =>

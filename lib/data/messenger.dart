@@ -80,7 +80,9 @@ class Messenger {
       throw StateError('Another team');
     }
     final number = _newNumber();
+    _remember(number);
     _ending[number] = w;
+    store.teamWaypoints.setEnding(w, ending: true);
     try {
       await session.send(
         _packet(
@@ -92,9 +94,15 @@ class Messenger {
       );
     } catch (_) {
       _ending.remove(number);
+      store.teamWaypoints.setEnding(w, ending: false);
       rethrow;
     }
   }
+
+  /// Another device of the user may hear a waypoint of ours, and give it to
+  /// the phone later. Then it is not new.
+  void _remember(int number) =>
+      store.teamWaypoints.isNew(from: _data!.nodeNum!, packetId: number);
 
   /// For packets and waypoints. Never 0.
   int _newNumber() => 1 + _random.nextInt(0x7ffffffe);
@@ -125,6 +133,7 @@ class Messenger {
     }
     final own = _data!.nodeNum!;
     final number = _newNumber();
+    if (waypoint != null) _remember(number);
     store.addMessage(
       Message(
         id: 0,
@@ -276,7 +285,8 @@ class Messenger {
 
   void _endAnswered(int number, {required bool heard}) {
     final w = _ending.remove(number);
-    if (w != null && !heard) onEndUnheard?.call(w);
+    if (w == null) return;
+    heard ? store.teamWaypoints.remove(w) : onEndUnheard?.call(w);
   }
 
   /// Reports can come in any order, so a message never goes back a step. A

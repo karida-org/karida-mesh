@@ -201,16 +201,55 @@ void main() {
     c.dispose();
   });
 
-  test('a deletion that nobody heard can be sent again', () async {
+  test('another own device does not take ours away', () async {
     final c = await ready();
+    final w = keep(c);
+    // Sent earlier, while another device was connected.
+    const other = 0x5555;
+    final sent = TeamWaypoint.ours(
+      w,
+      talk: c.teamTalk!,
+      id: 5,
+      from: other,
+      time: DateTime.now(),
+      until: null,
+    );
+    c.store.teamWaypoints.save(sent);
+    // This one heard it at that time.
+    final before = c.session!.packets;
+    link.receiveWaypoint(sent.message(), id: 60, from: other);
+    await until(() => c.session!.packets > before);
+    expect(c.sentToTeam(w)?.id, 5);
+    expect(c.teamMessages, isEmpty);
+
+    // Deleted since then: the packets of the phone are known.
+    await c.sendWaypoint(keep(c, name: 'Second'), until: null);
+    final packet = link.sent.last.packet.id;
+    expect(c.store.teamWaypoints.isNew(from: own, packetId: packet), isFalse);
+    c.dispose();
+  });
+
+  test('a deletion that nobody heard can be sent again', () async {
+    var c = await ready();
     final w = keep(c);
     await c.sendWaypoint(w, until: null);
     link.result = mesh.Routing_Error.MAX_RETRANSMIT;
     await c.endWaypoint(c.sentToTeam(w)!);
     await until(() => c.unheardEnd.value != null);
+    expect(c.teamWaypoints, isEmpty);
+    c.forgetSent(w);
+    // Also after the app was closed.
+    final earlier = onAir();
+    c.dispose();
+    c = await ready();
+    expect(c.teamWaypoints, isEmpty);
+    expect(c.sentTo(w), isEmpty);
     link.result = mesh.Routing_Error.NONE;
     expect(await c.endWaypoint(c.unheardEnd.value!), isTrue);
-    expect(onAir().map((x) => x.expire), [0x7fffffff, 1, 1]);
+    expect(earlier.map((x) => x.expire), [0x7fffffff, 1]);
+    expect(onAir().single.expire, 1);
+    final talk = c.teamTalk!;
+    await until(() => c.store.teamWaypoints.ending(talk, own) == null);
     c.dispose();
   });
 

@@ -319,6 +319,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _save();
     store.savePeers(data.nodeNum!, data.nodes.values);
     if (_inFront) _askToNotify();
+    // The app was closed before anybody was heard.
+    if (teamTalk case final talk?) {
+      final left = store.teamWaypoints.ending(talk, data.nodeNum!);
+      if (left != null) unheardEnd.value = left;
+    }
   }
 
   void _askToNotify() {
@@ -541,13 +546,15 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (!mayEnd(w)) return false;
     try {
       await messenger!.endWaypoint(w);
-      store.teamWaypoints.remove(w);
       if (!_disposed) notifyListeners();
       return true;
     } catch (_) {
       return false;
     }
   }
+
+  /// The user does not want to send a deletion again.
+  void giveUpEnd(TeamWaypoint w) => store.teamWaypoints.remove(w);
 
   /// The user has deleted this waypoint of the phone. The teams keep it.
   void forgetSent(Waypoint w) {

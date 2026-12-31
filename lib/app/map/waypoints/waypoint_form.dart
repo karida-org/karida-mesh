@@ -146,7 +146,8 @@ class _WaypointFormState extends State<WaypointForm> {
   Future<void> _save() async {
     if (_saving) return;
     _saving = true;
-    if (_team && _maySend && !await askForRules(context, widget.c)) {
+    final send = _team && _maySend;
+    if (send && !await askForRules(context, widget.c)) {
       _saving = false;
       return;
     }
@@ -165,8 +166,10 @@ class _WaypointFormState extends State<WaypointForm> {
       ),
     );
     if (saved != null) {
-      if (_team && _maySend) {
-        unawaited(sendNow(context, widget.c, saved, _until));
+      if (send) {
+        // The team may have changed while the rules were open.
+        final now = _maySend ? saved : null;
+        unawaited(sendNow(context, widget.c, now, _until));
       }
       return Navigator.pop(context, saved);
     }
@@ -282,7 +285,9 @@ class _WaypointFormState extends State<WaypointForm> {
       )
     else
       Text(
-        _sent == null ? t.onlyThisPhone : t.changeStays,
+        widget.old == null || widget.c.sentTo(widget.old!).isEmpty
+            ? t.onlyThisPhone
+            : t.changeStays,
         style: TextStyle(color: MeshColors.of(context).muted),
       ),
   ];

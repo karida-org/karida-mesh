@@ -11,7 +11,7 @@ import '../../team_text.dart';
 import '../geo.dart';
 import '../map_panel.dart';
 import '../map_text.dart';
-import 'team_waypoint_panel.dart' show untilText;
+import 'team_waypoint_panel.dart' show momentText, untilText;
 import 'waypoint_kinds.dart';
 
 /// How far a waypoint is. Null if the own place is not known well enough.
@@ -92,8 +92,8 @@ class WaypointPanel extends StatelessWidget {
             if (message != null)
               PanelRow(
                 t.waypointSent,
-                '${deliveryText(t, message)}, '
-                '${DateFormat.MMMd(t.localeName).add_Hm().format(message.time)}',
+                '${deliveryText(t, message)} · '
+                '${momentText(t, message.time)}',
               ),
           ],
         ),

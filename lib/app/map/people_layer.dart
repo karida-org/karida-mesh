@@ -93,7 +93,8 @@ class PeopleLayer extends StatelessWidget {
         ]);
         final near = (Offset.zero & size).inflate(130);
         return Stack(
-          clipBehavior: Clip.none,
+          // Else they are also drawn over the line above the map.
+          clipBehavior: Clip.hardEdge,
           children: [
             for (final (n, i) in all.indexed)
               if (near.contains(spots[n]) &&
