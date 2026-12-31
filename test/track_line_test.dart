@@ -23,6 +23,21 @@ void main() {
     expect(l.shape.parts.single, hasLength(2));
   });
 
+  // As on the first real walk: more than two minutes in one place, the last
+  // ones too rough to use, and then off.
+  test('standing at the start makes no dotted line', () {
+    final l = TrackLine()..add(fix(0, 0, accuracy: 20));
+    for (var i = 1; i <= 23; i++) {
+      expect(l.add(fix(i % 9, 5 * i, accuracy: 20)), FixUse.still);
+    }
+    for (var i = 24; i <= 29; i++) {
+      expect(l.add(fix(100, 5 * i, accuracy: 130)), FixUse.poor);
+    }
+    expect(l.add(fix(20, 150, accuracy: 17)), FixUse.kept);
+    expect(l.shape.gaps, isEmpty);
+    expect(l.metres, closeTo(20, 0.1));
+  });
+
   test('a rough position moves by itself', () {
     final l = TrackLine()..add(fix(0, 0));
     expect(l.add(fix(25, 5, accuracy: 30)), FixUse.still);

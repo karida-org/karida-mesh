@@ -7,6 +7,7 @@ import 'package:karida_mesh/app/map/tracks/track_line.dart';
 class TrackPhoneMock {
   TrackPhoneMock(this.now) {
     _phone.setMockMethodCallHandler(_channel, (c) async {
+      if (c.method == 'clock') return steady;
       calls.add(c);
       return switch (c.method) {
         'begin' => refuseBegin,

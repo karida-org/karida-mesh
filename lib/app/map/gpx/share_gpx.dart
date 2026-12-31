@@ -85,10 +85,16 @@ void clearShared(Directory cache, DateTime before) {
     for (final f in cache.listSync()) {
       final name = f.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
       if (name != 'share_plus' && !name.startsWith(_folder)) continue;
-      if (!f.statSync().modified.isAfter(before)) f.deleteSync(recursive: true);
+      try {
+        if (!f.statSync().modified.isAfter(before)) {
+          f.deleteSync(recursive: true);
+        }
+      } on FileSystemException {
+        // Next time.
+      }
     }
   } on FileSystemException {
-    // Next time.
+    // There is no such folder.
   }
 }
 

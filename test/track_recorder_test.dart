@@ -234,6 +234,26 @@ void main() {
     expect(r.metres, closeTo(60, 0.1));
   });
 
+  for (final (name, jump) in const [
+    ('ahead', Duration(days: 1)),
+    ('back', Duration(hours: -1)),
+  ]) {
+    test('the clock is set $name just before a pause and the end', () async {
+      await r.start();
+      await phone.walk(0);
+      phone.now = phone.now.add(jump);
+      phone.steady += 5000;
+      await r.pause();
+      expect(r.time, const Duration(seconds: 15));
+      await r.resume();
+      await phone.walk(20);
+      phone.now = phone.now.add(jump);
+      phone.steady += 5000;
+      await r.finish();
+      expect(db.tracks.all().single.time, const Duration(seconds: 30));
+    });
+  }
+
   test('the clock is a day ahead for a while', () async {
     await r.start();
     await phone.walk(0);

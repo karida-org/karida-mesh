@@ -90,8 +90,9 @@ class KeepAliveService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         intent?.action?.let {
             (application as MeshApp).track.tell(it)
-            // The app was closed since then, and the recording with it.
-            if (running == null) stopSelf()
+            // The app was closed since then, and the recording with it. A start that
+            // is on its way must show its notification first.
+            if (running == null && starting == null) stopSelf()
             return START_STICKY
         }
         // Android closed the app and starts it again. The connection to the

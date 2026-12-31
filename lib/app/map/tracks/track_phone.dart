@@ -65,6 +65,9 @@ class TrackPhone {
       ? null
       : TrackProblem.refused;
 
+  /// The clock that nobody can set, in milliseconds. See [Fix.steady].
+  Future<int?> clock() => _ask<int>('clock');
+
   Future<void> noPositions() => _ask<void>('silent');
   Future<void> end() => _ask<void>('end');
 

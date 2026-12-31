@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -65,16 +66,16 @@ class TrackRecorder extends ChangeNotifier {
   /// When it was started or continued. Null while it does not run.
   DateTime? _since;
 
-  /// The steady clock at the last position.
+  /// The steady clock when the time was counted last.
   int? _steady;
 
-  /// Adds the time up to now. With each position comes a clock that nobody can
-  /// set, so a wrong clock of the phone does not stay in the time.
+  /// Adds the time up to now, by a clock that nobody can set. So a wrong clock
+  /// of the phone does not stay in the time.
   void _count({int? steady}) {
     final now = _clock();
     final last = _steady;
     _before += steady != null && last != null
-        ? Duration(milliseconds: steady - last)
+        ? Duration(milliseconds: max(0, steady - last))
         : _running(now);
     _counted = now;
     if (steady != null) _steady = steady;
@@ -85,7 +86,8 @@ class TrackRecorder extends ChangeNotifier {
   void _checkClock() {
     final now = _clock(), counted = _counted, since = _since;
     if (counted != null && now.isBefore(counted)) _counted = now;
-    if (since != null && now.isBefore(since)) _since = now;
+    // A position is always a little old.
+    if (since != null && now.isBefore(since)) _since = now.subtract(every);
   }
 
   DateTime? _pausedAt;
@@ -219,17 +221,19 @@ class TrackRecorder extends ChangeNotifier {
   }
 
   Future<void> _run(String what) async {
+    _steady = await _phone.clock();
     _since = _counted = _clock();
     _state = TrackState.recording;
     _save();
     _log.add('track', {'what': what});
-    _tick ??= Timer.periodic(_minute, (_) => _alive());
+    _tick ??= Timer.periodic(_minute, (_) => unawaited(_alive()));
     notifyListeners();
     await _show();
   }
 
   Future<void> pause() => _inTurn(() async {
     if (_state != TrackState.recording) return;
+    _count(steady: await _phone.clock());
     _pausedAt = _clock();
     _stopClock();
     _state = TrackState.paused;
@@ -242,7 +246,6 @@ class TrackRecorder extends ChangeNotifier {
   });
 
   void _stopClock() {
-    if (_since != null) _count();
     _since = _counted = null;
     _steady = null;
   }
@@ -256,13 +259,16 @@ class TrackRecorder extends ChangeNotifier {
   Future<bool> finish() => _inTurn(() async {
     final id = _id;
     if (id == null) return true;
+    if (_state == TrackState.recording) {
+      _count(steady: await _phone.clock());
+    }
     final at = _last();
     final empty = _line.isEmpty;
     try {
       empty ? _store.delete(id) : _write(at, ended: at);
     } on SqliteException {
       _full = true;
-      _tick ??= Timer.periodic(_minute, (_) => _alive());
+      _tick ??= Timer.periodic(_minute, (_) => unawaited(_alive()));
       notifyListeners();
       await _show();
       return false;
@@ -309,8 +315,11 @@ class TrackRecorder extends ChangeNotifier {
     }
   }
 
-  void _alive() {
+  Future<void> _alive() async {
+    final steady = await _phone.clock();
+    if (_disposed || _id == null) return;
     _checkClock();
+    if (_state == TrackState.recording) _count(steady: steady);
     _save();
     // Otherwise it is only for what the phone could not store.
     if (_state != TrackState.recording && !_full) _stopTick();

@@ -28,6 +28,7 @@ class TrackSource(private val app: MeshApp, messenger: BinaryMessenger) :
         when (call.method) {
             "begin" -> result.success(begin(call.arguments as String))
             "listen" -> result.success(listen((call.arguments as Number).toLong()))
+            "clock" -> result.success(SystemClock.elapsedRealtime())
             "silent" -> {
                 LocationManagerCompat.removeUpdates(manager, this)
                 TrackReminder.watch(app, false)
