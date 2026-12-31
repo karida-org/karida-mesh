@@ -94,6 +94,8 @@ An invitation is the standard data of Meshtastic behind our address: `https://ka
 - An iPhone asks for Bluetooth, the camera and the place only once. After a "no" the app offers the settings.
 - The questions are in `ios/Runner/en.lproj` and `ja.lproj`, the English ones also in `Info.plist`. Keep all in step.
 - `ios/Runner/PrivacyInfo.xcprivacy` says which data the app collects. It must agree with the answers in App Store Connect and with the privacy policy.
+- The app is for the iPhone only for now. On an iPad it runs in the iPhone layout.
+- `ITSAppUsesNonExemptEncryption` in `Info.plist` is NO. This holds only while the app is not offered in France, see the comment there.
 - A simulator has no Bluetooth. Build for it without signing: `flutter build ios --simulator --debug`
 
 ## Rules
