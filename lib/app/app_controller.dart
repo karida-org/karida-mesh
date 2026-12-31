@@ -108,6 +108,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     return known ?? (state == RadioState.off ? current : _candidate);
   }
 
+  /// Nothing is connected, and nothing is on its way. Not while the app goes
+  /// from one device to another: a tap would call the new one off.
+  bool get mayConnect =>
+      state == RadioState.failed || (state == RadioState.off && !_wanted);
+
   RadioState get state => session?.state ?? RadioState.off;
   bool get isReady => state == RadioState.ready;
   RadioSnapshot? get data => session?.snapshot;

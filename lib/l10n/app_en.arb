@@ -160,6 +160,14 @@
   "addDevice": "Add a device",
   "connect": "Connect",
   "disconnect": "Disconnect",
+  "connectNamed": "Connect {name}",
+  "@connectNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "connectedNow": "Connected",
   "batteryName": "Battery",
   "allDetails": "All details",

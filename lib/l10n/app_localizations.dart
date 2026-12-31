@@ -592,6 +592,12 @@ abstract class L10n {
   /// **'Disconnect'**
   String get disconnect;
 
+  /// No description provided for @connectNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect {name}'**
+  String connectNamed(String name);
+
   /// No description provided for @connectedNow.
   ///
   /// In en, this message translates to:

@@ -27,8 +27,14 @@ class DeviceLine extends StatelessWidget {
 
   bool get _named => !c.isDemo && c.shown != null;
 
+  // It is on every page, and very large letters would leave nothing of them.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 2,
+    child: Builder(builder: _line),
+  );
+
+  Widget _line(BuildContext context) {
     final t = L10n.of(context);
     final m = MeshColors.of(context);
     final (word, color) = deviceState(context, c);
@@ -113,7 +119,10 @@ class DeviceLine extends StatelessWidget {
             ),
           ),
         ),
-        if (_named && mayConnect(c))
+        // Large letters need the room. Then it is only in the sheet.
+        if (_named &&
+            c.mayConnect &&
+            MediaQuery.textScalerOf(context).scale(10) <= 14)
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: TextButton(

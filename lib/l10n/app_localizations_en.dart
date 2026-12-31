@@ -308,6 +308,11 @@ class L10nEn extends L10n {
   String get disconnect => 'Disconnect';
 
   @override
+  String connectNamed(String name) {
+    return 'Connect $name';
+  }
+
+  @override
   String get connectedNow => 'Connected';
 
   @override

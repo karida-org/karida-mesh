@@ -237,7 +237,11 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _connect,
-            child: Text(c.current == null ? t.findDevice : t.connect),
+            // The line above may be about another one that did not answer.
+            child: Text(switch (c.current) {
+              null => t.findDevice,
+              final d => t.connectNamed(d.name),
+            }),
           ),
         ],
       ],

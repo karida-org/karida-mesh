@@ -25,13 +25,13 @@ class L10nJa extends L10n {
   String get linkOff => '未接続';
 
   @override
-  String get linkConnecting => '接続しています';
+  String get linkConnecting => '接続しています…';
 
   @override
   String get linkReading => '情報を読み込んでいます';
 
   @override
-  String get linkReady => '接続中';
+  String get linkReady => '接続済み';
 
   @override
   String get linkWaiting => '見つかりません。近づくと自動でつながります';
@@ -284,7 +284,12 @@ class L10nJa extends L10n {
   String get disconnect => '切断する';
 
   @override
-  String get connectedNow => '接続中';
+  String connectNamed(String name) {
+    return '$nameにつなぐ';
+  }
+
+  @override
+  String get connectedNow => '接続済み';
 
   @override
   String get batteryName => '電池';

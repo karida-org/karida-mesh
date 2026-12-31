@@ -10,10 +10,6 @@ import 'map/sheet_title.dart';
 import 'team_text.dart';
 import 'widgets.dart';
 
-/// Nothing is connected, and nothing is on its way.
-bool mayConnect(AppController c) =>
-    c.state == RadioState.off || c.state == RadioState.failed;
-
 /// How the connection is, in words that go after the name of the device.
 (String, Color) deviceState(BuildContext context, AppController c) {
   final t = L10n.of(context);
@@ -63,7 +59,6 @@ class _DeviceSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final d = c.shown;
-    // It was removed in the meantime.
     if (d == null) return const SizedBox.shrink();
     final (word, color) = deviceState(context, c);
     final data = c.isReady ? c.data : null;
@@ -82,7 +77,10 @@ class _DeviceSheet extends StatelessWidget {
               spacing: 8,
               children: [
                 StateDot(color),
-                Expanded(child: Text(word)),
+                Expanded(
+                  // Here it stands alone.
+                  child: Text(word[0].toUpperCase() + word.substring(1)),
+                ),
               ],
             ),
             const Divider(height: 1),
@@ -98,14 +96,20 @@ class _DeviceSheet extends StatelessWidget {
               _row(context, t.firmware, data.firmware ?? '-'),
             ],
             OutlinedButton(onPressed: all, child: Text(t.allDetails)),
-            if (mayConnect(c))
+            if (c.mayConnect)
               FilledButton(
                 onPressed: () => unawaited(c.connect(d)),
                 child: Text(t.connect),
               )
             else
               TextButton(
-                onPressed: () => unawaited(c.disconnect()),
+                onPressed: () {
+                  // One that is not in the list yet is gone after that.
+                  if (!c.devices.any((x) => x.id == d.id)) {
+                    Navigator.pop(context, false);
+                  }
+                  unawaited(c.disconnect());
+                },
                 child: Text(t.disconnect),
               ),
             if (c.devices.length > 1)
@@ -116,18 +120,13 @@ class _DeviceSheet extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, String name, String value) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  /// Below each other if there is no room for both.
+  Widget _row(BuildContext context, String name, String value) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
     spacing: 16,
     children: [
       Text(name, style: TextStyle(color: MeshColors.of(context).muted)),
-      Expanded(
-        child: Text(
-          value,
-          textAlign: TextAlign.end,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-      ),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
     ],
   );
 }

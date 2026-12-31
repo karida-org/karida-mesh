@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/my_device.dart';
 import 'package:karida_mesh/main.dart';
+import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
 import 'package:karida_mesh/radio/radio_session.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
+import 'package:karida_mesh/team/team_link.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'simple_areas.dart';
@@ -31,9 +33,10 @@ void main() {
     WidgetTester t,
     AppController c, {
     double scale = 1,
+    Size size = const Size(375, 667),
     String language = 'en',
   }) async {
-    t.view.physicalSize = const Size(375, 667);
+    t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     t.platformDispatcher.textScaleFactorTestValue = scale;
     addTearDown(t.view.reset);
@@ -84,7 +87,7 @@ void main() {
       await t.tap(inSheet('Disconnect'));
       await until(() => c.state == RadioState.off);
       await settle(t);
-      expect(inSheet('not connected'), findsOneWidget);
+      expect(inSheet('Not connected'), findsOneWidget);
       expect(inSheet('Firmware'), findsNothing);
       expect(inSheet('Trial'), findsOneWidget);
 
@@ -139,7 +142,7 @@ void main() {
       await c.connect(device);
       await until(() => c.isReady);
       await show(t, c, scale: 2, language: 'ja');
-      await t.tap(line('接続中'));
+      await t.tap(line('接続済み'));
       await settle(t);
       expect(t.takeException(), isNull);
       expect(find.text('すべての情報'), findsOneWidget);
@@ -174,6 +177,110 @@ void main() {
       await settle(t);
       expect(find.text('My devices').hitTestable(), findsOneWidget);
       await c.endDemo();
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+  });
+
+  for (final language in ['en', 'ja']) {
+    testWidgets('very large letters on a very small phone, $language', (
+      t,
+    ) async {
+      await t.runAsync(() async {
+        final c = AppController(
+          folder,
+          makeLink: (_) =>
+              SimulatedLink(delay: const Duration(milliseconds: 1)),
+        );
+        await c.begin();
+        await c.connect(device);
+        await until(() => c.isReady);
+        await c.disconnect();
+        await until(() => c.mayConnect);
+        await show(
+          t,
+          c,
+          scale: 2,
+          language: language,
+          size: const Size(320, 568),
+        );
+        expect(t.takeException(), isNull);
+        await t.tap(line(language == 'en' ? 'not connected' : '未接続'));
+        await settle(t);
+        // An iPhone has even larger ones. Only the sheet is looked at.
+        final sheet = find.byType(BottomSheet);
+        await c.connect(device);
+        await until(() => c.isReady);
+        t.platformDispatcher.textScaleFactorTestValue = 3;
+        final errors = <String>[];
+        final before = FlutterError.onError;
+        FlutterError.onError = (e) => errors.add('$e');
+        await settle(t);
+        FlutterError.onError = before;
+        expect(errors.where((e) => e.contains('device_sheet')), isEmpty);
+        expect(errors.where((e) => e.contains('device_line')), isEmpty);
+        final rows = find.descendant(of: sheet, matching: find.byType(Wrap));
+        expect(rows, findsNWidgets(4));
+        for (final row in rows.evaluate()) {
+          expect(row.size!.width, lessThanOrEqualTo(280));
+        }
+        await t.pumpWidget(const SizedBox());
+        c.dispose();
+      });
+    });
+  }
+
+  testWidgets('calling off the first device leaves no empty sheet', (t) async {
+    await t.runAsync(() async {
+      final c = AppController(
+        folder,
+        makeLink: (_) =>
+            SimulatedLink(delay: const Duration(milliseconds: 1))
+              ..inRange = false,
+      );
+      await c.begin();
+      await c.connect(const MyDevice(SimulatedLink.id, 'New one'));
+      await until(() => c.state != RadioState.off);
+      await show(t, c);
+      expect(c.mayConnect, isFalse);
+      expect(find.text('Connect'), findsNothing);
+      await t.tap(line('New one'));
+      await settle(t);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await t.tap(find.text('Disconnect').last);
+      await until(() => c.state == RadioState.off);
+      await settle(t);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(line('No device yet'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      c.dispose();
+    });
+  });
+
+  testWidgets('an invitation says which device the button connects', (t) async {
+    await t.runAsync(() async {
+      final c = AppController(
+        folder,
+        makeLink: (id) =>
+            SimulatedLink(deviceId: id, delay: const Duration(milliseconds: 1))
+              ..refusePairing = id == 'AA:BB',
+      );
+      await c.begin();
+      await c.connect(device);
+      await until(() => c.isReady);
+      final saved = c.current!.name;
+      await c.connect(const MyDevice('AA:BB', 'New one'));
+      await until(() => c.state == RadioState.failed);
+      await show(t, c);
+      c.openLink.value = TeamLink([
+        ChannelSettings(name: 'Hike', psk: 'SECRETKEY-OF-NEW'.codeUnits),
+      ]).toUri().toString();
+      await settle(t);
+      await settle(t);
+      expect(line('New one  could not connect').hitTestable(), findsOneWidget);
+      await t.tap(find.text('Connect $saved'));
+      await until(() => c.isReady);
+      expect(c.shown!.name, saved);
       await t.pumpWidget(const SizedBox());
       c.dispose();
     });
