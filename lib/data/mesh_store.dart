@@ -109,6 +109,14 @@ class MeshStore {
         COMMIT;
       ''');
     }
+    if (_db.userVersion < 8) {
+      _db.execute('''
+        BEGIN;
+        ${TeamWaypointStore.addOwn}
+        PRAGMA user_version = 8;
+        COMMIT;
+      ''');
+    }
     _db.execute('BEGIN; ${TrackStore.tables} COMMIT;');
     // The app was closed while a message was on its way to the device.
     _db.execute(
@@ -138,8 +146,9 @@ class MeshStore {
     // may count as seen.
     if (m.waypoint case final waypoint?) {
       _db.execute(
-        'DELETE FROM messages WHERE talk = ? AND waypoint = ? AND id < ?',
-        [m.talk, waypoint, _db.lastInsertRowId],
+        'DELETE FROM messages WHERE talk = ? AND waypoint = ? AND id < ? '
+        'AND (delivery IS NULL) = ?',
+        [m.talk, waypoint, _db.lastInsertRowId, m.isMine ? 0 : 1],
       );
     }
     return true;
@@ -206,6 +215,16 @@ class MeshStore {
     );
     return r.isEmpty ? null : _message(r.first);
   }
+
+  /// Our messages that brought a waypoint to [talk], by its number.
+  Map<int, Message> sentWaypoints(String talk) => {
+    for (final r in _db.select(
+      'SELECT * FROM messages WHERE talk = ? AND waypoint IS NOT NULL '
+      'AND delivery IS NOT NULL ORDER BY id',
+      [talk],
+    ))
+      r['waypoint'] as int: _message(r),
+  };
 
   void setDelivery(int id, Delivery d) => _db.execute(
     'UPDATE messages SET delivery = ? WHERE id = ?',

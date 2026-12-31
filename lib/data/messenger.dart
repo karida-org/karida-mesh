@@ -11,6 +11,7 @@ import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
 import 'mesh_store.dart';
 import 'message.dart';
+import 'team_waypoint.dart';
 
 /// Turns packets of one device into messages, and messages into packets.
 class Messenger {
@@ -51,13 +52,60 @@ class Messenger {
     return _send(text, peer.num, Talk.person(_data!.nodeNum!, peer.num));
   }
 
-  Future<void> _send(String text, int to, String talk) async {
-    final payload = utf8.encode(text);
+  /// New, or changed: with the same number it takes the place of the old one.
+  Future<void> sendWaypoint(TeamWaypoint w) {
+    if (w.talk != Talk.channel(_data!.main!.id)) {
+      throw StateError('Another team');
+    }
+    store.teamWaypoints.save(w);
+    return _send(w.text, _everybody, w.talk, waypoint: w);
+  }
+
+  /// Deletes it for everybody the radio reaches. Fails if our device does not
+  /// take the message.
+  Future<void> endWaypoint(TeamWaypoint w) {
+    if (w.talk != Talk.channel(_data!.main!.id)) {
+      throw StateError('Another team');
+    }
+    return session.send(
+      _packet(
+        to: _everybody,
+        number: _newNumber(),
+        port: PortNum.WAYPOINT_APP,
+        payload: w.message(over: true).writeToBuffer(),
+      ),
+    );
+  }
+
+  /// For packets and waypoints. Never 0.
+  int _newNumber() => 1 + _random.nextInt(0x7ffffffe);
+
+  MeshPacket _packet({
+    required int to,
+    required int number,
+    required PortNum port,
+    required List<int> payload,
+  }) => MeshPacket(
+    to: to,
+    channel: _data!.main!.index,
+    id: number,
+    wantAck: true,
+    hopLimit: _data!.hopLimit,
+    decoded: Data(portnum: port, payload: payload),
+  );
+
+  Future<void> _send(
+    String text,
+    int to,
+    String talk, {
+    TeamWaypoint? waypoint,
+  }) async {
+    final payload = waypoint?.message().writeToBuffer() ?? utf8.encode(text);
     if (payload.isEmpty || payload.length > maxBytes) {
       throw ArgumentError('The text is empty or too long');
     }
     final own = _data!.nodeNum!;
-    final number = 1 + _random.nextInt(0x7ffffffe);
+    final number = _newNumber();
     store.addMessage(
       Message(
         id: 0,
@@ -67,18 +115,19 @@ class Messenger {
         text: text,
         time: DateTime.now(),
         delivery: Delivery.sending,
+        waypoint: waypoint?.id,
       ),
     );
     onChange();
     try {
       await session.send(
-        MeshPacket(
+        _packet(
           to: to,
-          channel: _data!.main!.index,
-          id: number,
-          wantAck: true,
-          hopLimit: _data!.hopLimit,
-          decoded: Data(portnum: PortNum.TEXT_MESSAGE_APP, payload: payload),
+          number: number,
+          port: waypoint == null
+              ? PortNum.TEXT_MESSAGE_APP
+              : PortNum.WAYPOINT_APP,
+          payload: payload,
         ),
       );
       _raise(own, number, Delivery.sent);

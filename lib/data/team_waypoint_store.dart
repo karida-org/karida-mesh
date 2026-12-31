@@ -28,6 +28,8 @@ class TeamWaypointStore {
     );
   ''';
 
+  static const addOwn = 'ALTER TABLE team_waypoints ADD COLUMN own INTEGER;';
+
   /// Those that have not ended, the newest first. Not from blocked people.
   List<TeamWaypoint> all(String talk) {
     final now = DateTime.now();
@@ -41,6 +43,22 @@ class TeamWaypointStore {
         if (_waypoint(r) case final w when !w.isOver(now)) w,
     ];
   }
+
+  /// Ours in all teams that have not ended.
+  List<TeamWaypoint> sent() {
+    final now = DateTime.now();
+    return [
+      for (final r in _db.select(
+        'SELECT * FROM team_waypoints WHERE own IS NOT NULL '
+        'ORDER BY time DESC',
+      ))
+        if (_waypoint(r) case final w when !w.isOver(now)) w,
+    ];
+  }
+
+  /// The user has deleted this one of ours.
+  void forget(int own) =>
+      _db.execute('DELETE FROM team_waypoints WHERE own = ?', [own]);
 
   TeamWaypoint? _find(String talk, int id) => _db
       .select('SELECT * FROM team_waypoints WHERE talk = ? AND id = ?', [
@@ -61,6 +79,8 @@ class TeamWaypointStore {
     if (w.id == 0) return null;
     _dropOld();
     final old = _find(talk, w.id);
+    // Ours are as they are on this phone.
+    if (old?.own != null) return null;
     // A rule that the apps follow. The radio itself does not check it.
     final owner = old?.lockedTo ?? 0;
     if (owner != 0 && owner != from) return null;
@@ -87,26 +107,34 @@ class TeamWaypointStore {
         old != null &&
         (old.lat, old.lon, old.name, old.note, old.kind) ==
             (next.lat, next.lon, next.name, next.note, next.kind);
-    _db.execute(
-      'INSERT OR REPLACE INTO team_waypoints '
-      'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
-      [
-        talk,
-        next.id,
-        next.lat,
-        next.lon,
-        next.name,
-        next.note,
-        next.kind.name,
-        next.from,
-        (same ? old.time : time).millisecondsSinceEpoch,
-        next.lockedTo,
-        next.until?.millisecondsSinceEpoch,
-        (old?.hidden ?? false) ? 1 : 0,
-      ],
-    );
-    return same || (old?.hidden ?? false) ? null : next;
+    final hidden = old?.hidden ?? false;
+    _put(next, time: same ? old.time : time, hidden: hidden);
+    return same || hidden ? null : next;
   }
+
+  /// Keeps one of ours.
+  void save(TeamWaypoint w) => _put(w, time: w.time, hidden: false);
+
+  void _put(TeamWaypoint w, {required DateTime time, required bool hidden}) =>
+      _db.execute(
+        'INSERT OR REPLACE INTO team_waypoints '
+        'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [
+          w.talk,
+          w.id,
+          w.lat,
+          w.lon,
+          w.name,
+          w.note,
+          w.kind.name,
+          w.from,
+          time.millisecondsSinceEpoch,
+          w.lockedTo,
+          w.until?.millisecondsSinceEpoch,
+          hidden ? 1 : 0,
+          w.own,
+        ],
+      );
 
   void hide(TeamWaypoint w, {required bool hidden}) => _db.execute(
     'UPDATE team_waypoints SET hidden = ? WHERE talk = ? AND id = ?',
@@ -136,5 +164,6 @@ class TeamWaypointStore {
         ? null
         : DateTime.fromMillisecondsSinceEpoch(r['until'] as int),
     hidden: r['hidden'] == 1,
+    own: r['own'] as int?,
   );
 }

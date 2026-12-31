@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
@@ -10,6 +11,7 @@ import '../data/messenger.dart';
 import '../data/rules_store.dart';
 import '../data/team_waypoint.dart';
 import '../data/track_store.dart';
+import '../data/waypoint.dart';
 import '../data/waypoint_store.dart';
 import '../log/app_log.dart';
 import '../notify/notifier.dart';
@@ -26,6 +28,15 @@ import 'map/gpx/share_gpx.dart';
 import 'map/tracks/track_recorder.dart';
 import 'my_device.dart';
 import 'phone.dart';
+
+/// Why a waypoint cannot be sent to the team now.
+enum WaypointProblem {
+  notConnected,
+  notSetUp,
+
+  /// Everybody nearby could read the exact place.
+  public,
+}
 
 /// Holds the current device and connects to it again after the system closed
 /// the app.
@@ -317,6 +328,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _peers = null;
     _blocked = null;
     _teamWaypoints = null;
+    _sent = null;
+    _sentMessages = null;
     super.notifyListeners();
   }
 
@@ -447,6 +460,78 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     )).where((w) => !w.isOver(now)).toList();
   }
 
+  List<TeamWaypoint>? _sent;
+
+  /// Where a waypoint of this phone was sent to and has not ended. The current
+  /// team comes first, and there the one that this device may change.
+  List<TeamWaypoint> sentTo(Waypoint w) {
+    final now = DateTime.now();
+    int rank(TeamWaypoint x) =>
+        (x.talk == teamTalk ? 0 : 2) + (x.from == current?.num ? 0 : 1);
+    return (_sent ??= store.teamWaypoints.sent())
+        .where((x) => x.own == w.id && !x.isOver(now))
+        .toList()
+      ..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
+  /// The same, only for the current team.
+  TeamWaypoint? sentToTeam(Waypoint w) =>
+      sentTo(w).where((x) => x.talk == teamTalk).firstOrNull;
+
+  Map<int, Message>? _sentMessages;
+
+  /// The message with which one of ours was sent to the current team.
+  Message? messageOf(TeamWaypoint w) => w.talk != teamTalk
+      ? null
+      : (_sentMessages ??= store.sentWaypoints(w.talk))[w.id];
+
+  WaypointProblem? get waypointProblem => current?.isPublic ?? false
+      ? WaypointProblem.public
+      : !isReady
+      ? WaypointProblem.notConnected
+      : !data!.canSend
+      ? WaypointProblem.notSetUp
+      : null;
+
+  /// Only the device that has sent it.
+  bool mayEnd(TeamWaypoint w) =>
+      waypointProblem == null && w.talk == teamTalk && w.from == current?.num;
+
+  Future<void> sendWaypoint(Waypoint w, {required DateTime? until}) async {
+    if (waypointProblem != null) throw StateError('Cannot send');
+    final before = sentToTeam(w);
+    await messenger!.sendWaypoint(
+      TeamWaypoint.ours(
+        w,
+        talk: teamTalk!,
+        // Another own device may not change it. It sends a new one.
+        id: before != null && mayEnd(before)
+            ? before.id
+            : 1 + Random.secure().nextInt(0x7ffffffe),
+        from: current!.num!,
+        time: DateTime.now(),
+        until: until,
+      ),
+    );
+  }
+
+  /// Deletes it for the team. False if our device did not take the message.
+  Future<bool> endWaypoint(TeamWaypoint w) async {
+    if (!mayEnd(w)) return false;
+    try {
+      await messenger!.endWaypoint(w);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The user has deleted this waypoint of the phone.
+  void forgetSent(Waypoint w) {
+    store.teamWaypoints.forget(w.id);
+    if (!_disposed) notifyListeners();
+  }
+
   void hideWaypoint(TeamWaypoint w, {bool hidden = true}) {
     store.teamWaypoints.hide(w, hidden: hidden);
     notifyListeners();
@@ -515,7 +600,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       ? messenger!.sendToTeam(text)
       : messenger!.sendToPerson(to, text);
 
-  Future<void> sendAgain(Message m, {Peer? to}) {
+  Future<void> sendAgain(Message m, {Peer? to}) async {
+    if (m.waypoint case final id?) {
+      final w = teamWaypoints
+          .where((w) => w.id == id && w.own != null)
+          .firstOrNull;
+      if (w == null || !mayEnd(w)) return;
+      return messenger!.sendWaypoint(w);
+    }
     store.delete(m.id);
     return send(m.text, to: to);
   }
