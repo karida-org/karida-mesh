@@ -99,7 +99,11 @@ void main() {
     expect(c.teamMessages.single.waypoint, 77);
     c.dispose();
     // No name and no place in the log.
-    final log = File('${folder.path}/log.jsonl').readAsStringSync();
+    // Without the times, which can hold the same digits.
+    final log = File('${folder.path}/log.jsonl')
+        .readAsStringSync()
+        .replaceAll(RegExp(r'"t":"[^"]*"'), '');
+    expect(log, contains('app_start'));
     expect(log, isNot(contains('Bear')));
     expect(log, isNot(contains('35.45')));
   });
