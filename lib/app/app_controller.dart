@@ -322,7 +322,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     // The app was closed before anybody was heard.
     if (teamTalk case final talk?) {
       final left = store.teamWaypoints.ending(talk, data.nodeNum!);
-      if (left != null) unheardEnd.value = left;
+      if (left != null && !(messenger?.isEnding(left) ?? false)) {
+        unheardEnd.value = left;
+      }
     }
   }
 

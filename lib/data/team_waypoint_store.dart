@@ -73,6 +73,11 @@ class TeamWaypointStore {
     [ending ? 1 : 0, w.talk, w.id],
   );
 
+  bool isEnding(TeamWaypoint w) => _db.select(
+    'SELECT 1 FROM team_waypoints WHERE talk = ? AND id = ? AND ending = 1',
+    [w.talk, w.id],
+  ).isNotEmpty;
+
   /// The first one this device still has to delete for the team.
   TeamWaypoint? ending(String talk, int from) {
     _dropOld();

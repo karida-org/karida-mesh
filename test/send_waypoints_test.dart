@@ -244,8 +244,15 @@ void main() {
     c = await ready();
     expect(c.teamWaypoints, isEmpty);
     expect(c.sentTo(w), isEmpty);
+    // A failed second try does not bring it back.
+    final left = c.unheardEnd.value!;
+    link.failSends = true;
+    expect(await c.endWaypoint(left), isFalse);
+    link.failSends = false;
+    expect(c.teamWaypoints, isEmpty);
+    expect(c.store.teamWaypoints.isEnding(left), isTrue);
     link.result = mesh.Routing_Error.NONE;
-    expect(await c.endWaypoint(c.unheardEnd.value!), isTrue);
+    expect(await c.endWaypoint(left), isTrue);
     expect(earlier.map((x) => x.expire), [0x7fffffff, 1]);
     expect(onAir().single.expire, 1);
     final talk = c.teamTalk!;

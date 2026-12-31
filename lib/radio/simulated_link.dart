@@ -257,7 +257,9 @@ class SimulatedLink implements MeshLink {
 
   @override
   Future<void> send(Uint8List bytes) async {
-    if (!_up) throw const LinkError('write: deviceDisconnected');
+    if (!_up || failSends) {
+      throw const LinkError('write: deviceDisconnected');
+    }
     final m = ToRadio.fromBuffer(bytes);
     sent.add(m);
     if (m.hasWantConfigId()) _answer(m.wantConfigId);
@@ -267,6 +269,7 @@ class SimulatedLink implements MeshLink {
   /// What happens to a message of ours: passed on or confirmed.
   Routing_Error result = Routing_Error.NONE;
   bool silent = false;
+  bool failSends = false;
 
   // Settings, as the firmware handles them (read in 2.7.15): a channel is
   // saved at once and nothing restarts. After "begin" everything stays in the

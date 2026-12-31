@@ -82,6 +82,7 @@ class Messenger {
     final number = _newNumber();
     _remember(number);
     _ending[number] = w;
+    final again = store.teamWaypoints.isEnding(w);
     store.teamWaypoints.setEnding(w, ending: true);
     try {
       await session.send(
@@ -94,7 +95,8 @@ class Messenger {
       );
     } catch (_) {
       _ending.remove(number);
-      store.teamWaypoints.setEnding(w, ending: false);
+      // An earlier try may have reached the team, so it does not come back.
+      if (!again) store.teamWaypoints.setEnding(w, ending: false);
       rethrow;
     }
   }
@@ -282,6 +284,10 @@ class Messenger {
       _raise(own, m.packetId, Delivery.received);
     }
   }
+
+  /// The radio has not answered yet.
+  bool isEnding(TeamWaypoint w) =>
+      _ending.values.any((x) => x.talk == w.talk && x.id == w.id);
 
   void _endAnswered(int number, {required bool heard}) {
     final w = _ending.remove(number);
