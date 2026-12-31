@@ -46,7 +46,11 @@ class TrackBar extends StatelessWidget {
                   liveRegion: true,
                   child: Text(
                     switch (recorder.state) {
-                      TrackState.recording => trouble ?? t.trackRunning,
+                      TrackState.recording =>
+                        trouble ??
+                            (recorder.signal == TrackSignal.resting
+                                ? t.trackResting
+                                : t.trackRunning),
                       TrackState.paused => t.trackPaused,
                       _ => t.trackStopped,
                     },

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'geo.dart';
 import 'map_kind.dart';
+import 'tracks/track_pace.dart';
 
 /// How the user left the map. Only on this phone.
 class MapSettings extends ChangeNotifier {
@@ -16,6 +17,8 @@ class MapSettings extends ChangeNotifier {
       _threeD = m['threeD'] as bool? ?? _threeD;
       _own = m['own'] as bool? ?? _own;
       _trackExplained = m['trackExplained'] as bool? ?? _trackExplained;
+      _trackChoice =
+          TrackChoice.values.asNameMap()[m['trackChoice']] ?? _trackChoice;
       if (m['sources'] case final List<Object?> sources) {
         for (final k in sources) {
           if (MapKind.values.asNameMap()[k] case final kind?) {
@@ -74,6 +77,14 @@ class MapSettings extends ChangeNotifier {
     _changed();
   }
 
+  /// How exactly the last track was recorded.
+  TrackChoice _trackChoice = TrackChoice.detailed;
+  TrackChoice get trackChoice => _trackChoice;
+  set trackChoice(TrackChoice v) {
+    _trackChoice = v;
+    _changed();
+  }
+
   /// The maps whose sources were shown in full once.
   final _sources = <MapKind>{};
   bool sourcesSeen(MapKind kind) => _sources.contains(kind);
@@ -105,6 +116,7 @@ class MapSettings extends ChangeNotifier {
             'threeD': _threeD,
             'own': _own,
             'trackExplained': _trackExplained,
+            'trackChoice': _trackChoice.name,
             'sources': [for (final k in _sources) k.name],
             if (_camera case final c?) 'camera': [c.at.lat, c.at.lon, c.zoom],
           }),

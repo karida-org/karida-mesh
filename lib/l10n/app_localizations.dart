@@ -2650,6 +2650,114 @@ abstract class L10n {
   /// **'Finish here'**
   String get finishHere;
 
+  /// No description provided for @paceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How exactly?'**
+  String get paceTitle;
+
+  /// No description provided for @paceDetailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed'**
+  String get paceDetailed;
+
+  /// No description provided for @paceDetailedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows small bends too.'**
+  String get paceDetailedNote;
+
+  /// No description provided for @paceBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get paceBalanced;
+
+  /// No description provided for @paceBalancedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Small bends can be missing.'**
+  String get paceBalancedNote;
+
+  /// No description provided for @paceLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long battery'**
+  String get paceLong;
+
+  /// No description provided for @paceLongNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A simpler line, and a distance that is a little too short.'**
+  String get paceLongNote;
+
+  /// No description provided for @paceDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as my device'**
+  String get paceDevice;
+
+  /// No description provided for @paceDeviceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from your connected device.'**
+  String get paceDeviceNote;
+
+  /// No description provided for @paceDeviceRough.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from your connected device. The line will be rough: bends are cut off, and the distance is too short.'**
+  String get paceDeviceRough;
+
+  /// No description provided for @paceDeviceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your device first, so that the app can read its settings.'**
+  String get paceDeviceNone;
+
+  /// No description provided for @paceDeviceRare.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device has a new position only every {time}. That is not enough for a track.'**
+  String paceDeviceRare(String time);
+
+  /// No description provided for @paceValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks every {time}, a point from {metres} m'**
+  String paceValues(String time, int metres);
+
+  /// No description provided for @paceRest.
+  ///
+  /// In en, this message translates to:
+  /// **'While you stand still, GPS rests. A point is kept at least every {time}, also then.'**
+  String paceRest(String time);
+
+  /// No description provided for @trackSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String trackSeconds(int seconds);
+
+  /// No description provided for @trackResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording, GPS rests'**
+  String get trackResting;
+
+  /// No description provided for @trackRestingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You are standing still, so GPS rests. It goes on when you move.'**
+  String get trackRestingNote;
+
+  /// No description provided for @trackRestingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{line}. GPS rests until you move.'**
+  String trackRestingLine(String line);
+
   /// No description provided for @trackOff.
   ///
   /// In en, this message translates to:

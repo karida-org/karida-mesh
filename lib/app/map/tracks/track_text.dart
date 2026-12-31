@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../data/track.dart';
 import '../../../l10n/app_localizations.dart';
+import 'track_pace.dart';
 import 'track_recorder.dart';
 
 /// The texts in the language of the phone. For notifications, when there may
@@ -25,6 +26,15 @@ String trackTime(L10n t, Duration d) => d.inHours == 0
     ? t.trackMinutes(d.inMinutes)
     : t.trackHours(d.inHours, d.inMinutes % 60);
 
+/// "15 s", "2 min"
+String paceTime(L10n t, Duration d) => d.inSeconds % 60 == 0 || d.inHours > 0
+    ? trackTime(t, d)
+    : t.trackSeconds(d.inSeconds);
+
+/// "Every 15 s, a point from 20 m"
+String paceValues(L10n t, TrackPace p) =>
+    t.paceValues(paceTime(t, p.every), p.metres.round());
+
 /// "2:14", where there is little room.
 String trackClock(Duration d) =>
     '${d.inHours}:${'${d.inMinutes % 60}'.padLeft(2, '0')}';
@@ -42,6 +52,13 @@ String? trackTrouble(L10n t, TrackRecorder r) => switch (r) {
   TrackRecorder(signal: TrackSignal.searching) => t.trackSearching,
   _ => null,
 };
+
+/// What the notification says.
+String trackNote(L10n t, TrackRecorder r) {
+  final line = trackLine(t, r.time, r.metres);
+  return trackTrouble(t, r) ??
+      (r.signal == TrackSignal.resting ? t.trackRestingLine(line) : line);
+}
 
 /// A time of today, or with its day.
 String trackMoment(L10n t, DateTime time, DateTime now) {

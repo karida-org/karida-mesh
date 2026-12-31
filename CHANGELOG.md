@@ -4,6 +4,8 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- Choose how exactly your track is recorded: "Detailed", "Balanced", "Long battery", or "Same as my device" with the settings of your connected device. The app only reads them
+- While you stand still during a recording, GPS rests, and goes on when you move. On phones with a motion sensor
 - Record your track on Android: start it under "Records" on the map, pause, continue and finish, also in the notification and with the screen off. Every position is saved at once. After a crash, an update or a restart of the phone you can continue or finish it. Your tracks are on the map and in a list, with date, distance and time. They stay on the phone, unless you share one as a GPX file
 - Share all waypoints as a GPX file
 - Invitations have an address of Karida, `https://karida.jp/join/`. On Android a tap on the link opens the app and shows the team. Nothing changes before you agree. Without the app, a page explains what to do. Links from `meshtastic.org` still work here by scanning and pasting

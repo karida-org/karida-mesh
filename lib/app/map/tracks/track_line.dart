@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import '../geo.dart';
+import 'track_pace.dart';
 import 'track_shape.dart';
 
 /// One position from the phone.
@@ -18,16 +21,26 @@ enum FixUse { kept, still, poor, jump }
 /// Makes a line from positions: which of them belong to the way, and how long
 /// it is. The numbers are start values, to be corrected after real walks.
 class TrackLine {
-  TrackLine();
+  TrackLine([this.pace = TrackPace.detailed]);
 
   /// Goes on with a track from the disk. The next position begins a new part.
-  TrackLine.from(TrackShape shape, this.metres)
-    : _parts = [for (final p in shape.parts) p.toList()],
-      _cut = true;
+  TrackLine.from(
+    TrackShape shape,
+    this.metres, [
+    this.pace = TrackPace.detailed,
+  ]) : _parts = [for (final p in shape.parts) p.toList()],
+       _cut = true;
 
-  static const farEnough = 10.0;
+  final TrackPace pace;
+
   static const poor = 50.0;
-  static const silence = Duration(minutes: 2);
+
+  /// Longer without a position is a gap. A few may be missing.
+  Duration get silence => pace.every * 4 > _silence ? pace.every * 4 : _silence;
+  static const _silence = Duration(minutes: 2);
+
+  /// So many positions in a row prove that a jump was none, some 25 seconds.
+  late final _proof = max(2, 25 ~/ pace.every.inSeconds);
 
   /// In metres per second. Faster than an express train in Japan is wrong.
   static const tooFast = 90.0;
@@ -35,10 +48,23 @@ class TrackLine {
   var _parts = <List<Spot>>[];
   double metres = 0;
 
+  /// GPS rests: positions come only this often.
+  Duration resting = Duration.zero;
+
+  /// The last point of the line.
+  Fix? get last => _last;
   Fix? _last;
 
   /// The time of the last position that was good enough.
   DateTime? lastGood;
+
+  /// The phone felt a movement just now, and none before: until [now] the
+  /// person was where the line ends.
+  void wake(DateTime now) {
+    resting = Duration.zero;
+    if (lastGood != null) lastGood = now;
+  }
+
   bool _cut = false;
   int _jumps = 0;
 
@@ -62,15 +88,20 @@ class TrackLine {
     final seconds = silent.inMilliseconds / 1000;
     if (d > tooFast * (seconds < 1 ? 1 : seconds)) {
       // Again and again: then the place before was the wrong one.
-      if (++_jumps < 5) return FixUse.jump;
+      if (++_jumps < _proof) return FixUse.jump;
       return _begin(f);
     }
     _jumps = 0;
     lastGood = f.time;
     // A rough position moves by itself, also while the phone lies still.
-    final enough = f.at.accuracy > farEnough ? f.at.accuracy : farEnough;
-    if (d < enough) return FixUse.still;
-    if (silent > silence) return _begin(f);
+    if (d < max(f.at.accuracy, pace.metres)) {
+      if (f.time.difference(last.time) < pace.longest) return FixUse.still;
+      // Still there. The same place, so that the line does not grow.
+      return _keep(
+        Fix(f.time, last.at, height: last.height, seaHeight: last.seaHeight),
+      );
+    }
+    if (silent > silence + resting) return _begin(f);
     metres += d;
     return _keep(f);
   }

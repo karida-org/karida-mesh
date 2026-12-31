@@ -1511,6 +1511,71 @@ class L10nJa extends L10n {
   String get finishHere => 'ここで終了';
 
   @override
+  String get paceTitle => '記録の細かさ';
+
+  @override
+  String get paceDetailed => 'くわしく';
+
+  @override
+  String get paceDetailedNote => '細かい曲がり道まで残ります。';
+
+  @override
+  String get paceBalanced => '標準';
+
+  @override
+  String get paceBalancedNote => '小さな曲がり道は省かれることがあります。';
+
+  @override
+  String get paceLong => '電池を長持ち';
+
+  @override
+  String get paceLongNote => '線は大まかになり、距離は実際より少し短く出ます。';
+
+  @override
+  String get paceDevice => 'デバイスと同じ';
+
+  @override
+  String get paceDeviceNote => '接続中のデバイスの設定を使います。';
+
+  @override
+  String get paceDeviceRough =>
+      '接続中のデバイスの設定を使います。曲がり道が省かれて線は粗くなり、距離も実際より短く出ます。';
+
+  @override
+  String get paceDeviceNone => 'デバイスとつなぐと、その設定で記録できます。';
+
+  @override
+  String paceDeviceRare(String time) {
+    return 'デバイスが位置を更新するのは$timeに1回だけなので、軌跡の記録には足りません。';
+  }
+
+  @override
+  String paceValues(String time, int metres) {
+    return '$timeごとに測位、$metres m以上進むと1点';
+  }
+
+  @override
+  String paceRest(String time) {
+    return '立ち止まっている間はGPSを休ませます。その間も、少なくとも$timeに1点は記録します。';
+  }
+
+  @override
+  String trackSeconds(int seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String get trackResting => '軌跡を記録中（GPSは休止）';
+
+  @override
+  String get trackRestingNote => '立ち止まっているため、GPSを休ませています。動き出すと再開します。';
+
+  @override
+  String trackRestingLine(String line) {
+    return '$line（動き出すまでGPSは休止）';
+  }
+
+  @override
   String get trackOff => 'スマートフォンの位置情報がオフになっているため、記録できていません。';
 
   @override

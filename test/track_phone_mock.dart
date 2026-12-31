@@ -12,6 +12,7 @@ class TrackPhoneMock {
       return switch (c.method) {
         'begin' => refuseBegin,
         'listen' => refuseListen,
+        'canRest' || 'rest' => feels,
         _ => null,
       };
     });
@@ -27,6 +28,9 @@ class TrackPhoneMock {
   final calls = <MethodCall>[];
   String? refuseBegin, refuseListen;
 
+  /// It has a sensor for movements.
+  bool feels = true;
+
   List<String> get names => [for (final c in calls) c.method];
 
   void remove() => _phone.setMockMethodCallHandler(_channel, null);
@@ -36,6 +40,13 @@ class TrackPhoneMock {
     const StandardMethodCodec().encodeMethodCall(MethodCall(what, value)),
     (_) {},
   );
+
+  /// So long in the same place, with a position each [seconds].
+  Future<void> stand(double metres, Duration time, {int seconds = 5}) async {
+    for (var s = 0; s < time.inSeconds; s += seconds) {
+      await walk(metres, seconds: seconds);
+    }
+  }
 
   Future<void> tap(String action) => tell('action', action);
 

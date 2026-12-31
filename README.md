@@ -25,7 +25,7 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, remove one, undo, and invite others. Standard Meshtastic links, only radio settings for Japan.
 - Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device.
 
-It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, opening links from other apps, ping, sending the own place, sending and receiving waypoints, recording tracks on an iPhone, using data from Karida Cloud.
+It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, ping, sending the own place, sending and receiving waypoints, recording tracks on an iPhone, using data from Karida Cloud.
 
 ## Code
 
@@ -64,7 +64,9 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 - The positions of a recording come only from `TrackSource.kt`. `KeepAliveService.kt` keeps the app running with one permanent notification, for the device and the recording together. The permission "while using the app" is enough, because a recording always starts on the screen. The app never asks for "all the time".
 - Every position that counts goes to the database at once, together with the distance and the time. A track without an end is a recording that is running, paused or was interrupted.
 - When Android closed the app, a recording cannot go on by itself. The app says so in a notification (`TrackReminder.kt`, also after an update or a restart) and asks whether to continue or finish.
-- No position for 2 minutes, a pause or a jump makes a gap: a dotted line on the map, not counted in the distance, and an own segment in the GPX file.
+- How exactly is a choice (`track_pace.dart`): how often to look, the least distance, and the longest time without a point. These are the same three settings, with the same rule, as "smart position" of Meshtastic. "Same as my device" reads them from the connected device and never writes them. 0 there means the default of the firmware, and the interval of its GPS counts too, because the device cannot send a new position before it has looked for one.
+- Standing still for 2 minutes lets GPS rest (`track_rest.dart`). The motion sensor of Android (`TYPE_SIGNIFICANT_MOTION`, no permission, not on every phone) wakes it, and a look every 3 minutes in case it felt nothing. A rest is not a gap.
+- No position for 2 minutes (longer if the app looks less than every 30 seconds), a pause or a jump makes a gap: a dotted line on the map, not counted in the distance, and an own segment in the GPX file.
 - The tables of the tracks are made when they are missing, without a new version number of the database.
 - The log says only that a recording started, paused or ended, never where.
 - Tests use `test/track_phone_mock.dart` instead of the phone.

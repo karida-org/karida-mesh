@@ -102,6 +102,12 @@ class RadioSnapshot {
   final nodes = <int, Peer>{};
   int messages = 0;
 
+  /// How often the device looks for its place and sends it.
+  Config_PositionConfig? position;
+
+  /// Then the firmware has other defaults.
+  bool isRouter = false;
+
   final _channels = <Channel>[];
   Config_LoRaConfig _lora = Config_LoRaConfig();
   DeviceSettings get settings => DeviceSettings(_channels, _lora);
@@ -135,6 +141,10 @@ class RadioSnapshot {
         _addChannel(m.channel);
       case FromRadio_PayloadVariant.config:
         if (m.config.hasLora()) _addLora(m.config.lora);
+        if (m.config.hasPosition()) position = m.config.position;
+        if (m.config.hasDevice()) {
+          isRouter = m.config.device.role == Config_DeviceConfig_Role.ROUTER;
+        }
       default:
         break; // The security part holds keys: not kept on purpose.
     }

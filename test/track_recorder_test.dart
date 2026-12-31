@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:karida_mesh/app/map/tracks/track_pace.dart';
 import 'package:karida_mesh/app/map/tracks/track_phone.dart';
 import 'package:karida_mesh/app/map/tracks/track_recorder.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
@@ -312,6 +313,134 @@ void main() {
     await phone.tap('off');
     expect(text(), contains('location is off'));
   });
+
+  group('GPS rests while the person stands still', () {
+    const minutes3 = Duration(minutes: 3);
+    String text() => phone.calls.last.arguments['text'] as String;
+    int count(String name) => phone.names.where((n) => n == name).length;
+
+    Future<void> rest([TrackPace pace = TrackPace.detailed]) async {
+      await r.start(pace);
+      await phone.walk(0);
+      await phone.walk(20);
+      await phone.stand(20, minutes3);
+      await settle();
+      expect(r.signal, TrackSignal.resting);
+      expect(count('rest'), 1);
+    }
+
+    test('the phone feels a movement', () async {
+      await rest();
+      expect(text(), contains('GPS rests'));
+      // Nothing for an hour, and nobody has to worry about it.
+      phone.now = phone.now.add(const Duration(hours: 1));
+      phone.steady += 3600000;
+      expect(r.signal, TrackSignal.resting);
+      await phone.tap('moved');
+      expect(r.signal, TrackSignal.good);
+      expect(text(), isNot(contains('GPS')));
+      await phone.walk(60, seconds: 20);
+      expect(r.shape!.gaps, isEmpty);
+      expect(r.metres, closeTo(60, 0.1));
+      // It rests again only after standing again.
+      expect(count('rest'), 1);
+      await phone.stand(60, minutes3);
+      expect(count('rest'), 2);
+      await r.finish();
+      expect(
+        db.tracks.all().single.time,
+        const Duration(hours: 1, minutes: 6, seconds: 40),
+      );
+    });
+
+    test('the phone feels nothing: the check notices it', () async {
+      await rest();
+      await phone.walk(22, seconds: 180);
+      expect(r.signal, TrackSignal.resting);
+      expect(count('listen'), 1);
+      await phone.walk(150, seconds: 180);
+      expect(r.signal, TrackSignal.good);
+      expect(count('listen'), 2);
+      expect(r.shape!.gaps, isEmpty);
+      expect(r.metres, closeTo(150, 0.1));
+    });
+
+    test('a phone without the sensor does not rest', () async {
+      phone.feels = false;
+      await r.start();
+      await phone.stand(0, const Duration(minutes: 10));
+      expect(count('rest'), 1); // Asked once, and never again.
+      expect(r.signal, TrackSignal.good);
+    });
+
+    test('pause and continue: awake again', () async {
+      await rest();
+      await phone.tap('pause');
+      await settle();
+      expect(phone.names, containsAllInOrder(['rest', 'silent']));
+      expect((r.state, r.signal), (TrackState.paused, TrackSignal.searching));
+      // Too late.
+      await phone.tap('moved');
+      expect(r.state, TrackState.paused);
+      await phone.tap('continue');
+      await settle();
+      expect(r.signal, isNot(TrackSignal.resting));
+      await phone.walk(20);
+      expect(r.signal, TrackSignal.good);
+    });
+
+    test('finish', () async {
+      await rest();
+      await phone.tap('finish');
+      await settle();
+      expect(phone.names.last, 'end');
+      expect(r.state, TrackState.idle);
+      expect(await r.start(), isNull);
+      expect(r.signal, TrackSignal.searching);
+    });
+
+    test('location is switched off, and on again', () async {
+      await rest();
+      await phone.tap('off');
+      expect(r.signal, TrackSignal.off);
+      expect(text(), contains('location is off'));
+      await phone.tap('on');
+      expect(r.signal, TrackSignal.resting);
+      expect(text(), contains('GPS rests'));
+    });
+
+    test('closed meanwhile: goes on in the same way', () async {
+      await rest(TrackPace.balanced);
+      await crash();
+      expect(r.state, TrackState.interrupted);
+      await r.resume();
+      final listen = phone.calls.firstWhere((c) => c.method == 'listen');
+      expect(listen.arguments, 15000);
+      expect(r.signal, TrackSignal.searching);
+      await phone.walk(500);
+      await phone.walk(515);
+      await phone.walk(521);
+      expect(r.metres, closeTo(41, 0.1));
+    });
+
+    test('positions that are rare anyway: nothing to win', () async {
+      await r.start(const TrackPace(Duration(minutes: 5), 100));
+      await phone.stand(0, const Duration(hours: 1), seconds: 300);
+      expect(count('rest'), 0);
+      expect(r.signal, TrackSignal.good);
+    });
+  });
+
+  test(
+    'a track from before there was a choice goes on as "Detailed"',
+    () async {
+      db.tracks.begin(phone.now);
+      await crash();
+      await r.resume();
+      final listen = phone.calls.firstWhere((c) => c.method == 'listen');
+      expect(listen.arguments, 5000);
+    },
+  );
 
   test('no place in the log', () async {
     await r.start();

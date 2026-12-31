@@ -4,24 +4,41 @@ import '../../../l10n/app_localizations.dart';
 import '../../phone.dart';
 import '../map_buttons.dart';
 import '../map_settings.dart';
-import 'track_intro.dart';
+import 'track_pace.dart';
 import 'track_phone.dart';
 import 'track_recorder.dart';
+import 'track_start_sheet.dart';
 import 'track_text.dart';
 
-/// Starts a recording, with everything the user has to know and allow before.
-/// True if it runs then.
+/// Starts a recording, with everything the user has to choose, know and allow
+/// before. True if it runs then.
 Future<bool> startTrack(
   BuildContext context,
   TrackRecorder recorder,
   MapSettings settings,
+  DevicePace? device,
 ) async {
-  if (!settings.trackExplained) {
-    if (!await showTrackIntro(context) || !context.mounted) return false;
-    settings.trackExplained = true;
-  }
+  final rests = await TrackPhone().canRest();
+  if (!context.mounted) return false;
+  final before = settings.trackChoice;
+  final choice = await showTrackStart(
+    context,
+    choice: before,
+    device: device,
+    explain: !settings.trackExplained,
+    rests: rests,
+  );
+  if (choice == null || !context.mounted) return false;
+  // Without the device its choice is not possible today, but stays for later.
+  final instead =
+      before == TrackChoice.device &&
+      device?.pace == null &&
+      choice == TrackChoice.detailed;
+  settings
+    ..trackExplained = true
+    ..trackChoice = instead ? before : choice;
   if (!await _mayRecord(context) || !context.mounted) return false;
-  final problem = await recorder.start();
+  final problem = await recorder.start(choice.pace ?? device!.pace!);
   if (problem != null && context.mounted) await _tell(context, problem);
   return problem == null;
 }
