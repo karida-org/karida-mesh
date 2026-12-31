@@ -98,6 +98,21 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   MyDevice? get current => devices.where((d) => d.id == _currentId).firstOrNull;
+
+  /// The device the connection is about, also one that is only being added.
+  MyDevice? get shown {
+    final id = session?.link.deviceId;
+    if (id == null) return current;
+    final known = devices.where((d) => d.id == id).firstOrNull;
+    // One that never answered does not stay on the screen.
+    return known ?? (state == RadioState.off ? current : _candidate);
+  }
+
+  /// Nothing is connected, and nothing is on its way. Not while the app goes
+  /// from one device to another: a tap would call the new one off.
+  bool get mayConnect =>
+      state == RadioState.failed || (state == RadioState.off && !_wanted);
+
   RadioState get state => session?.state ?? RadioState.off;
   bool get isReady => state == RadioState.ready;
   RadioSnapshot? get data => session?.snapshot;
@@ -144,6 +159,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     final demo = d.id == SimulatedLink.demoId;
     if (!demo) await endDemo();
     if (mine != _choice || _disposed) return;
+    _wanted = true; // Already now, see [mayConnect].
     if (session == null || session!.link.deviceId != d.id) {
       await _closeSession();
       if (mine != _choice || _disposed) return;
@@ -163,7 +179,6 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     } else {
       _candidate = d;
     }
-    _wanted = true;
     _save();
     notifyListeners(); // The people belong to the other device now.
     if (!demo) {
@@ -187,7 +202,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (isDemo || devices.isNotEmpty) return;
     final mine = ++_choice;
     // A device that did not answer.
-    await disconnect();
+    await _disconnect();
     if (mine != _choice || _disposed) return;
     await _closeSession();
     if (mine != _choice || _disposed) return;
@@ -234,8 +249,15 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> disconnect() async {
     if (isDemo) return endDemo();
+    _choice++; // Also calls off a change to another device.
+    await _disconnect();
+  }
+
+  Future<void> _disconnect() async {
     _wanted = false;
     _save();
+    // Between two devices there is no connection that would tell.
+    if (!_disposed) notifyListeners();
     await session?.stop();
     // Not if somebody has connected again since then.
     if (!_wanted) await Phone.keepAlive(on: false);

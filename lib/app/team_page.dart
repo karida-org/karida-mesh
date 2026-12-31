@@ -9,6 +9,7 @@ import 'join_screen.dart';
 import 'other_teams_screen.dart';
 import 'person_list.dart';
 import 'safety/blocked_screen.dart';
+import 'team_text.dart';
 import 'widgets.dart';
 
 class TeamPage extends StatelessWidget {
@@ -62,13 +63,7 @@ class TeamPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final d = c.current;
-    final title = d?.channelId == null
-        ? t.tabTeam
-        : d!.channelName.isNotEmpty
-        ? d.channelName
-        : d.isPublic
-        ? t.standardChannel
-        : t.unnamedTeam;
+    final title = d?.channelId == null ? t.tabTeam : teamOf(t, d!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

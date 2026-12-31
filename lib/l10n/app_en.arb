@@ -4,12 +4,12 @@
   "tabTeam": "Team",
   "tabDevices": "Devices",
   "linkNone": "No device yet",
-  "linkOff": "Not connected",
-  "linkConnecting": "Connecting",
-  "linkReading": "Reading the device",
-  "linkReady": "Connected to your device",
-  "linkWaiting": "Out of reach, connects again by itself",
-  "linkFailed": "Could not connect",
+  "linkOff": "not connected",
+  "linkConnecting": "connecting",
+  "linkReading": "reading its settings",
+  "linkReady": "connected",
+  "linkWaiting": "out of reach, connects again by itself",
+  "linkFailed": "could not connect",
   "battery": "Battery {level}%",
   "@battery": {
     "placeholders": {
@@ -160,7 +160,18 @@
   "addDevice": "Add a device",
   "connect": "Connect",
   "disconnect": "Disconnect",
+  "connectNamed": "Connect {name}",
+  "@connectNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "connectedNow": "Connected",
+  "batteryName": "Battery",
+  "allDetails": "All details",
+  "otherDevice": "Other device",
   "model": "Model",
   "firmware": "Firmware",
   "region": "Region",
