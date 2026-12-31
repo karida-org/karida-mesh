@@ -44,6 +44,11 @@ class JoinConfirmScreen extends StatefulWidget {
   /// What undo goes back to, if an earlier try has already changed something.
   final DeviceSettings? before;
 
+  static final _results = Expando<bool>();
+
+  /// [page] shows how a change went. Only the user closes it.
+  static bool hasResult(Route<Object?> page) => _results[page] ?? false;
+
   @override
   State<JoinConfirmScreen> createState() => _JoinConfirmScreenState();
 }
@@ -155,7 +160,9 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
       _result = result;
       _read = _canWrite ? c.data!.settings : null;
     });
-    final front = ModalRoute.of(context)?.isCurrent ?? false;
+    final page = ModalRoute.of(context);
+    if (page != null) JoinConfirmScreen._results[page] = true;
+    final front = page?.isCurrent ?? false;
     if (_isNewTeam && front) _invite();
   }
 

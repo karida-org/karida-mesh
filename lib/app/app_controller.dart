@@ -445,6 +445,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         // The phone is full, for example. The result counts more.
         log.add('save_failed', {'reason': '${e.runtimeType}'});
       }
+      // An invitation may wait for this. Later, so that the page that asked
+      // for the change shows its result first.
+      Timer.run(() {
+        if (!_disposed) notifyListeners();
+      });
     }
   }
 

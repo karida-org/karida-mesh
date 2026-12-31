@@ -114,6 +114,25 @@ void main() {
       }
     });
 
+    // The page at our address has the same cases.
+    test('a tail from a messenger, and only "add=true" adds', () {
+      final data = url([team('A')], add: false).split('#').last;
+      for (final (search, tail, replace) in [
+        ('', '.', true),
+        ('', '#x', true),
+        ('', '%E3%80%82', true), // A Japanese full stop.
+        ('?add=true', '.', false),
+        ('?x=1&ADD=true', '', false),
+        ('', '?add=true.', false),
+        ('?noadd=true', '', true),
+        ('?add=trueish', '', true),
+      ]) {
+        final l = TeamLink.parse('https://karida.jp/join/$search#$data$tail');
+        expect(l.channels.single.name, 'A', reason: '$search$tail');
+        expect(l.replace, replace, reason: '$search$tail');
+      }
+    });
+
     test('a preset or region from the future is not taken for LongFast', () {
       final c = radio()..clearModemPreset();
       c.mergeFromBuffer([0x10, 99]); // modem_preset = 99

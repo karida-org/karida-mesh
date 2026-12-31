@@ -110,8 +110,11 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     c.openLink.value = null;
-    // Leave the page below that shows whether the change worked.
-    if (!_linkWaited) Navigator.of(context).popUntil((r) => r.isFirst);
+    // Leave the page below that shows whether a change worked, with its undo.
+    if (!_linkWaited) {
+      Navigator.of(context)
+          .popUntil((r) => r.isFirst || JoinConfirmScreen.hasResult(r));
+    }
     _linkWaited = false;
     try {
       final link = TeamLink.parse(text);

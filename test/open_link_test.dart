@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -32,6 +33,9 @@ void main() {
 
   final tapped =
       '${TeamLink([ChannelSettings(name: 'Hike', psk: key.codeUnits)]).toUri()}';
+
+  final other =
+      '${TeamLink([ChannelSettings(name: 'Boat', psk: key.codeUnits)]).toUri()}';
 
   setUp(() {
     folder = Directory.systemTemp.createTempSync();
@@ -84,14 +88,27 @@ void main() {
     await settle(t);
   }
 
+  Future<void> arrive() => binding.defaultBinaryMessenger.handlePlatformMessage(
+    channel.name,
+    channel.codec.encodeMethodCall(const MethodCall('linkArrived')),
+    (_) {},
+  );
+
   Future<void> tap(WidgetTester t, String text) async {
     waiting = text;
-    await binding.defaultBinaryMessenger.handlePlatformMessage(
-      channel.name,
-      channel.codec.encodeMethodCall(const MethodCall('linkArrived')),
-      (_) {},
-    );
+    await arrive();
     await settle(t);
+  }
+
+  Future<void> press(WidgetTester t, String button) async {
+    await t.scrollUntilVisible(
+      find.text(button),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await t.tap(find.text(button));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
   }
 
   Future<void> close(WidgetTester t) async {
@@ -182,20 +199,66 @@ void main() {
     });
   });
 
-  testWidgets('waits while the device is being changed', (t) async {
+  testWidgets('during a change: waits, then opens above the result', (t) async {
     await t.runAsync(() async {
       await c.begin();
       await c.connect(device);
       await until(() => c.isReady);
       await show(t);
-      c.changing = true;
       await tap(t, tapped);
-      expect(find.byType(JoinConfirmScreen), findsNothing);
-      c
-        ..changing = false
-        ..markSeen('x'); // Tells the screens.
+      await press(t, 'Join');
+      await until(() => c.changing);
+      waiting = other;
+      await arrive();
+      expect(find.text('Join "Boat"?'), findsNothing);
+      await until(() => !c.changing);
+      // Nothing else happens on the radio that would wake the screens.
       await settle(t);
-      expect(find.text('Join "Hike"?'), findsOneWidget);
+      expect(find.text('Join "Boat"?'), findsOneWidget);
+      expect(c.openLink.value, isNull);
+      expect(c.data!.main!.name, 'Hike');
+
+      // Another one takes only the open question away, not the result.
+      await tap(t, other);
+      expect(
+        find.byType(JoinConfirmScreen, skipOffstage: false),
+        findsNWidgets(2),
+      );
+      await press(t, 'Cancel');
+      expect(find.text('Undo'), findsOneWidget);
+      await tap(t, other);
+      await press(t, 'Cancel');
+      expect(find.text('Undo'), findsOneWidget);
+      await close(t);
+    });
+  });
+
+  testWidgets('during a change: the invitation to a new team stays below', (
+    t,
+  ) async {
+    await t.runAsync(() async {
+      await c.begin();
+      await c.connect(device);
+      await until(() => c.isReady);
+      await show(t);
+      final made = TeamLink([ChannelSettings(name: 'New', psk: key.codeUnits)]);
+      unawaited(
+        Navigator.of(t.element(find.byType(Scaffold).first)).push(
+          MaterialPageRoute<void>(
+            builder: (_) => JoinConfirmScreen(c, made, created: true),
+          ),
+        ),
+      );
+      await settle(t);
+      await press(t, 'Create');
+      await until(() => c.changing);
+      waiting = other;
+      await arrive();
+      await until(() => !c.changing);
+      await settle(t);
+      expect(find.text('Join "Boat"?'), findsOneWidget);
+      await press(t, 'Cancel');
+      expect(find.byType(InviteScreen), findsOneWidget);
       await close(t);
     });
   });

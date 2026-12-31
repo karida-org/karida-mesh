@@ -61,24 +61,27 @@ class TeamLink {
   static const _longest = 4096;
 
   static final _pattern = RegExp(
-    r'https?://(?:(?:www\.)?meshtastic\.org/e|(?:www\.)?karida\.jp/join)/?(\?[^#\s]*)?#([A-Za-z0-9_+/=%-]*)(\?\S*)?',
+    r'https?://(?:(?:www\.)?meshtastic\.org/e|(?:www\.)?karida\.jp/join)/?(\?[^#\s]*)?#((?:[A-Za-z0-9_+/=-]|%3d)*)(\?\S*)?',
     caseSensitive: false,
   );
 
-  /// Finds the link in [text], also inside a longer message.
+  static final _add = RegExp(r'[?&]add=true\b', caseSensitive: false);
+
+  /// Finds the link in [text], also inside a longer message. The page at our
+  /// address reads links by the same rules.
   static TeamLink parse(String text) {
     final m = _pattern.firstMatch(text);
     if (m == null) throw const LinkRefused(LinkProblem.notAnInvitation);
     // Older apps put "?add=true" behind the data.
-    final add = '${m[1] ?? ''}${m[3] ?? ''}'.toLowerCase().contains('add=true');
-    if (m[2]!.length > _longest) throw const LinkRefused(LinkProblem.damaged);
+    final add = _add.hasMatch('${m[1] ?? ''}${m[3] ?? ''}');
     final ChannelSet set;
     try {
       final data = m[2]!
-          // Some apps write "=" like this. Any other "%" is damaged.
+          // Some apps write "=" like this.
           .replaceAll(RegExp('%3d', caseSensitive: false), '=')
           .replaceAll('-', '+')
           .replaceAll('_', '/');
+      if (data.length > _longest) throw const FormatException();
       set = ChannelSet.fromBuffer(
         base64.decode(base64.normalize(data.replaceAll('=', ''))),
       );
