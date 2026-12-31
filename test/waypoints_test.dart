@@ -244,7 +244,7 @@ void main() {
       SimpleMap.last.onOwn(const Spot(35.4, 139.1, accuracy: 10));
       await t.pumpAndSettle();
       await tap(t, find.text('Records'));
-      expect(find.text('None yet'), findsOneWidget);
+      expect(find.text('None yet'), findsNWidgets(2));
       // Otherwise nobody knows any more where "here" is.
       expect(SimpleMap.last.showOwn, isTrue);
       await tap(t, find.text('Set a waypoint here'));

@@ -1426,4 +1426,172 @@ class L10nJa extends L10n {
 
   @override
   String get useDemoInvitation => 'デモ用の招待を使う';
+
+  @override
+  String get recordTrack => '軌跡を記録する';
+
+  @override
+  String get tracks => '軌跡';
+
+  @override
+  String get tracksEmpty => '山歩きなどで歩いた道を記録できます。軌跡はほかの人には送りません。';
+
+  @override
+  String get trackScreenOff => '画面を消しても続きます';
+
+  @override
+  String get trackScreenOffMore => 'ほかのアプリを使っていても記録します。';
+
+  @override
+  String get trackPlaceOnly => 'バックグラウンドで位置情報を使うのは記録中だけ';
+
+  @override
+  String get trackPlaceOnlyMore => '開始から終了まで。一時停止中は使いません。';
+
+  @override
+  String get trackStays => 'このスマートフォンに保存';
+
+  @override
+  String get trackStaysMore => '無線でもインターネットでも送りません。';
+
+  @override
+  String get trackBattery => '電池の減りが早くなります';
+
+  @override
+  String get trackBatteryMore => '長い一日には予備の電源があると安心です。';
+
+  @override
+  String get startRecording => '記録を始める';
+
+  @override
+  String get trackRunning => '軌跡を記録中';
+
+  @override
+  String get trackPaused => '記録を一時停止中';
+
+  @override
+  String get trackStopped => '記録が途中で止まっています';
+
+  @override
+  String get trackTimeWord => '時間';
+
+  @override
+  String get trackDistance => '距離';
+
+  @override
+  String get trackPause => '一時停止';
+
+  @override
+  String get trackContinue => '再開';
+
+  @override
+  String get trackFinish => '終了';
+
+  @override
+  String get trackSaved => '軌跡を保存しました';
+
+  @override
+  String get trackDone => '完了';
+
+  @override
+  String get trackNothing => '現在地がわからなかったため、保存する軌跡はありません。';
+
+  @override
+  String get trackStoppedTitle => '記録が途中で止まりました';
+
+  @override
+  String trackStoppedText(String time) {
+    return '$timeまでの軌跡は保存されています。そのあとの記録はありません。';
+  }
+
+  @override
+  String get continueRecording => '記録を続ける';
+
+  @override
+  String get finishHere => 'ここで終了';
+
+  @override
+  String get trackOff => 'スマートフォンの位置情報がオフになっているため、記録できていません。';
+
+  @override
+  String get trackSearching => '現在地を探しています';
+
+  @override
+  String get trackOffShort => '位置情報がオフのため記録できていません';
+
+  @override
+  String get trackFull => '軌跡を保存できません。スマートフォンの空き容量を確認してください。';
+
+  @override
+  String get trackExact =>
+      '軌跡の記録には、正確な位置情報が必要です。スマートフォンの設定で、このアプリに正確な位置情報の使用を許可してください。';
+
+  @override
+  String get trackRefused => '記録を始められませんでした。もう一度お試しください。';
+
+  @override
+  String get saverTitle => 'バッテリーセーバーがオンです';
+
+  @override
+  String get saverText =>
+      '画面を消している間に位置を取得できず、軌跡が途切れることがあります。バッテリーセーバーは、スマートフォンの設定でオフにできます。';
+
+  @override
+  String get startAnyway => 'このまま始める';
+
+  @override
+  String trackOf(String day) {
+    return '$dayの軌跡';
+  }
+
+  @override
+  String trackMinutes(int minutes) {
+    return '$minutes分';
+  }
+
+  @override
+  String trackHours(int hours, int minutes) {
+    return '$hours時間$minutes分';
+  }
+
+  @override
+  String trackLine(String distance, String time) {
+    return '$distance・$time';
+  }
+
+  @override
+  String trackFromTo(String day, String from, String to) {
+    return '$day $fromから$to';
+  }
+
+  @override
+  String get renameTrack => '名前を変更';
+
+  @override
+  String get renameFailed => '名前を保存できませんでした。スマートフォンの空き容量を確認してください。';
+
+  @override
+  String get deleteTrackFailed => '軌跡を削除できませんでした。もう一度お試しください。';
+
+  @override
+  String get shareGpx => 'GPXファイルを共有';
+
+  @override
+  String get shareTrackAsk => 'この軌跡を共有しますか？';
+
+  @override
+  String get shareTrackNote =>
+      'ファイルには正確な場所と時刻が入っています。受け取った人は、あなたがいつどこにいたかを見ることができます。';
+
+  @override
+  String get shareWaypointsAsk => 'すべての目印を共有しますか？';
+
+  @override
+  String get shareWaypointsNote => 'ファイルには、すべての目印の正確な場所と名前、メモが入っています。';
+
+  @override
+  String get chooseApp => 'アプリを選ぶ';
+
+  @override
+  String get shareFailed => 'ファイルを作れませんでした。スマートフォンの空き容量を確認してください。';
 }

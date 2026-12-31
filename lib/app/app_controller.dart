@@ -8,6 +8,7 @@ import '../data/mesh_store.dart';
 import '../data/message.dart';
 import '../data/messenger.dart';
 import '../data/rules_store.dart';
+import '../data/track_store.dart';
 import '../data/waypoint_store.dart';
 import '../log/app_log.dart';
 import '../notify/notifier.dart';
@@ -20,6 +21,8 @@ import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
 import '../radio/settings_writer.dart';
 import '../radio/simulated_link.dart';
+import 'map/gpx/share_gpx.dart';
+import 'map/tracks/track_recorder.dart';
 import 'my_device.dart';
 import 'phone.dart';
 
@@ -54,6 +57,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Always the real ones: they belong to the user, not to a device.
   WaypointStore get waypoints => _kept.waypoints;
+  TrackStore get tracks => _kept.tracks;
+  late final recorder = TrackRecorder(tracks, log);
 
   /// Kept, also when the user agreed in the demo.
   RulesStore get rules => _kept.rules;
@@ -102,6 +107,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
+    unawaited(recorder.begin());
+    clearSharedFiles(old: true);
     _load();
     Phone.onLink(() => unawaited(_takeLink()));
     await _takeLink(); // The tap may have started the app.
@@ -521,6 +528,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     messenger?.dispose();
     session?.dispose();
     openTalk.dispose();
+    recorder.dispose();
     openLink.dispose();
     _demo?.close();
     _kept.close();

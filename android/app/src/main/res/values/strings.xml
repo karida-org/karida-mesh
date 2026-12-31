@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="keep_channel">Connection to your device</string>
+    <string name="keep_channel">Connection to your device, recording a track</string>
     <string name="keep_text">Keeps the connection to your device</string>
+    <string name="track_running">Recording your track</string>
+    <string name="track_paused">Recording paused</string>
+    <string name="track_pause">Pause</string>
+    <string name="track_continue">Continue</string>
+    <string name="track_finish">Finish</string>
+    <string name="track_stopped">The recording was interrupted</string>
+    <string name="track_stopped_text">Your track until then is saved. Tap to continue.</string>
 </resources>

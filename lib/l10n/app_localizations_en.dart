@@ -1536,4 +1536,182 @@ class L10nEn extends L10n {
 
   @override
   String get useDemoInvitation => 'Use the demo invitation';
+
+  @override
+  String get recordTrack => 'Record my track';
+
+  @override
+  String get tracks => 'Tracks';
+
+  @override
+  String get tracksEmpty =>
+      'Record the way you walk, for example on a hike. Tracks are not sent to anybody.';
+
+  @override
+  String get trackScreenOff => 'Goes on with the screen off';
+
+  @override
+  String get trackScreenOffMore => 'Also while you use other apps.';
+
+  @override
+  String get trackPlaceOnly =>
+      'Location in the background only while recording';
+
+  @override
+  String get trackPlaceOnlyMore => 'From start to finish, not while paused.';
+
+  @override
+  String get trackStays => 'Stays on this phone';
+
+  @override
+  String get trackStaysMore => 'Not sent by radio or internet.';
+
+  @override
+  String get trackBattery => 'Uses more battery';
+
+  @override
+  String get trackBatteryMore => 'Take a power bank for a long day.';
+
+  @override
+  String get startRecording => 'Start recording';
+
+  @override
+  String get trackRunning => 'Recording your track';
+
+  @override
+  String get trackPaused => 'Recording paused';
+
+  @override
+  String get trackStopped => 'Recording interrupted';
+
+  @override
+  String get trackTimeWord => 'Time';
+
+  @override
+  String get trackDistance => 'Distance';
+
+  @override
+  String get trackPause => 'Pause';
+
+  @override
+  String get trackContinue => 'Continue';
+
+  @override
+  String get trackFinish => 'Finish';
+
+  @override
+  String get trackSaved => 'Track saved';
+
+  @override
+  String get trackDone => 'Done';
+
+  @override
+  String get trackNothing =>
+      'No position was found, so there is no track to keep.';
+
+  @override
+  String get trackStoppedTitle => 'The recording was interrupted';
+
+  @override
+  String trackStoppedText(String time) {
+    return 'Your track until $time is saved. Nothing has been recorded since.';
+  }
+
+  @override
+  String get continueRecording => 'Continue recording';
+
+  @override
+  String get finishHere => 'Finish here';
+
+  @override
+  String get trackOff =>
+      'Location is switched off on this phone, so nothing is being recorded.';
+
+  @override
+  String get trackSearching => 'Looking for your position';
+
+  @override
+  String get trackOffShort => 'Not recording: location is off';
+
+  @override
+  String get trackFull =>
+      'The track cannot be saved. Is there free space on the phone?';
+
+  @override
+  String get trackExact =>
+      'A track needs your exact location. In the settings of your phone, please allow the precise location for this app.';
+
+  @override
+  String get trackRefused =>
+      'The recording could not be started. Please try again.';
+
+  @override
+  String get saverTitle => 'Battery saver is on';
+
+  @override
+  String get saverText =>
+      'With the screen off, your phone may then give no positions, and parts of your track would be missing. You can switch battery saver off in the settings of your phone.';
+
+  @override
+  String get startAnyway => 'Start anyway';
+
+  @override
+  String trackOf(String day) {
+    return 'Track of $day';
+  }
+
+  @override
+  String trackMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String trackHours(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String trackLine(String distance, String time) {
+    return '$distance, $time';
+  }
+
+  @override
+  String trackFromTo(String day, String from, String to) {
+    return '$day, $from to $to';
+  }
+
+  @override
+  String get renameTrack => 'Change name';
+
+  @override
+  String get renameFailed =>
+      'The name could not be saved. Is there free space on the phone?';
+
+  @override
+  String get deleteTrackFailed =>
+      'This track could not be deleted. Please try again.';
+
+  @override
+  String get shareGpx => 'Share as GPX file';
+
+  @override
+  String get shareTrackAsk => 'Share this track?';
+
+  @override
+  String get shareTrackNote =>
+      'The file contains the exact places and times. Whoever gets it can see when you were where.';
+
+  @override
+  String get shareWaypointsAsk => 'Share all waypoints?';
+
+  @override
+  String get shareWaypointsNote =>
+      'The file contains the exact place, name and note of every waypoint.';
+
+  @override
+  String get chooseApp => 'Choose an app';
+
+  @override
+  String get shareFailed =>
+      'The file could not be made. Is there free space on the phone?';
 }

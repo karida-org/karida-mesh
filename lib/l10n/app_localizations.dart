@@ -2487,6 +2487,312 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Use the demo invitation'**
   String get useDemoInvitation;
+
+  /// No description provided for @recordTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Record my track'**
+  String get recordTrack;
+
+  /// No description provided for @tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks'**
+  String get tracks;
+
+  /// No description provided for @tracksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the way you walk, for example on a hike. Tracks are not sent to anybody.'**
+  String get tracksEmpty;
+
+  /// No description provided for @trackScreenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on with the screen off'**
+  String get trackScreenOff;
+
+  /// No description provided for @trackScreenOffMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Also while you use other apps.'**
+  String get trackScreenOffMore;
+
+  /// No description provided for @trackPlaceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Location in the background only while recording'**
+  String get trackPlaceOnly;
+
+  /// No description provided for @trackPlaceOnlyMore.
+  ///
+  /// In en, this message translates to:
+  /// **'From start to finish, not while paused.'**
+  String get trackPlaceOnlyMore;
+
+  /// No description provided for @trackStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on this phone'**
+  String get trackStays;
+
+  /// No description provided for @trackStaysMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent by radio or internet.'**
+  String get trackStaysMore;
+
+  /// No description provided for @trackBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses more battery'**
+  String get trackBattery;
+
+  /// No description provided for @trackBatteryMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a power bank for a long day.'**
+  String get trackBatteryMore;
+
+  /// No description provided for @startRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording'**
+  String get startRecording;
+
+  /// No description provided for @trackRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording your track'**
+  String get trackRunning;
+
+  /// No description provided for @trackPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording paused'**
+  String get trackPaused;
+
+  /// No description provided for @trackStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording interrupted'**
+  String get trackStopped;
+
+  /// No description provided for @trackTimeWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get trackTimeWord;
+
+  /// No description provided for @trackDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get trackDistance;
+
+  /// No description provided for @trackPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get trackPause;
+
+  /// No description provided for @trackContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get trackContinue;
+
+  /// No description provided for @trackFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get trackFinish;
+
+  /// No description provided for @trackSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Track saved'**
+  String get trackSaved;
+
+  /// No description provided for @trackDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get trackDone;
+
+  /// No description provided for @trackNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No position was found, so there is no track to keep.'**
+  String get trackNothing;
+
+  /// No description provided for @trackStoppedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording was interrupted'**
+  String get trackStoppedTitle;
+
+  /// No description provided for @trackStoppedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your track until {time} is saved. Nothing has been recorded since.'**
+  String trackStoppedText(String time);
+
+  /// No description provided for @continueRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue recording'**
+  String get continueRecording;
+
+  /// No description provided for @finishHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish here'**
+  String get finishHere;
+
+  /// No description provided for @trackOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off on this phone, so nothing is being recorded.'**
+  String get trackOff;
+
+  /// No description provided for @trackSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for your position'**
+  String get trackSearching;
+
+  /// No description provided for @trackOffShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recording: location is off'**
+  String get trackOffShort;
+
+  /// No description provided for @trackFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The track cannot be saved. Is there free space on the phone?'**
+  String get trackFull;
+
+  /// No description provided for @trackExact.
+  ///
+  /// In en, this message translates to:
+  /// **'A track needs your exact location. In the settings of your phone, please allow the precise location for this app.'**
+  String get trackExact;
+
+  /// No description provided for @trackRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording could not be started. Please try again.'**
+  String get trackRefused;
+
+  /// No description provided for @saverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saver is on'**
+  String get saverTitle;
+
+  /// No description provided for @saverText.
+  ///
+  /// In en, this message translates to:
+  /// **'With the screen off, your phone may then give no positions, and parts of your track would be missing. You can switch battery saver off in the settings of your phone.'**
+  String get saverText;
+
+  /// No description provided for @startAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Start anyway'**
+  String get startAnyway;
+
+  /// No description provided for @trackOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Track of {day}'**
+  String trackOf(String day);
+
+  /// No description provided for @trackMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String trackMinutes(int minutes);
+
+  /// No description provided for @trackHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String trackHours(int hours, int minutes);
+
+  /// No description provided for @trackLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance}, {time}'**
+  String trackLine(String distance, String time);
+
+  /// No description provided for @trackFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {from} to {to}'**
+  String trackFromTo(String day, String from, String to);
+
+  /// No description provided for @renameTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Change name'**
+  String get renameTrack;
+
+  /// No description provided for @renameFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The name could not be saved. Is there free space on the phone?'**
+  String get renameFailed;
+
+  /// No description provided for @deleteTrackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This track could not be deleted. Please try again.'**
+  String get deleteTrackFailed;
+
+  /// No description provided for @shareGpx.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as GPX file'**
+  String get shareGpx;
+
+  /// No description provided for @shareTrackAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this track?'**
+  String get shareTrackAsk;
+
+  /// No description provided for @shareTrackNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The file contains the exact places and times. Whoever gets it can see when you were where.'**
+  String get shareTrackNote;
+
+  /// No description provided for @shareWaypointsAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Share all waypoints?'**
+  String get shareWaypointsAsk;
+
+  /// No description provided for @shareWaypointsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The file contains the exact place, name and note of every waypoint.'**
+  String get shareWaypointsNote;
+
+  /// No description provided for @chooseApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an app'**
+  String get chooseApp;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be made. Is there free space on the phone?'**
+  String get shareFailed;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -13,6 +13,9 @@ import 'map/map_input.dart';
 import 'map/map_page.dart';
 import 'map/saved_areas.dart';
 import 'map/search/found_place.dart';
+import 'map/tracks/track_actions.dart';
+import 'map/tracks/track_bar.dart';
+import 'map/tracks/track_recorder.dart';
 import 'messages_page.dart';
 import 'person_list.dart';
 import 'team_page.dart';
@@ -53,10 +56,12 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.c.addListener(_openLink);
     widget.c.reports.addListener(_askReports);
     widget.c.addListener(_askReports);
+    widget.c.recorder.addListener(_askTrack);
     // The tap may have started the app.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openTalk();
       _openLink();
+      unawaited(_askTrack());
       unawaited(_askReports());
     });
   }
@@ -65,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Also when the user comes back to this screen.
+    unawaited(_askTrack());
     unawaited(_askReports());
   }
 
@@ -75,6 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.c.removeListener(_openLink);
     widget.c.reports.removeListener(_askReports);
     widget.c.removeListener(_askReports);
+    widget.c.recorder.removeListener(_askTrack);
     super.dispose();
   }
 
@@ -85,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
     c.openTalk.value = null;
     // Do not take the page away that shows whether the change worked.
     if (c.changing) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
+    _closeAbove((r) => r.isFirst);
     final peer = Talk.peerOf(talk);
     final person = peer != null && talk == c.personTalk(peer);
     // A message to another own device: the user has to choose that one first.
@@ -95,6 +102,52 @@ class _HomeScreenState extends State<HomeScreen> {
       if (here) _team = !person;
     });
     if (person) openPerson(context, c, peer);
+  }
+
+  /// Asked by itself only once. Later the bar brings it back.
+  bool _trackAsked = false;
+  bool _trackAsking = false;
+
+  /// Closes what lies over this screen, for something that was tapped outside
+  /// of the app. A question about a recording comes back after that.
+  void _closeAbove(RoutePredicate until) {
+    if (_trackAsking) _trackAsked = false;
+    Navigator.of(context).popUntil(until);
+  }
+
+  /// A recording was interrupted. Not over another screen or question.
+  Future<void> _askTrack({bool again = false}) async {
+    final recorder = widget.c.recorder;
+    if (recorder.state != TrackState.interrupted || (_trackAsked && !again)) {
+      return;
+    }
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted ||
+        widget.c.changing ||
+        recorder.state != TrackState.interrupted ||
+        (_trackAsked && !again) ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return;
+    }
+    _trackAsked = _trackAsking = true;
+    await askInterrupted(context, recorder);
+    _trackAsking = false;
+    if (!mounted) return;
+    if (recorder.state == TrackState.interrupted) {
+      if (!_trackAsked) unawaited(_askTrack());
+    } else {
+      // There the user sees how it goes on.
+      setState(() => _page = _map);
+    }
+  }
+
+  void _openTrack() {
+    FocusScope.of(context).unfocus();
+    if (widget.c.recorder.state == TrackState.interrupted) {
+      unawaited(_askTrack(again: true));
+    } else {
+      setState(() => _page = _map);
+    }
   }
 
   /// The device was being changed when the invitation came.
@@ -112,8 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
     c.openLink.value = null;
     // Leave the page below that shows whether a change worked, with its undo.
     if (!_linkWaited) {
-      Navigator.of(context)
-          .popUntil((r) => r.isFirst || JoinConfirmScreen.hasResult(r));
+      _closeAbove((r) => r.isFirst || JoinConfirmScreen.hasResult(r));
     }
     _linkWaited = false;
     try {
@@ -215,6 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context, _) => Column(
             children: [
               LinkLine(c),
+              TrackBar(c.recorder, onTap: _openTrack),
               Expanded(
                 child: IndexedStack(
                   index: _page,

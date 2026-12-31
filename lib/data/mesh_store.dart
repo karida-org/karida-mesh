@@ -5,9 +5,10 @@ import '../radio/radio_snapshot.dart';
 import 'block_store.dart';
 import 'message.dart';
 import 'rules_store.dart';
+import 'track_store.dart';
 import 'waypoint_store.dart';
 
-/// Messages, people and waypoints on this phone, also there without a connection.
+/// Messages, people, waypoints and tracks on this phone, also there without a connection.
 class MeshStore {
   MeshStore(String path) : _db = sqlite3.open(path) {
     _setUp();
@@ -18,6 +19,7 @@ class MeshStore {
 
   final Database _db;
   late final waypoints = WaypointStore(_db);
+  late final tracks = TrackStore(_db);
   late final blocked = BlockStore(_db);
   late final rules = RulesStore(_db);
 
@@ -96,6 +98,7 @@ class MeshStore {
         COMMIT;
       ''');
     }
+    _db.execute('BEGIN; ${TrackStore.tables} COMMIT;');
     // The app was closed while a message was on its way to the device.
     _db.execute(
       "UPDATE messages SET delivery = 'failed' WHERE delivery = 'sending'",

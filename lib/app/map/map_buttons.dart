@@ -63,7 +63,11 @@ class MapButtons extends StatelessWidget {
                 side: BorderSide(color: m.line),
               ),
               icon: const Icon(Icons.add_rounded, size: 24),
-              label: Text(t.records),
+              // Large letters shrink here instead of breaking the word.
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(t.records, maxLines: 1, softWrap: false),
+              ),
             ),
           ),
           Flex(

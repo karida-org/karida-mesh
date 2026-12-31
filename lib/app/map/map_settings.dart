@@ -15,6 +15,7 @@ class MapSettings extends ChangeNotifier {
       _names = m['names'] as bool? ?? _names;
       _threeD = m['threeD'] as bool? ?? _threeD;
       _own = m['own'] as bool? ?? _own;
+      _trackExplained = m['trackExplained'] as bool? ?? _trackExplained;
       if (m['sources'] case final List<Object?> sources) {
         for (final k in sources) {
           if (MapKind.values.asNameMap()[k] case final kind?) {
@@ -65,6 +66,14 @@ class MapSettings extends ChangeNotifier {
     _changed();
   }
 
+  /// The user has read what recording a track means.
+  bool _trackExplained = false;
+  bool get trackExplained => _trackExplained;
+  set trackExplained(bool v) {
+    _trackExplained = v;
+    _changed();
+  }
+
   /// The maps whose sources were shown in full once.
   final _sources = <MapKind>{};
   bool sourcesSeen(MapKind kind) => _sources.contains(kind);
@@ -95,6 +104,7 @@ class MapSettings extends ChangeNotifier {
             'names': _names,
             'threeD': _threeD,
             'own': _own,
+            'trackExplained': _trackExplained,
             'sources': [for (final k in _sources) k.name],
             if (_camera case final c?) 'camera': [c.at.lat, c.at.lon, c.zoom],
           }),
