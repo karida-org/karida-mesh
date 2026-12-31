@@ -1,79 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
-import '../radio/radio_session.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
-
-/// Answers on every screen: is my device connected?
-class LinkLine extends StatelessWidget {
-  const LinkLine(this.c, {this.inset = 20, super.key});
-  final AppController c;
-
-  /// The space at the sides. None on a page that has its own.
-  final double inset;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = L10n.of(context);
-    final m = MeshColors.of(context);
-    final (word, color) = switch (c.state) {
-      _ when c.isDemo => (t.demoLine, m.warning),
-      RadioState.ready => (t.linkReady, m.leaf),
-      RadioState.connecting => (t.linkConnecting, m.warning),
-      RadioState.reading => (t.linkReading, m.warning),
-      RadioState.waiting => (t.linkWaiting, m.warning),
-      RadioState.failed => (t.linkFailed, Theme.of(context).colorScheme.error),
-      RadioState.off => (c.current == null ? t.linkNone : t.linkOff, m.muted),
-    };
-    final level = c.isReady ? c.data!.battery : null;
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(inset, 12, inset, 8),
-        child: Row(
-          children: [
-            Container(
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                word,
-                style: const TextStyle(fontWeight: FontWeight.w500),
-              ),
-            ),
-            if (level != null)
-              Semantics(
-                label: batteryText(t, level),
-                excludeSemantics: true,
-                child: Row(
-                  children: [
-                    Icon(
-                      level > 100
-                          ? Icons.battery_charging_full_rounded
-                          : Icons.battery_std_rounded,
-                      size: 20,
-                      color: m.muted,
-                    ),
-                    if (level <= 100)
-                      Text('$level%', style: TextStyle(color: m.muted)),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// Meshtastic reports more than 100 while the device is charging.
 String batteryText(L10n t, int level) =>
     level > 100 ? t.batteryPlugged : t.battery(level);
+
+/// The name people know it by.
+String modelName(String? hardware) =>
+    hardware == 'TRACKER_T1000_E' ? 'SenseCAP T1000-E' : hardware ?? '-';
 
 class PageTitle extends StatelessWidget {
   const PageTitle(this.text, {this.action, super.key});

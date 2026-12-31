@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../radio/radio_snapshot.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'device_line.dart';
 import 'chat_view.dart';
 import 'safety/person_menu.dart';
 import 'widgets.dart';
@@ -117,7 +118,7 @@ void openPerson(BuildContext context, AppController c, int num) {
             listenable: c,
             builder: (_, _) => Column(
               children: [
-                LinkLine(c),
+                DeviceLine(c),
                 Expanded(
                   child: LowRoom(
                     builder: (_, _, tight) =>

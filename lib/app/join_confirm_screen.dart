@@ -10,6 +10,7 @@ import '../team/join_plan.dart';
 import '../team/team_link.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'device_line.dart';
 import 'find_screen.dart';
 import 'invite_screen.dart';
 import 'my_device.dart';
@@ -231,12 +232,16 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         const SizedBox(height: 12),
         Text(t.invitationWaits),
         const SizedBox(height: 24),
-        LinkLine(c, inset: 0),
+        DeviceLine(c, inset: 0),
         if (isOff) ...[
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _connect,
-            child: Text(c.current == null ? t.findDevice : t.connect),
+            // The line above may be about another one that did not answer.
+            child: Text(switch (c.current) {
+              null => t.findDevice,
+              final d => t.connectNamed(d.name),
+            }),
           ),
         ],
       ],

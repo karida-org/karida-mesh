@@ -172,12 +172,7 @@ class _DeviceCard extends StatelessWidget {
               Column(
                 spacing: 4,
                 children: [
-                  _row(
-                    t.model,
-                    data.hardware == 'TRACKER_T1000_E'
-                        ? 'SenseCAP T1000-E'
-                        : data.hardware ?? '-',
-                  ),
+                  _row(t.model, modelName(data.hardware)),
                   _row(t.firmware, data.firmware ?? '-'),
                   _row(
                     t.region,

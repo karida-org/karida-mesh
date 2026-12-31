@@ -5,10 +5,18 @@ import '../radio/frequency_slot.dart';
 import '../radio/place.dart';
 import '../team/join_plan.dart';
 import '../team/team_link.dart';
+import 'my_device.dart';
 
 String teamName(L10n t, ChannelSettings s) => s.name.isNotEmpty
     ? s.name
     : DeviceSettings.isPublic(s)
+    ? t.standardChannel
+    : t.unnamedTeam;
+
+/// The team a device is set to, also while it is away.
+String teamOf(L10n t, MyDevice d) => d.channelName.isNotEmpty
+    ? d.channelName
+    : d.isPublic
     ? t.standardChannel
     : t.unnamedTeam;
 

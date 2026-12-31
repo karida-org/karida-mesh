@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../team/team_link.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'device_line.dart';
 import 'devices_page.dart';
 import 'join_confirm_screen.dart';
 import 'map/map_input.dart';
@@ -20,7 +21,6 @@ import 'messages_page.dart';
 import 'person_list.dart';
 import 'team_page.dart';
 import 'team_text.dart';
-import 'widgets.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen(
@@ -266,7 +266,7 @@ class _HomeScreenState extends State<HomeScreen> {
           listenable: c,
           builder: (context, _) => Column(
             children: [
-              LinkLine(c),
+              DeviceLine(c, onDevices: () => setState(() => _page = _devices)),
               TrackBar(c.recorder, onTap: _openTrack),
               Expanded(
                 child: IndexedStack(
