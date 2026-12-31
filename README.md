@@ -19,13 +19,14 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Search for places in Japan by name, in Japanese, kana and Latin letters. Not for addresses, and only with internet. A found place can become a waypoint
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
 - Waypoints of the user, with name, icon and note, on the map and in a list. Not sent to anybody yet. On an iPhone they are part of the user's own backup, like the messages
+- Waypoints from others in the team, in the messages and on the map until they end. The standard Meshtastic message. Keep a copy, or hide one
 - Tracks of the own way, only on Android so far: record, pause, finish, name, see on the map, share as a GPX file. Kept on the phone, not sent to anybody. Works without a device, an account or a signal
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
 - A demo for people without a device: "Try without a device" on the "Devices" tab, also in the released app. Made-up people, marked as a demo everywhere, and nothing is sent by radio. Reviewers of the app stores use it too
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, remove one, undo, and invite others. Standard Meshtastic links, only radio settings for Japan.
 - Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device.
 
-It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, ping, sending the own place, sending and receiving waypoints, recording tracks on an iPhone, using data from Karida Cloud.
+It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, ping, sending the own place, sending waypoints, recording tracks on an iPhone, using data from Karida Cloud.
 
 ## Code
 
