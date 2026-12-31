@@ -37,7 +37,8 @@ fi
 
 version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
 built=build/app/outputs/bundle/release/app-release.aab
-rm -f "$built" # never take an old bundle for the new one
+bundle="build/karida-mesh-$version.aab"
+rm -f "$built" "$bundle" # never take an old bundle for the new one
 
 export KARIDA_MESH_UPLOAD_PASSWORD="$KARIDA_MESH_UPLOAD_PASSWORD_REF"
 unset KARIDA_MESH_UPLOAD_PASSWORD_REF
@@ -63,7 +64,6 @@ esac
 case "$signer" in
   *"CN=Android Debug"*) fail "The bundle is signed with the debug key. Google Play does not accept it." ;;
 esac
-bundle="build/karida-mesh-$version.aab"
 cp "$built" "$bundle"
 echo "Bundle: $bundle"
 echo "Signed with: $(awk '/SHA256:/ {print $2; exit}' <<<"$signer")"

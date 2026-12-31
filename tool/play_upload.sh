@@ -6,7 +6,8 @@
 #   tool/play_upload.sh --publish-draft BUILD                  gives the draft to the testers
 #
 # The bundle is the one of tool/build_android_release.sh, if none is named. A draft reaches
-# nobody, and testers keep the version they have. BUILD is the build number of the draft.
+# nobody, and testers keep the version they have. It replaces a draft that is already there, also
+# one made by hand. BUILD is the build number of the draft.
 #
 # There is no key file: your own gcloud login gets a short-lived token of a service account.
 #   KARIDA_MESH_PLAY_SERVICE_ACCOUNT  the address of the service account
@@ -54,6 +55,7 @@ read_notes() { # file; prints the text without empty lines at the end
   local text
   [ -n "$1" ] || fail "Release notes are needed in both languages: --notes-en FILE --notes-ja FILE."
   [ -f "$1" ] || fail "There is no file $1."
+  iconv -f UTF-8 -t UTF-8 "$1" >/dev/null 2>&1 || fail "$1 is not saved as UTF-8."
   text="$(cat "$1")"
   [ -n "$text" ] || fail "$1 is empty."
   # jq counts characters, not bytes. Google takes at most 500.
@@ -82,11 +84,11 @@ if [ "$mode" = draft ]; then
 fi
 
 call() { # method address [more for curl]; prints the answer, or fails with Google's message
-  local method="$1" address="$2" answer status
+  local method="$1" address="$2" answer status complete=yes
   shift 2
   # The token goes through a file descriptor. On the command line others could see it.
   answer="$(curl -sS -X "$method" -H @<(printf 'Authorization: Bearer %s\n' "$token") \
-    -w '\n%{http_code}' "$@" "$address")" || true
+    -w '\n%{http_code}' "$@" "$address")" || complete=no
   status="${answer##*$'\n'}"
   answer="${answer%$'\n'*}"
   if [ "${status:0:1}" != 2 ]; then
@@ -94,6 +96,7 @@ call() { # method address [more for curl]; prints the answer, or fails with Goog
     jq -r '.error.message // .' <<<"$answer" >&2 2>/dev/null || echo "$answer" >&2
     return 1
   fi
+  [ "$complete" = yes ] || { echo "$method ${address#https://}: the answer is not complete." >&2; return 1; }
   printf '%s' "$answer"
 }
 
@@ -111,14 +114,23 @@ edit="$(call POST "$google/$app/edits" -H "$json" -d '{}' | jq -r '.id // empty'
 [ -n "$edit" ] || fail "Google Play did not open an edit."
 trap 'call DELETE "$google/$app/edits/$edit" >/dev/null 2>&1 || true' EXIT
 now="$(call GET "$google/$app/edits/$edit/tracks/$track")"
+[ "$(jq -r '.track? // empty' <<<"$now" 2>/dev/null)" = "$track" ] ||
+  fail "Google Play gave no usable answer about the $track test. Nothing was changed."
 
 show() { # track
   jq -r '.releases[]? | "\(.status)\t\(.name // "no name")\tbuild \((.versionCodes // []) | join(", "))\tnotes \([.releaseNotes[]?.language] | join(", "))"' <<<"$1"
 }
 
 save() { # track; from here on it counts
+  local others
+  # Never save an empty list, and never put an older build over a newer one.
+  jq -e '.releases | length > 0' <<<"$1" >/dev/null 2>&1 || fail "Nothing to save."
+  others="$(jq -r --argjson build "$build" \
+    '[.releases[]? | select(.status != "draft") | .versionCodes[]? | tonumber | select(. >= $build)] | join(", ")' <<<"$now")"
+  [ -z "$others" ] || fail "Build $build is not newer than what is out already: $others."
   call PUT "$google/$app/edits/$edit/tracks/$track" -H "$json" -d "$1" >/dev/null
-  call POST "$google/$app/edits/$edit:commit" -H 'Content-Length: 0' >/dev/null
+  call POST "$google/$app/edits/$edit:commit" -H 'Content-Length: 0' >/dev/null ||
+    fail "Perhaps it was saved all the same. Look with tool/play_upload.sh --status."
   trap - EXIT
   show "$1"
 }
@@ -136,7 +148,7 @@ case "$mode" in
     [ "$(jq -r .sha256 <<<"$sent")" = "$(shasum -a 256 "$bundle" | cut -d' ' -f1)" ] ||
       fail "The bundle did not arrive complete."
     # An older draft is replaced. What the testers have stays in the list, or they would lose it.
-    save "$(jq -c --arg name "${version%%+*} ($build)" --arg build "$build" \
+    new="$(jq -c --arg name "${version%%+*} ($build)" --arg build "$build" \
       --arg en "$text_en" --arg ja "$text_ja" '{
         track,
         releases: ([{
@@ -144,6 +156,7 @@ case "$mode" in
           releaseNotes: [{language: "en-US", text: $en}, {language: "ja-JP", text: $ja}]
         }] + [.releases[]? | select(.status != "draft")])
       }' <<<"$now")"
+    save "$new"
     echo "Saved as a draft. Now check in Play Console that the bundle says \"Automatic protection is off\"."
     echo "Then: tool/play_upload.sh --publish-draft $build"
     ;;

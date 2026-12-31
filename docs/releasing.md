@@ -54,13 +54,13 @@ The bundle can be uploaded by hand in Play Console, or with `tool/play_upload.sh
 Set up once per computer:
 
 1. Install `gcloud` and `jq`, and log in with a configuration of its own: `gcloud auth login --configuration=<name>`. The same command helps when the login has expired.
-2. Set `CLOUDSDK_ACTIVE_CONFIG_NAME` to that name, and `KARIDA_MESH_PLAY_SERVICE_ACCOUNT` to the address of the service account. There is no key file. Your account needs the role "Service Account Token Creator" on the service account.
+2. Set `CLOUDSDK_ACTIVE_CONFIG_NAME` to that name, and `KARIDA_MESH_PLAY_SERVICE_ACCOUNT` to the address of the service account. There is no key file. In the Google Cloud project of the service account, "Google Play Android Developer API" and "IAM Service Account Credentials API" have to be on, and your account needs the role "Service Account Token Creator" on the service account.
 3. In Play Console, under "Users and permissions", the service account needs these rights for this app, and no right for production: "View app information (read-only)", "Edit and delete draft apps" and "Release apps to testing tracks".
 
 Then for every upload:
 
 1. Write what is new for testers into two text files, English and Japanese, at most 500 characters each. Keep them outside of this repository.
-2. `tool/play_upload.sh --draft --notes-en en.txt --notes-ja ja.txt` uploads the bundle as a draft. Testers keep the version they have.
+2. `tool/play_upload.sh --draft --notes-en en.txt --notes-ja ja.txt` uploads the bundle as a draft. Testers keep the version they have. A draft that is already there is replaced.
 3. Check the label in Play Console, see below.
 4. `tool/play_upload.sh --publish-draft 5`, with the build number, gives the draft to the testers.
 
