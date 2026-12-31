@@ -16,7 +16,7 @@ class MapSettings extends ChangeNotifier {
       _names = m['names'] as bool? ?? _names;
       _threeD = m['threeD'] as bool? ?? _threeD;
       _own = m['own'] as bool? ?? _own;
-      _trackExplained = m['trackExplained'] as bool? ?? _trackExplained;
+      _trackExplained = m['trackLocationExplained'] as bool? ?? _trackExplained;
       _trackChoice =
           TrackChoice.values.asNameMap()[m['trackChoice']] ?? _trackChoice;
       if (m['sources'] case final List<Object?> sources) {
@@ -69,7 +69,8 @@ class MapSettings extends ChangeNotifier {
     _changed();
   }
 
-  /// The user has read what recording a track means.
+  /// The user has read what a recording does with the location, and has allowed
+  /// it. "trackExplained" in the file was for an older text.
   bool _trackExplained = false;
   bool get trackExplained => _trackExplained;
   set trackExplained(bool v) {
@@ -115,7 +116,7 @@ class MapSettings extends ChangeNotifier {
             'names': _names,
             'threeD': _threeD,
             'own': _own,
-            'trackExplained': _trackExplained,
+            'trackLocationExplained': _trackExplained,
             'trackChoice': _trackChoice.name,
             'sources': [for (final k in _sources) k.name],
             if (_camera case final c?) 'camera': [c.at.lat, c.at.lon, c.zoom],

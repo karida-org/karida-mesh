@@ -51,7 +51,8 @@ enum DeviceLimit {
   /// It sends at fixed times, however far it moved.
   fixedTimes,
 
-  /// Too long between two positions.
+  /// Too long between two positions, because of its GPS or because it waits
+  /// before it sends again.
   rare,
 
   /// Too far between two positions.

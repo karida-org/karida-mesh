@@ -1655,7 +1655,7 @@ class L10nEn extends L10n {
 
   @override
   String paceDeviceRare(String time) {
-    return 'Your device looks for its position less often than every $time. That is not enough for a track.';
+    return 'Your device looks for its position, or sends it, less often than every $time. That is not enough for a track.';
   }
 
   @override
@@ -1705,6 +1705,11 @@ class L10nEn extends L10n {
   @override
   String trackUnseenLine(String line) {
     return '$line. Resting, looking for your position.';
+  }
+
+  @override
+  String paceHours(int hours) {
+    return '$hours h';
   }
 
   @override

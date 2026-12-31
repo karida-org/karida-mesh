@@ -1,7 +1,11 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/map/tracks/track_line.dart';
 import 'package:karida_mesh/app/map/tracks/track_pace.dart';
 import 'package:karida_mesh/app/map/tracks/track_rest.dart';
+import 'package:karida_mesh/app/map/tracks/track_text.dart';
+import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/proto/meshtastic/config.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/mesh.pb.dart';
 import 'package:karida_mesh/radio/radio_snapshot.dart';
@@ -89,10 +93,11 @@ void main() {
         of(Config_PositionConfig(positionBroadcastSecs: 60)),
         DeviceLimit.fixedTimes,
       );
-      DevicePace smart({int metres = 0, int gps = 30}) => of(
+      DevicePace smart({int metres = 0, int gps = 30, int wait = 30}) => of(
         Config_PositionConfig(
           positionBroadcastSmartEnabled: true,
           broadcastSmartMinimumDistance: metres,
+          broadcastSmartMinimumIntervalSecs: wait,
           gpsUpdateInterval: gps,
         ),
       );
@@ -100,6 +105,7 @@ void main() {
       not(smart(metres: 501), DeviceLimit.far);
       not(smart(metres: 0xFFFFFFFF), DeviceLimit.far);
       not(smart(gps: 301), DeviceLimit.rare);
+      not(smart(wait: 600), DeviceLimit.rare);
       not(smart(gps: 0xFFFFFFFF), DeviceLimit.rare);
       final router = of(
         Config_PositionConfig(positionBroadcastSmartEnabled: true),
@@ -107,6 +113,15 @@ void main() {
       );
       not(router, DeviceLimit.rare);
     });
+  });
+
+  test('times in words, without zero minutes', () {
+    final en = lookupL10n(const Locale('en'));
+    final ja = lookupL10n(const Locale('ja'));
+    expect(paceTime(en, const Duration(seconds: 15)), '15 s');
+    expect(paceTime(en, const Duration(minutes: 10)), '10 min');
+    expect(paceTime(en, const Duration(hours: 1)), '1 h');
+    expect(paceTime(ja, const Duration(hours: 1)), '1時間');
   });
 
   group('the rules of the line', () {

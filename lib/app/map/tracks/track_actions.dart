@@ -19,13 +19,14 @@ Future<bool> startTrack(
   DevicePace? device,
 ) async {
   final rests = await TrackPhone().canRest();
+  final asks = await _asksForPlace();
   if (!context.mounted) return false;
   final before = settings.trackChoice;
   final choice = await showTrackStart(
     context,
     choice: before,
     device: device,
-    explain: !settings.trackExplained,
+    explain: asks || !settings.trackExplained,
     rests: rests,
   );
   if (choice == null || !context.mounted) return false;
@@ -34,10 +35,11 @@ Future<bool> startTrack(
       before == TrackChoice.device &&
       device?.pace == null &&
       choice == TrackChoice.detailed;
-  settings
-    ..trackExplained = true
-    ..trackChoice = instead ? before : choice;
-  if (!await _mayRecord(context) || !context.mounted) return false;
+  settings.trackChoice = instead ? before : choice;
+  if (!await _hasPlace(context)) return false;
+  settings.trackExplained = true;
+  if (!context.mounted || !await _hasBattery(context)) return false;
+  if (!context.mounted) return false;
   final problem = await recorder.start(choice.pace ?? device!.pace!);
   if (problem != null && context.mounted) await _tell(context, problem);
   return problem == null;
@@ -45,7 +47,13 @@ Future<bool> startTrack(
 
 /// After a pause or an interruption. True if it runs then.
 Future<bool> resumeTrack(BuildContext context, TrackRecorder recorder) async {
-  if (!await _mayRecord(context) || !context.mounted) return false;
+  // Taken back since the start: the phone asks once more.
+  if (await _asksForPlace()) {
+    if (!context.mounted || !await _explainPlace(context)) return false;
+  }
+  if (!context.mounted || !await _hasPlace(context)) return false;
+  if (!context.mounted || !await _hasBattery(context)) return false;
+  if (!context.mounted) return false;
   final problem = await recorder.resume();
   if (problem != null && context.mounted) await _tell(context, problem);
   return problem == null;
@@ -89,15 +97,43 @@ Future<void> askInterrupted(
       : await finishTrack(context, recorder);
 }
 
-/// Asks for the location if that is still open, and warns about the battery
-/// saver.
-Future<bool> _mayRecord(BuildContext context) async {
+/// Whether the phone will ask for the location. The explanation comes before.
+Future<bool> _asksForPlace() async =>
+    await Phone.location(ask: false) == 'denied';
+
+Future<bool> _explainPlace(BuildContext context) async {
+  final t = L10n.of(context);
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (x) => AlertDialog(
+      scrollable: true,
+      title: Text(t.recordTrack),
+      content: Text(t.trackLocationUse),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(x), child: Text(t.cancel)),
+        FilledButton(
+          onPressed: () => Navigator.pop(x, true),
+          child: Text(t.continueRecording),
+        ),
+      ],
+    ),
+  );
+  return yes ?? false;
+}
+
+/// Asks for the location if that is still open.
+Future<bool> _hasPlace(BuildContext context) async {
   final place = await Phone.location(ask: true);
   if (!context.mounted) return false;
   if (place != 'granted') {
     await showLocationProblem(context, off: place == 'off');
     return false;
   }
+  return true;
+}
+
+/// Warns about the battery saver.
+Future<bool> _hasBattery(BuildContext context) async {
   final saver = (await Phone.info())['lowPower'] == true;
   if (!saver) return true;
   if (!context.mounted) return false;

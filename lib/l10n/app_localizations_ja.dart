@@ -1540,7 +1540,7 @@ class L10nJa extends L10n {
 
   @override
   String paceDeviceRare(String time) {
-    return 'デバイスが位置を調べる間隔が$timeより長いため、軌跡の記録には足りません。';
+    return 'デバイスが位置を調べる間隔、または送る間隔が$timeより長いため、軌跡の記録には足りません。';
   }
 
   @override
@@ -1571,7 +1571,7 @@ class L10nJa extends L10n {
 
   @override
   String get trackLocationUse =>
-      'Karida Meshは、軌跡を記録するために位置情報を使います。アプリを閉じているときや使っていないときも、記録は続きます。';
+      'Karida Meshは、軌跡を記録するために位置情報を使います。記録中は、アプリを閉じているときや使っていないときも位置情報を使います。';
 
   @override
   String get paceDeviceFixed =>
@@ -1589,6 +1589,11 @@ class L10nJa extends L10n {
   @override
   String trackUnseenLine(String line) {
     return '$line（待機中・現在地を探しています）';
+  }
+
+  @override
+  String paceHours(int hours) {
+    return '$hours時間';
   }
 
   @override

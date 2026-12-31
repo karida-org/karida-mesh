@@ -914,7 +914,7 @@
   "paceDeviceNote": "Read from your device.",
   "paceDeviceRough": "Read from your device. The line will be rough: bends are cut off, and the distance is too short.",
   "paceDeviceNone": "Connect your device first, so that the app can read its settings.",
-  "paceDeviceRare": "Your device looks for its position less often than every {time}. That is not enough for a track.",
+  "paceDeviceRare": "Your device looks for its position, or sends it, less often than every {time}. That is not enough for a track.",
   "@paceDeviceRare": {
     "placeholders": {
       "time": {
@@ -975,6 +975,14 @@
     "placeholders": {
       "line": {
         "type": "String"
+      }
+    }
+  },
+  "paceHours": "{hours} h",
+  "@paceHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
       }
     }
   },

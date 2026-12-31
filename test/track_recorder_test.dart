@@ -379,9 +379,14 @@ void main() {
       phone.steady += 3600000;
       expect(r.signal, TrackSignal.unseen);
       await phone.tap('moved');
-      expect(r.signal, TrackSignal.good);
+      // Nothing is found yet.
+      expect(r.signal, TrackSignal.searching);
       expect(text(), isNot(contains('Resting')));
-      await phone.walk(60, seconds: 20);
+      await phone.walk(60, seconds: 10, accuracy: 90);
+      expect(r.signal, TrackSignal.searching);
+      await phone.walk(20, seconds: 5);
+      expect(r.signal, TrackSignal.good);
+      await phone.walk(60, seconds: 5);
       expect(r.shape!.gaps, isEmpty);
       expect(r.metres, closeTo(60, 0.1));
       // It rests again only after standing again.

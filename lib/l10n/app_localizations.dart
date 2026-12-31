@@ -2707,7 +2707,7 @@ abstract class L10n {
   /// No description provided for @paceDeviceRare.
   ///
   /// In en, this message translates to:
-  /// **'Your device looks for its position less often than every {time}. That is not enough for a track.'**
+  /// **'Your device looks for its position, or sends it, less often than every {time}. That is not enough for a track.'**
   String paceDeviceRare(String time);
 
   /// No description provided for @paceValues.
@@ -2775,6 +2775,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{line}. Resting, looking for your position.'**
   String trackUnseenLine(String line);
+
+  /// No description provided for @paceHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String paceHours(int hours);
 
   /// No description provided for @trackOff.
   ///

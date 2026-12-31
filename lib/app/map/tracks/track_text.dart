@@ -27,9 +27,11 @@ String trackTime(L10n t, Duration d) => d.inHours == 0
     : t.trackHours(d.inHours, d.inMinutes % 60);
 
 /// "15 s", "2 min"
-String paceTime(L10n t, Duration d) => d.inSeconds % 60 == 0 || d.inHours > 0
-    ? trackTime(t, d)
-    : t.trackSeconds(d.inSeconds);
+String paceTime(L10n t, Duration d) => switch (d.inSeconds) {
+  final s when s > 0 && s % 3600 == 0 => t.paceHours(d.inHours),
+  final s when s % 60 == 0 || s > 3600 => trackTime(t, d),
+  final s => t.trackSeconds(s),
+};
 
 /// "Every 15 s, points at least 20 m apart"
 String paceValues(L10n t, TrackPace p) =>

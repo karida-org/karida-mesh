@@ -33,6 +33,9 @@ void main() {
   late TrackPhoneMock phone;
   late AppController c;
   late String location;
+
+  /// What Android has asked: only these calls show its question.
+  late int asked;
   late bool saver;
 
   /// An invitation that waits on the phone.
@@ -46,11 +49,15 @@ void main() {
     folder = Directory.systemTemp.createTempSync();
     phone = TrackPhoneMock(DateTime.now());
     location = 'granted';
+    asked = 0;
     saver = false;
     waiting = null;
     messenger.setMockMethodCallHandler(phoneChannel, (m) async {
       return switch (m.method) {
-        'location' => location,
+        'location' => () {
+          if (m.arguments == true && location == 'denied') asked++;
+          return location;
+        }(),
         'info' => {'lowPower': saver},
         'takeLink' => waiting,
         _ => throw MissingPluginException(),
@@ -224,6 +231,46 @@ void main() {
     await tap(t, find.text('Close'));
     expect(c.recorder.state, TrackState.idle);
     expect(c.tracks.open(), isNull);
+    await close(t);
+  });
+
+  testWidgets('explains the location before the phone asks', (t) async {
+    final use = find.textContaining('Karida Mesh uses your location');
+    // Somebody who has seen only the older text.
+    File('${folder.path}/map.json')
+        .writeAsStringSync('{"trackExplained":true}');
+    await open(t);
+    await toMap(t);
+    location = 'denied';
+    for (var i = 0; i < 2; i++) {
+      await choose(t);
+      expect((use.evaluate().length, asked), (1, i));
+      await tap(t, find.text('Start recording'));
+      expect(asked, i + 1);
+      await tap(t, find.text('Close'));
+    }
+    location = 'granted';
+    await start(t);
+    await found(t);
+    await tap(t, find.text('Pause'));
+
+    // Taken back during the pause.
+    location = 'denied';
+    await tap(t, find.text('Continue'));
+    expect((use.evaluate().length, asked), (1, 2));
+    await tap(t, find.text('Cancel'));
+    expect((c.recorder.state, asked), (TrackState.paused, 2));
+    location = 'granted';
+    await tap(t, find.text('Finish'));
+    await tap(t, find.text('Done'));
+
+    // Allowed and read: once is enough, until it is taken back.
+    await choose(t);
+    expect(use, findsNothing);
+    await tap(t, find.byTooltip('Close'));
+    location = 'denied';
+    await choose(t);
+    expect(use, findsOneWidget);
     await close(t);
   });
 

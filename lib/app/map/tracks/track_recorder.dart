@@ -129,6 +129,9 @@ class TrackRecorder extends ChangeNotifier {
     _line.resting = Duration.zero;
   }
 
+  /// Moving again after a rest without positions, and none found yet.
+  bool _lost = false;
+
   bool _off = false;
   TrackSignal get signal {
     if (_off) return TrackSignal.off;
@@ -142,6 +145,7 @@ class TrackRecorder extends ChangeNotifier {
     if (good == null || since == null || good.isBefore(since)) {
       return TrackSignal.searching;
     }
+    if (_lost) return TrackSignal.searching;
     final wait = _pace.every * 3;
     return _clock().difference(good).abs() > (wait > _minute ? wait : _minute)
         ? TrackSignal.searching
@@ -278,6 +282,7 @@ class TrackRecorder extends ChangeNotifier {
     _steady = await _phone.clock();
     _rest = TrackRest(_pace);
     _mayRest = true;
+    _lost = false;
     _getUp();
     _since = _counted = _clock();
     _state = TrackState.recording;
@@ -414,6 +419,7 @@ class TrackRecorder extends ChangeNotifier {
       case 'moved':
         // The phone looks for the position as before already.
         if (!_resting) return;
+        _lost = signal == TrackSignal.unseen;
         _getUp();
         _line.wake(_clock());
         notifyListeners();
@@ -449,7 +455,8 @@ class TrackRecorder extends ChangeNotifier {
     if (_state != TrackState.recording || f.time.isBefore(_since!)) return;
     _off = false;
     _count(steady: f.steady);
-    final kept = _line.add(f) == FixUse.kept;
+    final use = _line.add(f), kept = use == FixUse.kept;
+    if (kept || use == FixUse.still) _lost = false;
     if (kept) _keepPoint();
     if (_resting) {
       // The phone felt nothing, but the person is somewhere else.
