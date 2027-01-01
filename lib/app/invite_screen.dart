@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../team/team_link.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'page_width.dart';
 import 'qr_view.dart';
 import 'team_text.dart';
 import 'widgets.dart';
@@ -44,7 +45,7 @@ class _InviteScreenState extends State<InviteScreen> {
     final t = L10n.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.invite)),
-      body: SafeArea(
+      body: PageArea(
         child: ListenableBuilder(
           listenable: widget.c,
           builder: (context, _) => ListView(

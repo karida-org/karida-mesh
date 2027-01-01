@@ -199,6 +199,88 @@ void main() {
     await close(t);
   });
 
+  testWidgets('back in front: the first picture has the time of now', (
+    t,
+  ) async {
+    final db = MeshStore('${folder.path}/other.db');
+    final r = TrackRecorder(
+      db.tracks,
+      AppLog(File('${folder.path}/other.jsonl')),
+      clock: () => phone.now,
+    );
+    await t.runAsync(r.begin);
+    await r.start();
+    await phone.walk(0);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: MeshTheme.light,
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: Scaffold(
+          body: Column(
+            children: [
+              TrackBar(r, onTap: () {}),
+              RecordingPanel(r, low: false),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('0:00'), findsNWidgets(2));
+    for (final s in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    // The phone sleeps, and nothing comes from it.
+    phone.now = phone.now.add(const Duration(minutes: 7));
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await t.pump();
+    expect(find.text('0:07'), findsNWidgets(2));
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpWidget(const SizedBox());
+    await r.finish();
+    r.dispose();
+    db.close();
+  });
+
+  testWidgets('one line on a wide screen: the buttons stay in the middle', (
+    t,
+  ) async {
+    t.view
+      ..physicalSize = const Size(1000, 400)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final db = MeshStore('${folder.path}/other.db');
+    final r = TrackRecorder(
+      db.tracks,
+      AppLog(File('${folder.path}/other.jsonl')),
+      clock: () => phone.now,
+    );
+    await t.runAsync(r.begin);
+    await r.start();
+    await phone.walk(0);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: MeshTheme.light,
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: Scaffold(body: Column(children: [RecordingPanel(r, low: true)])),
+      ),
+    );
+    final panel = t.getSize(find.byType(RecordingPanel));
+    expect((panel.width, panel.height < 100), (1000, true));
+    final stop = t.getRect(find.byTooltip('Finish'));
+    expect(stop.right, inInclusiveRange(800, 860));
+    await t.pumpWidget(const SizedBox());
+    await r.finish();
+    r.dispose();
+    db.close();
+  });
+
   testWidgets('the bar is on every tab and leads to the map', (t) async {
     await open(t);
     await toMap(t);

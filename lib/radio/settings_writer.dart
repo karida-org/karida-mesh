@@ -237,6 +237,9 @@ class SettingsWriter {
         session.log.add('settings_write_interrupted');
       }
       quiet = Timer(quietTime, () {
+        // On a busy phone this timer can come right after the answer, before
+        // it is canceled below. It must not end the new connection.
+        if (back.isCompleted) return;
         if (session.state == RadioState.ready) unawaited(session.readAgain());
       });
       final fresh = await back.future.timeout(

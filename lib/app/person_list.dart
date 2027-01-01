@@ -4,8 +4,8 @@ import '../l10n/app_localizations.dart';
 import '../radio/radio_snapshot.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
-import 'device_line.dart';
 import 'chat_view.dart';
+import 'device_line.dart';
 import 'safety/person_menu.dart';
 import 'widgets.dart';
 

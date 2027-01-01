@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/log/app_log.dart';
 import 'package:karida_mesh/proto/meshtastic/admin.pb.dart';
@@ -12,14 +15,31 @@ import 'package:karida_mesh/team/team_link.dart';
 
 import 'team_test.dart' show radio, team;
 
+/// A phone with no time for anything during one read after a restart.
+class _BusyLink extends SimulatedLink {
+  _BusyLink() : super(delay: const Duration(milliseconds: 1));
+
+  /// Which read it is, counted down.
+  int busyAt = 0;
+
+  @override
+  Future<Uint8List> read() {
+    final answer = super.read();
+    if (starts > 0 && busyAt > 0 && --busyAt == 0) {
+      sleep(const Duration(milliseconds: 150));
+    }
+    return answer;
+  }
+}
+
 void main() {
-  late SimulatedLink link;
+  late _BusyLink link;
   late AppLog log;
   late RadioSession s;
   late SettingsWriter w;
 
   setUp(() async {
-    link = SimulatedLink(delay: const Duration(milliseconds: 1));
+    link = _BusyLink();
     log = AppLog(null);
     s = RadioSession(
       link,
@@ -92,6 +112,17 @@ void main() {
       expect(result, isNot(WriteResult.done));
     });
   }
+
+  test('a busy phone: the answer and the quiet time at once', () async {
+    final opens = link.opens;
+    // Everything stands still during the last read after the restart. Then
+    // both timers are due together.
+    link.busyAt = s.snapshot!.messages + 1;
+    expect(await w.write(plan()), WriteResult.done);
+    expect(link.busyAt, 0, reason: 'it was busy');
+    expect(link.starts, 1);
+    expect(link.opens, opens + 1, reason: 'only after the restart');
+  });
 
   test('values that were never saved are not taken for done', () async {
     link.ignoreCommits = 1;

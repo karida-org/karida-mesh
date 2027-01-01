@@ -160,11 +160,15 @@ class TrackRecorder extends ChangeNotifier {
   /// The permanent notification is there.
   bool _served = false;
   Timer? _tick;
+  AppLifecycleListener? _life;
   bool _disposed = false;
 
   /// Looks whether a recording was open when the app was closed.
   Future<void> begin() async {
     _phone.listen(onFix: _onFix, onAction: _onAction);
+    // The time has gone on, also if no position came meanwhile. Before the
+    // first picture, so that it does not show the old time.
+    _life = AppLifecycleListener(onShow: notifyListeners);
     final open = _store.open();
     if (open == null) return;
     _id = open.id;
@@ -477,6 +481,7 @@ class TrackRecorder extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _tick?.cancel();
+    _life?.dispose();
     _phone.stopListening();
     ended.dispose();
     super.dispose();

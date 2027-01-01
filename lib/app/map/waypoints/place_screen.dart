@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../radio/place.dart';
+import '../../page_width.dart';
 import '../../phone.dart';
 import '../geo.dart';
 import '../map_buttons.dart';
@@ -166,7 +167,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                       : BoxConstraints(maxHeight: box.maxHeight * 0.6),
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                    child: _choices(t),
+                    child: PageWidth(child: _choices(t)),
                   ),
                 ),
               ],
