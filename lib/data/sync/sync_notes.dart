@@ -10,6 +10,10 @@ class SyncNotes {
   SyncNotes(this._db);
   final Database _db;
 
+  /// Something here is waiting now. Called in the middle of the change, so
+  /// what it starts has to come later.
+  void Function()? onChange;
+
   static const waypoint = 'waypoint', track = 'track';
 
   /// `local`: the number on this phone, null if it is deleted here.
@@ -85,6 +89,7 @@ class SyncNotes {
       [kind, local],
     );
     if (_db.updatedRows == 0) _insert(kind, SyncIds.random(), local);
+    onChange?.call();
   }
 
   /// The person deleted it here.
@@ -101,5 +106,6 @@ class SyncNotes {
       'WHERE kind = ? AND local = ?',
       [kind, local],
     );
+    onChange?.call();
   }
 }

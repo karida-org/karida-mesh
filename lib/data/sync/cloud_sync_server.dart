@@ -10,6 +10,8 @@ class CloudSyncServer implements SyncServer {
     required this.url,
     required this.key,
     required this.token,
+    required this.person,
+    required this.isOn,
     required this.client,
   });
 
@@ -18,6 +20,11 @@ class CloudSyncServer implements SyncServer {
 
   /// Of the login. Null if nobody is signed in.
   final Future<String?> Function() token;
+
+  /// Who is signed in now, and whether that person saves. Renewing the login
+  /// can take a while, so both are looked at again right before sending.
+  final String? Function() person;
+  final bool Function() isOn;
   final http.Client client;
 
   /// Everything else is not passed on, see [BackupProblem].
@@ -35,6 +42,12 @@ class CloudSyncServer implements SyncServer {
       return (backup: b, restore: r);
     }
     throw BackupProblem(200);
+  }
+
+  @override
+  Future<void> delete() async {
+    final a = await _call('mobile_backup_delete', const {}, off: true);
+    if (a['state'] != 'ok') throw BackupProblem(200);
   }
 
   @override
@@ -89,8 +102,16 @@ class CloudSyncServer implements SyncServer {
     }
   }
 
-  Future<Json> _call(String name, Json values) async {
-    final login = await token();
+  /// [off]: also if saving is off.
+  Future<Json> _call(String name, Json values, {bool off = false}) async {
+    final who = person();
+    final String? login;
+    try {
+      login = await token();
+    } catch (_) {
+      throw BackupProblem(0); // It had to be renewed, without internet.
+    }
+    if (person() != who || !(off || isOn())) throw BackupStopped();
     if (login == null) throw BackupProblem(0, 'not_signed_in');
     final http.Response answer;
     try {

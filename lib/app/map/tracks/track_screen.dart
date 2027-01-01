@@ -42,11 +42,16 @@ class _TrackScreenState extends State<TrackScreen> {
 
   /// Stays while the page of a deleted track goes away.
   late Track _track = widget.tracks.find(widget.id)!;
-  late final TrackShape _shape = widget.tracks.shape(widget.id);
+  late TrackShape _shape;
+  bool _deleting = false;
 
   Future<void> _delete() async {
+    _deleting = true;
     final gone = await deleteTrack(context, widget.tracks, _track);
-    if (gone && mounted) Navigator.pop(context);
+    if (!mounted) return;
+    if (gone) return Navigator.pop(context);
+    // It may have been deleted on another phone meanwhile.
+    setState(() => _deleting = false);
   }
 
   Future<void> _share(BuildContext button) async {
@@ -54,7 +59,7 @@ class _TrackScreenState extends State<TrackScreen> {
     await shareGpx(
       button,
       title: t.shareTrackAsk,
-      note: t.shareTrackNote,
+      note: [if (_track.loading) t.trackPart, t.shareTrackNote].join('\n\n'),
       name: _track.title(t),
       content: () =>
           gpxOfTrack(_track.title(t), widget.tracks.points(_track.id)),
@@ -67,7 +72,24 @@ class _TrackScreenState extends State<TrackScreen> {
     return ListenableBuilder(
       listenable: widget.tracks,
       builder: (context, _) {
-        _track = widget.tracks.find(widget.id) ?? _track;
+        final now = widget.tracks.find(widget.id);
+        // Deleted on another phone.
+        if (now == null && !_deleting) {
+          return Scaffold(
+            appBar: AppBar(title: Text(_track.title(t))),
+            body: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(t.trackGone),
+            ),
+          );
+        }
+        if (now != null) {
+          _track = now;
+          // More points may have come.
+          _shape = widget.tracks.shape(widget.id);
+        }
+        // From another phone, and its points are still on their way.
+        final empty = _shape.all.isEmpty;
         return Scaffold(
           appBar: AppBar(
             title: Text(_track.title(t)),
@@ -91,7 +113,17 @@ class _TrackScreenState extends State<TrackScreen> {
                   SizedBox(
                     height: max(160, box.maxHeight * 0.45),
                     child: LayoutBuilder(
-                      builder: (_, box) => _map(t, box.biggest),
+                      builder: (_, box) => empty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(20),
+                                child: Text(
+                                  t.trackNotHere,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            )
+                          : _map(t, box.biggest),
                     ),
                   ),
                   PageWidth(
@@ -103,14 +135,17 @@ class _TrackScreenState extends State<TrackScreen> {
                         children: [
                           Text(trackSpan(t, _track)),
                           TrackFigures(_track.time, _track.metres),
+                          if (_track.loading && !empty) Text(t.trackPart),
                           OutlinedButton.icon(
-                            onPressed: () => Navigator.pop(context, true),
+                            onPressed: empty
+                                ? null
+                                : () => Navigator.pop(context, true),
                             icon: const Icon(Icons.map_outlined),
                             label: Text(t.showOnMap),
                           ),
                           Builder(
                             builder: (button) => OutlinedButton.icon(
-                              onPressed: () => _share(button),
+                              onPressed: empty ? null : () => _share(button),
                               icon: const Icon(Icons.share_outlined),
                               label: Text(t.shareGpx),
                             ),

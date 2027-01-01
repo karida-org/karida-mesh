@@ -24,6 +24,12 @@ void main(List<String> args) {
       }
     }
     stdout.writeln('Accounts: ${settings.url}, website ${settings.site}');
+    if ('${all['CLOUD_BACKUP']}' == 'true') {
+      stdout.writeln(
+        'With saving in Karida Cloud: only if the server, the privacy policy '
+        'and the store forms are ready for it.',
+      );
+    }
   } on ArgumentError catch (e) {
     _fail(e.message.toString());
   } on Object {

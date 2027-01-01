@@ -2245,7 +2245,7 @@ abstract class L10n {
   /// No description provided for @onlyThisPhone.
   ///
   /// In en, this message translates to:
-  /// **'Only you can see it. It is not sent to anybody.'**
+  /// **'Only you can see it. It is not sent to other people.'**
   String get onlyThisPhone;
 
   /// No description provided for @saveWaypoint.
@@ -2737,7 +2737,7 @@ abstract class L10n {
   /// No description provided for @tracksEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Record the way you walk, for example on a hike. Tracks are not sent to anybody.'**
+  /// **'Record the way you walk, for example on a hike. Tracks are not sent to other people.'**
   String get tracksEmpty;
 
   /// No description provided for @trackPlaceOnly.
@@ -3159,6 +3159,306 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The file could not be made. Is there free space on the phone?'**
   String get shareFailed;
+
+  /// No description provided for @backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Save in Karida Cloud'**
+  String get backup;
+
+  /// No description provided for @backupQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your waypoints and tracks in Karida Cloud'**
+  String get backupQuestion;
+
+  /// No description provided for @backupNewPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Still there with a new phone'**
+  String get backupNewPhone;
+
+  /// No description provided for @backupOnlyYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown only to you'**
+  String get backupOnlyYou;
+
+  /// No description provided for @backupOnlyYouNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida stores the data for you.'**
+  String get backupOnlyYouNote;
+
+  /// No description provided for @backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved'**
+  String get backupNotSaved;
+
+  /// No description provided for @backupNot.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions of others, messages, keys of your teams'**
+  String get backupNot;
+
+  /// No description provided for @backupCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{w, plural, one{1 waypoint} other{{w} waypoints}}, {n, plural, one{1 track} other{{n} tracks}}'**
+  String backupCount(int w, int n);
+
+  /// No description provided for @backupEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'What you have saved before comes to this phone'**
+  String get backupEmpty;
+
+  /// No description provided for @backupWaypoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 waypoint} other{{n} waypoints}}'**
+  String backupWaypoints(int n);
+
+  /// No description provided for @backupTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 track} other{{n} tracks}}'**
+  String backupTracks(int n);
+
+  /// No description provided for @backupWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What is saved'**
+  String get backupWhat;
+
+  /// No description provided for @backupWhatMore.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact places and times of your waypoints and tracks, with their names and notes'**
+  String get backupWhatMore;
+
+  /// No description provided for @backupHere.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone: {what}'**
+  String backupHere(String what);
+
+  /// No description provided for @backupNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get backupNotNow;
+
+  /// No description provided for @backupLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this at any time'**
+  String get backupLater;
+
+  /// No description provided for @backupOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Somebody else was signed in on this phone before. Save only if the waypoints and tracks on it are yours.'**
+  String get backupOther;
+
+  /// No description provided for @backupOtherAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Save what is on this phone in your account?'**
+  String get backupOtherAsk;
+
+  /// No description provided for @backupOtherYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get backupOtherYes;
+
+  /// No description provided for @backupOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get backupOff;
+
+  /// No description provided for @backupDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. What was saved has been deleted in Karida Cloud. Everything on this phone is still here.'**
+  String get backupDeleted;
+
+  /// No description provided for @backupDeleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get backupDeleting;
+
+  /// No description provided for @backupChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for changes…'**
+  String get backupChecking;
+
+  /// No description provided for @backupRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving… {n} left'**
+  String backupRunning(int n);
+
+  /// No description provided for @backupWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} not saved yet'**
+  String backupWaits(int n);
+
+  /// No description provided for @backupWaitsNet.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} not saved yet. The app tries again by itself.'**
+  String backupWaitsNet(int n);
+
+  /// No description provided for @backupLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Some tracks from your other phone are still on their way'**
+  String get backupLoading;
+
+  /// No description provided for @backupSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked yet'**
+  String get backupSoon;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'All saved, {when}'**
+  String backupSaved(String when);
+
+  /// No description provided for @backupRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{Karida Cloud could not save 1 of them. There may be too many.} other{Karida Cloud could not save {n} of them. There may be too many.}}'**
+  String backupRefused(int n);
+
+  /// No description provided for @backupStops.
+  ///
+  /// In en, this message translates to:
+  /// **'If you switch it off, this phone stops saving. What is already saved stays.'**
+  String get backupStops;
+
+  /// No description provided for @backupDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete what is saved'**
+  String get backupDelete;
+
+  /// No description provided for @backupDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything saved in Karida Cloud?'**
+  String get backupDeleteAsk;
+
+  /// No description provided for @backupDeleteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes all waypoints and tracks there, also those from your other phones, and switches saving off. What is on your phones stays there. This cannot be undone.'**
+  String get backupDeleteNote;
+
+  /// No description provided for @backupGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted in Karida Cloud'**
+  String get backupGone;
+
+  /// No description provided for @backupDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be deleted. Saving is off. Please try again with internet.'**
+  String get backupDeleteFailed;
+
+  /// No description provided for @backupAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your waypoints and tracks?'**
+  String get backupAsk;
+
+  /// No description provided for @backupBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'You choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.'**
+  String get backupBefore;
+
+  /// No description provided for @backupSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving in Karida Cloud stops until you sign in again.'**
+  String get backupSignOut;
+
+  /// No description provided for @backupWithAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This also deletes your waypoints and tracks in Karida Cloud. Those on your phones stay.'**
+  String get backupWithAccount;
+
+  /// No description provided for @backupIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the same account as in Karida Cloud. You need it only to save in Karida Cloud. Everything else in this app works without it.'**
+  String get backupIntro;
+
+  /// No description provided for @backupDeletesLater.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted in Karida Cloud only when you save from this phone again. To be sure, delete it on the website too.'**
+  String get backupDeletesLater;
+
+  /// No description provided for @trackNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'The way of this track has not arrived on this phone yet.'**
+  String get trackNotHere;
+
+  /// No description provided for @trackPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a part of this track has arrived on this phone.'**
+  String get trackPart;
+
+  /// No description provided for @trackGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This track was deleted on another phone.'**
+  String get trackGone;
+
+  /// No description provided for @backupDeletesOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Somebody else saved this in their Karida Cloud. It may stay there, and that person can delete it on the website.'**
+  String get backupDeletesOther;
+
+  /// No description provided for @backupPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, {when}. {n, plural, one{1 track is not complete on this phone.} other{{n} tracks are not complete on this phone.}}'**
+  String backupPartial(int n, String when);
+
+  /// No description provided for @backupDeletesToo.
+  ///
+  /// In en, this message translates to:
+  /// **'It is also deleted in Karida Cloud and on your other phones.'**
+  String get backupDeletesToo;
+
+  /// No description provided for @backupTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for you'**
+  String get backupTrack;
+
+  /// No description provided for @backupTrackMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone, and when finished also in Karida Cloud. It is shown only to you.'**
+  String get backupTrackMore;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

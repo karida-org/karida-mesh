@@ -1363,7 +1363,8 @@ class L10nEn extends L10n {
   String get waypointNote => 'Note (optional)';
 
   @override
-  String get onlyThisPhone => 'Only you can see it. It is not sent to anybody.';
+  String get onlyThisPhone =>
+      'Only you can see it. It is not sent to other people.';
 
   @override
   String get saveWaypoint => 'Save';
@@ -1686,7 +1687,7 @@ class L10nEn extends L10n {
 
   @override
   String get tracksEmpty =>
-      'Record the way you walk, for example on a hike. Tracks are not sent to anybody.';
+      'Record the way you walk, for example on a hike. Tracks are not sent to other people.';
 
   @override
   String get trackPlaceOnly =>
@@ -1944,4 +1945,227 @@ class L10nEn extends L10n {
   @override
   String get shareFailed =>
       'The file could not be made. Is there free space on the phone?';
+
+  @override
+  String get backup => 'Save in Karida Cloud';
+
+  @override
+  String get backupQuestion => 'Save your waypoints and tracks in Karida Cloud';
+
+  @override
+  String get backupNewPhone => 'Still there with a new phone';
+
+  @override
+  String get backupOnlyYou => 'Shown only to you';
+
+  @override
+  String get backupOnlyYouNote => 'Karida stores the data for you.';
+
+  @override
+  String get backupNotSaved => 'Not saved';
+
+  @override
+  String get backupNot => 'Positions of others, messages, keys of your teams';
+
+  @override
+  String backupCount(int w, int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      w,
+      locale: localeName,
+      other: '$w waypoints',
+      one: '1 waypoint',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n tracks',
+      one: '1 track',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String get backupEmpty => 'What you have saved before comes to this phone';
+
+  @override
+  String backupWaypoints(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n waypoints',
+      one: '1 waypoint',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupTracks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n tracks',
+      one: '1 track',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupWhat => 'What is saved';
+
+  @override
+  String get backupWhatMore =>
+      'The exact places and times of your waypoints and tracks, with their names and notes';
+
+  @override
+  String backupHere(String what) {
+    return 'On this phone: $what';
+  }
+
+  @override
+  String get backupNotNow => 'Not now';
+
+  @override
+  String get backupLater => 'You can change this at any time';
+
+  @override
+  String get backupOther =>
+      'Somebody else was signed in on this phone before. Save only if the waypoints and tracks on it are yours.';
+
+  @override
+  String get backupOtherAsk => 'Save what is on this phone in your account?';
+
+  @override
+  String get backupOtherYes => 'Save';
+
+  @override
+  String get backupOff => 'Off';
+
+  @override
+  String get backupDeleted =>
+      'Off. What was saved has been deleted in Karida Cloud. Everything on this phone is still here.';
+
+  @override
+  String get backupDeleting => 'Deleting…';
+
+  @override
+  String get backupChecking => 'Looking for changes…';
+
+  @override
+  String backupRunning(int n) {
+    return 'Saving… $n left';
+  }
+
+  @override
+  String backupWaits(int n) {
+    return '$n not saved yet';
+  }
+
+  @override
+  String backupWaitsNet(int n) {
+    return '$n not saved yet. The app tries again by itself.';
+  }
+
+  @override
+  String get backupLoading =>
+      'Some tracks from your other phone are still on their way';
+
+  @override
+  String get backupSoon => 'Not checked yet';
+
+  @override
+  String backupSaved(String when) {
+    return 'All saved, $when';
+  }
+
+  @override
+  String backupRefused(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Karida Cloud could not save $n of them. There may be too many.',
+      one: 'Karida Cloud could not save 1 of them. There may be too many.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupStops =>
+      'If you switch it off, this phone stops saving. What is already saved stays.';
+
+  @override
+  String get backupDelete => 'Delete what is saved';
+
+  @override
+  String get backupDeleteAsk => 'Delete everything saved in Karida Cloud?';
+
+  @override
+  String get backupDeleteNote =>
+      'This deletes all waypoints and tracks there, also those from your other phones, and switches saving off. What is on your phones stays there. This cannot be undone.';
+
+  @override
+  String get backupGone => 'Deleted in Karida Cloud';
+
+  @override
+  String get backupDeleteFailed =>
+      'It could not be deleted. Saving is off. Please try again with internet.';
+
+  @override
+  String get backupAsk => 'Save your waypoints and tracks?';
+
+  @override
+  String get backupBefore =>
+      'You choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.';
+
+  @override
+  String get backupSignOut =>
+      'Saving in Karida Cloud stops until you sign in again.';
+
+  @override
+  String get backupWithAccount =>
+      'This also deletes your waypoints and tracks in Karida Cloud. Those on your phones stay.';
+
+  @override
+  String get backupIntro =>
+      'This is the same account as in Karida Cloud. You need it only to save in Karida Cloud. Everything else in this app works without it.';
+
+  @override
+  String get backupDeletesLater =>
+      'It is deleted in Karida Cloud only when you save from this phone again. To be sure, delete it on the website too.';
+
+  @override
+  String get trackNotHere =>
+      'The way of this track has not arrived on this phone yet.';
+
+  @override
+  String get trackPart =>
+      'Only a part of this track has arrived on this phone.';
+
+  @override
+  String get trackGone => 'This track was deleted on another phone.';
+
+  @override
+  String get backupDeletesOther =>
+      'Somebody else saved this in their Karida Cloud. It may stay there, and that person can delete it on the website.';
+
+  @override
+  String backupPartial(int n, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n tracks are not complete on this phone.',
+      one: '1 track is not complete on this phone.',
+    );
+    return 'Saved, $when. $_temp0';
+  }
+
+  @override
+  String get backupDeletesToo =>
+      'It is also deleted in Karida Cloud and on your other phones.';
+
+  @override
+  String get backupTrack => 'Only for you';
+
+  @override
+  String get backupTrackMore =>
+      'Saved on this phone, and when finished also in Karida Cloud. It is shown only to you.';
 }

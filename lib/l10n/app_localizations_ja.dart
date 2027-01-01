@@ -1811,4 +1811,184 @@ class L10nJa extends L10n {
 
   @override
   String get shareFailed => 'ファイルを作れませんでした。スマートフォンの空き容量を確認してください。';
+
+  @override
+  String get backup => 'Karida Cloudに保存';
+
+  @override
+  String get backupQuestion => '目印と軌跡を\nKarida Cloudに保存';
+
+  @override
+  String get backupNewPhone => '機種変更しても残ります';
+
+  @override
+  String get backupOnlyYou => '見られるのは、あなただけです';
+
+  @override
+  String get backupOnlyYouNote => 'データはKaridaが保管します。';
+
+  @override
+  String get backupNotSaved => '保存しないもの';
+
+  @override
+  String get backupNot => 'ほかの人の位置、メッセージ、チームの鍵';
+
+  @override
+  String backupCount(int w, int n) {
+    return '目印$w件、軌跡$n件';
+  }
+
+  @override
+  String get backupEmpty => '保存済みのデータがあれば、このスマートフォンに取り込みます';
+
+  @override
+  String backupWaypoints(int n) {
+    return '目印 $n件';
+  }
+
+  @override
+  String backupTracks(int n) {
+    return '軌跡 $n件';
+  }
+
+  @override
+  String get backupWhat => '保存するもの';
+
+  @override
+  String get backupWhatMore => '目印と軌跡の正確な場所と日時、名前、メモ';
+
+  @override
+  String backupHere(String what) {
+    return 'このスマートフォン：$what';
+  }
+
+  @override
+  String get backupNotNow => '今はしない';
+
+  @override
+  String get backupLater => 'いつでも変えられます';
+
+  @override
+  String get backupOther =>
+      'このスマートフォンでは、以前に別の人がログインしていました。保存するのは、目印と軌跡があなたのものである場合だけにしてください。';
+
+  @override
+  String get backupOtherAsk => 'このスマートフォンのデータを、あなたのアカウントに保存しますか？';
+
+  @override
+  String get backupOtherYes => '保存する';
+
+  @override
+  String get backupOff => 'オフ';
+
+  @override
+  String get backupDeleted =>
+      'オフ。Karida Cloudに保存したデータは削除されました。このスマートフォンのデータは残っています。';
+
+  @override
+  String get backupDeleting => '削除しています…';
+
+  @override
+  String get backupChecking => '変更を確認しています…';
+
+  @override
+  String backupRunning(int n) {
+    return '保存しています…（残り$n件）';
+  }
+
+  @override
+  String backupWaits(int n) {
+    return '未保存 $n件';
+  }
+
+  @override
+  String backupWaitsNet(int n) {
+    return '未保存 $n件。自動でもう一度試します。';
+  }
+
+  @override
+  String get backupLoading => '別のスマートフォンの軌跡を、まだ受信しきれていません';
+
+  @override
+  String get backupSoon => 'まだ確認できていません';
+
+  @override
+  String backupSaved(String when) {
+    return 'すべて保存済み・$when';
+  }
+
+  @override
+  String backupRefused(int n) {
+    return '$n件を保存できませんでした。件数が上限を超えている可能性があります。';
+  }
+
+  @override
+  String get backupStops => 'オフにすると、このスマートフォンからの保存が止まります。保存済みのデータはそのまま残ります。';
+
+  @override
+  String get backupDelete => '保存したデータを削除';
+
+  @override
+  String get backupDeleteAsk => 'Karida Cloudに保存したデータをすべて削除しますか？';
+
+  @override
+  String get backupDeleteNote =>
+      'Karida Cloudの目印と軌跡を、ほかのスマートフォンから保存した分も含めてすべて削除し、保存をオフにします。スマートフォンのデータは残ります。削除すると元に戻せません。';
+
+  @override
+  String get backupGone => 'Karida Cloudから削除しました';
+
+  @override
+  String get backupDeleteFailed =>
+      '削除できませんでした。保存はオフになっています。インターネットにつないで、もう一度お試しください。';
+
+  @override
+  String get backupAsk => '目印と軌跡を保存しますか？';
+
+  @override
+  String get backupBefore =>
+      '目印と軌跡をKarida Cloudに保存するかどうかは、自分で選べます。メッセージやチームの情報、ほかの人の位置は保存しません。';
+
+  @override
+  String get backupSignOut => 'もう一度ログインするまで、Karida Cloudへの保存は止まります。';
+
+  @override
+  String get backupWithAccount =>
+      'Karida Cloudに保存した目印と軌跡も削除されます。スマートフォンの目印と軌跡は残ります。';
+
+  @override
+  String get backupIntro =>
+      'Karida Cloudと同じアカウントです。必要なのは、Karida Cloudに保存するときだけです。ほかの機能は、アカウントがなくても使えます。';
+
+  @override
+  String get backupDeletesLater =>
+      'Karida Cloudからは、次にこのスマートフォンから保存するときに削除されます。確実に削除するには、ウェブサイトでも削除してください。';
+
+  @override
+  String get trackNotHere => 'この軌跡のルートは、まだこのスマートフォンに届いていません。';
+
+  @override
+  String get trackPart => 'この軌跡は、まだ一部しかこのスマートフォンに届いていません。';
+
+  @override
+  String get trackGone => 'この軌跡は、別のスマートフォンで削除されました。';
+
+  @override
+  String get backupDeletesOther =>
+      '別の人が、自分のKarida Cloudに保存しています。そこには残ることがあります。その人は、ウェブサイトで削除できます。';
+
+  @override
+  String backupPartial(int n, String when) {
+    return '保存済み・$when。軌跡$n件は、このスマートフォンに一部しかありません。';
+  }
+
+  @override
+  String get backupDeletesToo => 'Karida Cloudと、ほかのスマートフォンからも削除されます。';
+
+  @override
+  String get backupTrack => '自分だけの記録';
+
+  @override
+  String get backupTrackMore =>
+      'このスマートフォンに保存し、終了後にKarida Cloudにも保存します。見られるのは、あなただけです。';
 }

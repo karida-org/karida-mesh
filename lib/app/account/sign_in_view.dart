@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../backup/backup_scope.dart';
 import 'account_controller.dart';
 import 'account_parts.dart';
 import 'sign_in.dart';
@@ -79,8 +80,14 @@ class _EmailStepState extends State<_EmailStep> {
     final again = widget.account.signInAgain;
     return Parts([
       if (again) Heading(t.accountAgain),
-      Text(again ? t.accountEnded : t.accountIntro),
-      Text(t.accountNoSync),
+      Text(
+        again
+            ? t.accountEnded
+            : BackupScope.of(context) == null
+            ? t.accountIntro
+            : t.backupIntro,
+      ),
+      Text(BackupScope.of(context) == null ? t.accountNoSync : t.backupBefore),
       TextField(
         controller: _text,
         enabled: !s.busy,

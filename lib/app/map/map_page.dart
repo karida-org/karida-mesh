@@ -128,6 +128,7 @@ class _MapPageState extends State<MapPage> {
     _areas.addListener(_redraw);
     _waypoints.addListener(_redraw);
     widget.c.openWaypoint.addListener(_openWaypoint);
+    widget.c.arrivals.addListener(_onArrived);
     _tracks = TrackFlow(
       widget.c.recorder,
       Tracks(widget.c.tracks),
@@ -171,11 +172,17 @@ class _MapPageState extends State<MapPage> {
       ..dispose();
     _waypoints.dispose();
     widget.c.openWaypoint.removeListener(_openWaypoint);
+    widget.c.arrivals.removeListener(_onArrived);
     _tracks.dispose();
     _life.dispose();
     _searching?.cancel();
     _settings.dispose();
     super.dispose();
+  }
+
+  void _onArrived() {
+    _waypoints.refresh();
+    _tracks.tracks.refresh();
   }
 
   void _redraw() {
@@ -474,8 +481,11 @@ class _MapPageState extends State<MapPage> {
       final height = _panel.currentContext?.size?.height;
       final track = _tracks.chosen;
       if (!mounted || height == null || track == null) return;
+      final way = _tracks.tracks.shape(track.id).all;
+      // From another phone, and its points are still on their way.
+      if (way.isEmpty) return;
       final all = around(
-        _tracks.tracks.shape(track.id).all,
+        way,
         max(80, _size.width - 80),
         max(80, _size.height - height - 100),
       );

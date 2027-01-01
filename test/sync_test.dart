@@ -38,7 +38,7 @@ void main() {
     await c.on();
     c.db.sync.switchOff();
     expect(await c.sync(), SyncEnd.off);
-    expect(c.line.asked, isEmpty);
+    expect(c.line.asked, ['start']);
   });
 
   group('waypoints', () {

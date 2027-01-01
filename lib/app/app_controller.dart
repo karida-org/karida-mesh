@@ -62,6 +62,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   final SettingsWriter Function(RadioSession s) makeWriter;
   final MeshStore _kept;
 
+  /// Of the user, also while the demo runs.
+  MeshStore get kept => _kept;
+
   /// Messages and people of the demo. Only in memory, so that nothing made up
   /// ever gets between the real ones.
   MeshStore? _demo;
@@ -107,6 +110,15 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// A waypoint that was deleted for the team, but nobody was heard. A screen
   /// takes it from here.
   final unheardEnd = ValueNotifier<TeamWaypoint?>(null);
+
+  /// Counts when own waypoints or tracks came from another phone.
+  final arrivals = ValueNotifier<int>(0);
+
+  void onArrived() {
+    if (_disposed) return;
+    arrivals.value++;
+    notifyListeners(); // Which of them the team has.
+  }
 
   /// The number of a waypoint of the team to show on the map.
   final openWaypoint = ValueNotifier<int?>(null);
@@ -709,6 +721,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     recorder.dispose();
     openLink.dispose();
     openWaypoint.dispose();
+    arrivals.dispose();
     unheardEnd.dispose();
     _demo?.close();
     _kept.close();

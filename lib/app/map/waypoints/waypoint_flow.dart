@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/sync/sync_notes.dart';
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_controller.dart';
+import '../../backup/backup_scope.dart';
 import '../geo.dart';
 import '../gpx/share_gpx.dart';
 import '../map_input.dart';
@@ -104,13 +106,19 @@ class WaypointFlow {
   Future<void> delete(BuildContext context, Waypoint w) async {
     final t = L10n.of(context);
     final sent = c.sentToTeam(w);
+    final note = BackupScope.deleteNote(context, SyncNotes.waypoint, w.id);
     final choice = await showDialog<_Delete>(
       context: context,
       builder: (x) => sent == null
           ? AlertDialog(
+              scrollable: true,
               title: Text(t.deleteAreaAsk(w.title(t))),
               content: Text(
-                c.sentTo(w).isEmpty ? t.deleteWaypointNote : t.otherTeamKeeps,
+                [
+                  if (c.sentTo(w).isNotEmpty) t.otherTeamKeeps,
+                  ?note,
+                  if (c.sentTo(w).isEmpty) t.deleteWaypointNote,
+                ].join('\n\n'),
               ),
               actions: [
                 TextButton(
@@ -123,7 +131,7 @@ class WaypointFlow {
                 ),
               ],
             )
-          : _askTeam(x, t, w, mayEnd: c.mayEnd(sent)),
+          : _askTeam(x, t, w, mayEnd: c.mayEnd(sent), note: note),
     );
     if (choice == null) return;
     final ended = choice == _Delete.here || await c.endWaypoint(sent!);
@@ -149,30 +157,36 @@ class WaypointFlow {
   }
 
   /// The team has it too.
-  Widget _askTeam(BuildContext x, L10n t, Waypoint w, {required bool mayEnd}) =>
-      AlertDialog(
-        scrollable: true,
-        title: Text(t.deleteAreaAsk(w.title(t))),
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            Text(mayEnd ? t.deleteTeamNote : t.deleteTeamHow),
-            Text(t.deleteMineNote),
-            OutlinedButton(
-              onPressed: mayEnd ? () => Navigator.pop(x, _Delete.team) : null,
-              child: Text(t.deleteForTeam, textAlign: TextAlign.center),
-            ),
-            OutlinedButton(
-              onPressed: () => Navigator.pop(x, _Delete.here),
-              child: Text(t.deleteOnlyMine, textAlign: TextAlign.center),
-            ),
-          ],
+  Widget _askTeam(
+    BuildContext x,
+    L10n t,
+    Waypoint w, {
+    required bool mayEnd,
+    required String? note,
+  }) => AlertDialog(
+    scrollable: true,
+    title: Text(t.deleteAreaAsk(w.title(t))),
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text(mayEnd ? t.deleteTeamNote : t.deleteTeamHow),
+        Text(t.deleteMineNote),
+        if (note != null) Text(note),
+        OutlinedButton(
+          onPressed: mayEnd ? () => Navigator.pop(x, _Delete.team) : null,
+          child: Text(t.deleteForTeam, textAlign: TextAlign.center),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(x), child: Text(t.cancel)),
-        ],
-      );
+        OutlinedButton(
+          onPressed: () => Navigator.pop(x, _Delete.here),
+          child: Text(t.deleteOnlyMine, textAlign: TextAlign.center),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(x), child: Text(t.cancel)),
+    ],
+  );
 }
 
 enum _Delete { team, here }

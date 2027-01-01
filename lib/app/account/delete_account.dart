@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../backup/backup_scope.dart';
 import 'account_parts.dart';
 
 /// The way to delete the account. Google Play and the App Store want it in every
@@ -14,6 +15,7 @@ class DeleteAccount extends StatelessWidget {
 
   Future<void> _ask(BuildContext context) async {
     final t = L10n.of(context);
+    final saves = BackupScope.exists(context);
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -24,6 +26,7 @@ class DeleteAccount extends StatelessWidget {
           spacing: 12,
           children: [
             Text(t.deleteAccountWhat),
+            if (saves) Text(t.backupWithAccount),
             Muted('${page.host}${page.path}'),
           ],
         ),

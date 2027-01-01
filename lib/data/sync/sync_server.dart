@@ -11,6 +11,9 @@ class BackupRestored implements Exception {
   final String restore;
 }
 
+/// Not asked: saving was switched off, or somebody else is signed in now.
+class BackupStopped implements Exception {}
+
 /// No useful answer. Holds no text from the server, because that could repeat
 /// something private.
 class BackupProblem implements Exception {
@@ -31,6 +34,9 @@ typedef Backup = ({String backup, String restore});
 
 abstract interface class SyncServer {
   Future<Backup> start();
+
+  /// Deletes the backup of this person with everything in it.
+  Future<void> delete();
 
   /// The answers to [changes], in the same order.
   Future<List<Json>> push(Backup b, List<Json> changes);

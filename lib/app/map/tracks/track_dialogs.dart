@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/sync/sync_notes.dart';
 import '../../../data/track.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../backup/backup_scope.dart';
 import '../gpx/share_gpx.dart';
 import 'track_text.dart';
 import 'tracks.dart';
@@ -37,12 +39,13 @@ Future<bool> deleteTrack(
   Track track,
 ) async {
   final t = L10n.of(context);
+  final note = BackupScope.deleteNote(context, SyncNotes.track, track.id);
   final yes = await showDialog<bool>(
     context: context,
     builder: (x) => AlertDialog(
       scrollable: true,
       title: Text(t.deleteAreaAsk(track.title(t))),
-      content: Text(t.deleteWaypointNote),
+      content: Text([?note, t.deleteWaypointNote].join('\n\n')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(x), child: Text(t.cancel)),
         TextButton(

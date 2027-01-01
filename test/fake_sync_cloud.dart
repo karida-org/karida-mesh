@@ -55,6 +55,9 @@ class FakeSyncCloud implements SyncServer {
     'data': r.data,
   };
 
+  @override
+  Future<void> delete() async => deleteBackup();
+
   void deleteBackup() {
     rows.clear();
     accepted.clear();
@@ -273,19 +276,26 @@ class FakeSyncLine implements SyncServer {
   void Function(String name)? before, after;
   final asked = <String>[];
 
-  Future<T> _do<T>(String name, Future<T> Function() work) async {
+  Future<T> _do<T>(
+    String name,
+    Future<T> Function() work, {
+    bool mayBreak = true,
+  }) async {
     asked.add(name);
     await null;
     before?.call(name);
-    if (random?.nextInt(10) == 0) throw BackupProblem(0);
+    if (mayBreak && random?.nextInt(10) == 0) throw BackupProblem(0);
     final result = await work();
     after?.call(name);
-    if (random?.nextInt(10) == 0) throw BackupProblem(0);
+    if (mayBreak && random?.nextInt(10) == 0) throw BackupProblem(0);
     return result;
   }
 
   @override
-  Future<Backup> start() => _server.start();
+  Future<Backup> start() => _do('start', _server.start, mayBreak: false);
+
+  @override
+  Future<void> delete() => _do('delete', _server.delete, mayBreak: false);
 
   @override
   Future<List<Json>> push(Backup b, List<Json> changes) =>

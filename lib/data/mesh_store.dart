@@ -5,6 +5,7 @@ import '../radio/radio_snapshot.dart';
 import 'block_store.dart';
 import 'message.dart';
 import 'rules_store.dart';
+import 'sync/backup_choice.dart';
 import 'sync/sync_notes.dart';
 import 'sync/sync_store.dart';
 import 'team_waypoint_store.dart';
@@ -22,9 +23,10 @@ class MeshStore {
   }
 
   final Database _db;
-  late final waypoints = WaypointStore(_db);
+  late final notes = SyncNotes(_db);
+  late final waypoints = WaypointStore(_db, notes);
   late final teamWaypoints = TeamWaypointStore(_db);
-  late final tracks = TrackStore(_db);
+  late final tracks = TrackStore(_db, notes);
   late final blocked = BlockStore(_db);
   late final rules = RulesStore(_db);
   late final sync = SyncStore(_db);
@@ -126,9 +128,17 @@ class MeshStore {
     if (_db.userVersion < 9) {
       _db.together(() {
         _db.execute(SyncNotes.tables);
-        SyncNotes(_db).addAll();
+        notes.addAll();
         _db.userVersion = 9;
       });
+    }
+    if (_db.userVersion < 10) {
+      _db.execute('''
+        BEGIN;
+        ${BackupChoiceStore.table}
+        PRAGMA user_version = 10;
+        COMMIT;
+      ''');
     }
     // The app was closed while a message was on its way to the device.
     _db.execute(

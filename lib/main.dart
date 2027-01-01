@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -7,6 +8,8 @@ import 'app/account/account_controller.dart';
 import 'app/account/account_scope.dart';
 import 'app/account/cloud_settings.dart';
 import 'app/app_controller.dart';
+import 'app/backup/backup_controller.dart';
+import 'app/backup/backup_scope.dart';
 import 'app/close_keyboard.dart';
 import 'app/home_screen.dart';
 import 'app/licences.dart';
@@ -17,6 +20,7 @@ import 'app/map/saved_areas.dart';
 import 'app/map/search/found_place.dart';
 import 'app/phone.dart';
 import 'app/start/opening.dart';
+import 'data/sync/cloud_sync_server.dart';
 import 'l10n/app_localizations.dart';
 import 'notify/local_notifier.dart';
 import 'report/error_report.dart';
@@ -39,13 +43,41 @@ Future<void> main() async {
   final account = cloud == null
       ? null
       : AccountController(cloud, folder: folder, log: c.log);
+  late final BackupController? backup;
+  backup = cloud == null || account == null || !cloud.backup
+      ? null
+      : BackupController(
+          c.kept,
+          CloudSyncServer(
+            url: cloud.url,
+            key: cloud.key,
+            token: account.token,
+            person: () => account.person,
+            isOn: () => backup?.isOn ?? false,
+            client: http.Client(),
+          ),
+          c.log,
+          account: account,
+          person: () => account.person,
+          onArrived: c.onArrived,
+        );
+  if (account != null && backup == null) {
+    // For a later version that saves: whose waypoints and tracks these may be.
+    account.addListener(() {
+      if (account.person case final who?) c.kept.sync.choice.meet(who);
+    });
+  }
   runApp(
     AccountScope(
       account,
-      child: KaridaMesh(c, areas: PhoneAreas(), opening: true),
+      child: BackupScope(
+        backup,
+        child: KaridaMesh(c, areas: PhoneAreas(), opening: true),
+      ),
     ),
   );
   await account?.begin(); // The app never waits for it.
+  backup?.begin();
 }
 
 class KaridaMesh extends StatelessWidget {

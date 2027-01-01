@@ -6,9 +6,9 @@ import 'waypoint.dart';
 
 /// The waypoints in the database of the phone.
 class WaypointStore {
-  WaypointStore(this._db);
+  WaypointStore(this._db, this._notes);
   final Database _db;
-  late final _notes = SyncNotes(_db);
+  final SyncNotes _notes;
 
   static const table = '''
     CREATE TABLE waypoints (

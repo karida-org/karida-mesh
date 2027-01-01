@@ -816,7 +816,7 @@
   "waypointName": "Name",
   "waypointKind": "Icon",
   "waypointNote": "Note (optional)",
-  "onlyThisPhone": "Only you can see it. It is not sent to anybody.",
+  "onlyThisPhone": "Only you can see it. It is not sent to other people.",
   "saveWaypoint": "Save",
   "waypointFailed": "This waypoint could not be saved. Is there free space on the phone?",
   "deleteWaypointFailed": "This waypoint could not be deleted. Please try again.",
@@ -923,7 +923,7 @@
   "useDemoInvitation": "Use the demo invitation",
   "recordTrack": "Record my track",
   "tracks": "Tracks",
-  "tracksEmpty": "Record the way you walk, for example on a hike. Tracks are not sent to anybody.",
+  "tracksEmpty": "Record the way you walk, for example on a hike. Tracks are not sent to other people.",
   "trackPlaceOnly": "Location in the background only while recording",
   "trackPlaceOnlyMore": "From start to finish, not while paused.",
   "trackStays": "Stays on this phone",
@@ -1106,5 +1106,107 @@
   "shareWaypointsAsk": "Share all waypoints?",
   "shareWaypointsNote": "The file contains the exact place, name and note of every waypoint.",
   "chooseApp": "Choose an app",
-  "shareFailed": "The file could not be made. Is there free space on the phone?"
+  "shareFailed": "The file could not be made. Is there free space on the phone?",
+  "backup": "Save in Karida Cloud",
+  "backupQuestion": "Save your waypoints and tracks in Karida Cloud",
+  "backupNewPhone": "Still there with a new phone",
+  "backupOnlyYou": "Shown only to you",
+  "backupOnlyYouNote": "Karida stores the data for you.",
+  "backupNotSaved": "Not saved",
+  "backupNot": "Positions of others, messages, keys of your teams",
+  "backupCount": "{w, plural, one{1 waypoint} other{{w} waypoints}}, {n, plural, one{1 track} other{{n} tracks}}",
+  "@backupCount": {
+    "placeholders": {
+      "w": { "type": "int" },
+      "n": { "type": "int" }
+    }
+  },
+  "backupEmpty": "What you have saved before comes to this phone",
+  "backupWaypoints": "{n, plural, one{1 waypoint} other{{n} waypoints}}",
+  "@backupWaypoints": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "backupTracks": "{n, plural, one{1 track} other{{n} tracks}}",
+  "@backupTracks": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "backupWhat": "What is saved",
+  "backupWhatMore": "The exact places and times of your waypoints and tracks, with their names and notes",
+  "backupHere": "On this phone: {what}",
+  "@backupHere": {
+    "placeholders": {
+      "what": { "type": "String" }
+    }
+  },
+  "backupNotNow": "Not now",
+  "backupLater": "You can change this at any time",
+  "backupOther": "Somebody else was signed in on this phone before. Save only if the waypoints and tracks on it are yours.",
+  "backupOtherAsk": "Save what is on this phone in your account?",
+  "backupOtherYes": "Save",
+  "backupOff": "Off",
+  "backupDeleted": "Off. What was saved has been deleted in Karida Cloud. Everything on this phone is still here.",
+  "backupDeleting": "Deleting…",
+  "backupChecking": "Looking for changes…",
+  "backupRunning": "Saving… {n} left",
+  "@backupRunning": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "backupWaits": "{n} not saved yet",
+  "@backupWaits": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "backupWaitsNet": "{n} not saved yet. The app tries again by itself.",
+  "@backupWaitsNet": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "backupLoading": "Some tracks from your other phone are still on their way",
+  "backupSoon": "Not checked yet",
+  "backupSaved": "All saved, {when}",
+  "@backupSaved": {
+    "placeholders": {
+      "when": { "type": "String" }
+    }
+  },
+  "backupRefused": "{n, plural, one{Karida Cloud could not save 1 of them. There may be too many.} other{Karida Cloud could not save {n} of them. There may be too many.}}",
+  "@backupRefused": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "backupStops": "If you switch it off, this phone stops saving. What is already saved stays.",
+  "backupDelete": "Delete what is saved",
+  "backupDeleteAsk": "Delete everything saved in Karida Cloud?",
+  "backupDeleteNote": "This deletes all waypoints and tracks there, also those from your other phones, and switches saving off. What is on your phones stays there. This cannot be undone.",
+  "backupGone": "Deleted in Karida Cloud",
+  "backupDeleteFailed": "It could not be deleted. Saving is off. Please try again with internet.",
+  "backupAsk": "Save your waypoints and tracks?",
+  "backupBefore": "You choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.",
+  "backupSignOut": "Saving in Karida Cloud stops until you sign in again.",
+  "backupWithAccount": "This also deletes your waypoints and tracks in Karida Cloud. Those on your phones stay.",
+  "backupIntro": "This is the same account as in Karida Cloud. You need it only to save in Karida Cloud. Everything else in this app works without it.",
+  "backupDeletesLater": "It is deleted in Karida Cloud only when you save from this phone again. To be sure, delete it on the website too.",
+  "trackNotHere": "The way of this track has not arrived on this phone yet.",
+  "trackPart": "Only a part of this track has arrived on this phone.",
+  "trackGone": "This track was deleted on another phone.",
+  "backupDeletesOther": "Somebody else saved this in their Karida Cloud. It may stay there, and that person can delete it on the website.",
+  "backupPartial": "Saved, {when}. {n, plural, one{1 track is not complete on this phone.} other{{n} tracks are not complete on this phone.}}",
+  "@backupPartial": {
+    "placeholders": {
+      "n": { "type": "int" },
+      "when": { "type": "String" }
+    }
+  },
+  "backupDeletesToo": "It is also deleted in Karida Cloud and on your other phones.",
+  "backupTrack": "Only for you",
+  "backupTrackMore": "Saved on this phone, and when finished also in Karida Cloud. It is shown only to you."
 }

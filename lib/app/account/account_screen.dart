@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../backup/backup_card.dart';
+import '../backup/backup_question.dart';
+import '../backup/backup_scope.dart';
 import '../page_width.dart';
 import 'account_controller.dart';
 import 'account_parts.dart';
@@ -40,11 +43,13 @@ class _SignedIn extends StatelessWidget {
 
   Future<void> _signOut(BuildContext context) async {
     final t = L10n.of(context);
+    final saves = BackupScope.isOn(context);
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(t.signOutQuestion),
-        content: Text(t.signOutNote),
+        scrollable: true,
+        content: Text([t.signOutNote, if (saves) t.backupSignOut].join('\n\n')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -63,6 +68,8 @@ class _SignedIn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
+    final backup = BackupScope.of(context);
+    final asks = backup?.asks ?? false;
     return Parts([
       MergeSemantics(
         child: Column(
@@ -94,13 +101,18 @@ class _SignedIn extends StatelessWidget {
           ),
         ],
       },
-      Text(t.staysSignedIn),
-      Text(t.accountNoSync),
+      if (backup == null)
+        Text(t.accountNoSync)
+      else if (asks)
+        BackupQuestion(backup)
+      else if (backup.isReady)
+        BackupCard(backup),
+      if (!asks) Text(t.staysSignedIn),
       OutlinedButton(
         onPressed: () => _signOut(context),
         child: Text(t.signOut),
       ),
-      DeleteAccount(account.deletePage),
+      if (!asks) DeleteAccount(account.deletePage),
     ]);
   }
 }

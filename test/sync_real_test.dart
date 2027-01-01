@@ -26,6 +26,8 @@ void main() {
           url: url,
           key: '',
           token: () async => token,
+          person: () => 'a',
+          isOn: () => true,
           client: client,
         );
         await randomDay(server, Random(i), steps: 80, together: i.isOdd);
