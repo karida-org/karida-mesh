@@ -94,15 +94,17 @@ class CloudSyncServer implements SyncServer {
     if (login == null) throw BackupProblem(0, 'not_signed_in');
     final http.Response answer;
     try {
-      answer = await client.post(
-        Uri.parse('$url/rest/v1/rpc/$name'),
-        headers: {
-          'apikey': key,
-          'Authorization': 'Bearer $login',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(values),
-      );
+      answer = await client
+          .post(
+            Uri.parse('$url/rest/v1/rpc/$name'),
+            headers: {
+              'apikey': key,
+              'Authorization': 'Bearer $login',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(values),
+          )
+          .timeout(const Duration(seconds: 30));
     } catch (_) {
       throw BackupProblem(0);
     }

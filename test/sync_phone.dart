@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
 import 'package:karida_mesh/data/sync/sync_run.dart';
 import 'package:karida_mesh/data/sync/sync_server.dart';
+import 'package:karida_mesh/data/team_waypoint.dart';
 import 'package:karida_mesh/data/track.dart';
 import 'package:karida_mesh/data/waypoint.dart';
 
@@ -19,10 +20,16 @@ class Phone {
   MeshStore db;
   final FakeSyncLine line;
 
-  Future<void> on([String account = 'a']) async =>
-      db.sync.switchOn(account, await line.start());
+  /// Who is signed in.
+  String? account = 'a';
 
-  Future<SyncEnd> sync() => SyncRun(db.sync, db.tracks, line).go();
+  Future<void> on([String who = 'a']) async {
+    account = who;
+    db.sync.switchOn(who, await line.start());
+  }
+
+  Future<SyncEnd> sync() =>
+      SyncRun(db.sync, db.tracks, line, account: () => account).go();
 
   /// The answer to the next [name] never arrives.
   Future<void> cut(String name, {bool stored = true}) async {
@@ -85,6 +92,26 @@ class Phone {
     return id;
   }
 
+  void sentToTeam(int own) => db.teamWaypoints.save(
+    TeamWaypoint(
+      talk: 'c:team',
+      id: 7,
+      lat: 35,
+      lon: 139,
+      name: 'Meet',
+      note: '',
+      kind: WaypointKind.place,
+      from: 1,
+      time: DateTime.now(),
+      own: own,
+    ),
+  );
+
+  /// Which own ones they belong to.
+  List<int?> get team => [
+    for (final w in db.teamWaypoints.all('c:team')) w.own,
+  ];
+
   List<String> get names =>
       [for (final w in db.waypoints.all()) w.name]..sort();
   List<String> get tracks => [for (final t in db.tracks.all()) t.name]..sort();
@@ -100,11 +127,19 @@ class Phone {
 /// text a person wrote must be on all phones at the end, unless somebody who
 /// saw it changed or deleted it. With [together] they all use [cloud] at the
 /// same moment.
+///
+/// With [restore] it is called now and then, and Cloud gets an old copy back.
+/// Then something deleted may be there again, and a copy too many. Without
+/// [deletions] every text must still be there. With them it can be missing:
+/// somebody deleted the old version before the phone with the newer one was
+/// back, and a deletion counts.
 Future<void> randomDay(
   SyncServer cloud,
   Random random, {
   int steps = 150,
   bool together = false,
+  void Function()? restore,
+  bool deletions = true,
 }) async {
   final phones = [for (var i = 0; i < 3; i++) Phone(cloud, random: random)];
   for (final p in phones) {
@@ -127,7 +162,7 @@ Future<void> randomDay(
             ..remove(plain(some.name))
             ..add('w$n');
           p.save(some, 'w${n++}');
-        case 5 when some != null:
+        case 5 when some != null && deletions:
           alive.remove(plain(some.name));
           p.db.waypoints.delete(some.id);
         case 6:
@@ -138,7 +173,7 @@ Future<void> randomDay(
           final t = p.db.tracks.all();
           if (t.isEmpty) return;
           final one = t[random.nextInt(t.length)];
-          if (random.nextInt(4) == 0) {
+          if (random.nextInt(4) == 0 && deletions) {
             lostTracks.add('${one.started}');
             p.db.tracks.delete(one.id);
           } else {
@@ -147,6 +182,7 @@ Future<void> randomDay(
       }
     }
 
+    if (random.nextInt(25) == 0) restore?.call();
     if (random.nextInt(3) > 0) {
       change();
       continue;
@@ -187,9 +223,16 @@ Future<void> randomDay(
   for (final p in calm) {
     expect(p.db.sync.waiting, 0);
     expect((all(p).split('\n')..sort()), (all(calm.first).split('\n')..sort()));
-    expect({for (final w in p.names) plain(w)}, alive);
-    expect({
-      for (final t in p.db.tracks.all()) '${t.started}',
-    }, walks.difference(lostTracks));
+    final names = [for (final w in p.names) plain(w)];
+    final started = [for (final t in p.db.tracks.all()) '${t.started}'];
+    final kept = walks.difference(lostTracks);
+    if (restore == null) {
+      expect(names..sort(), alive.toList()..sort());
+      expect(started..sort(), kept.toList()..sort());
+    } else {
+      if (!deletions) expect(names, containsAll(alive));
+      expect(started.toSet(), hasLength(started.length));
+      expect(started, containsAll(kept));
+    }
   }
 }

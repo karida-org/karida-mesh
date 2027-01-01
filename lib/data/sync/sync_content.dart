@@ -12,11 +12,14 @@ class SyncContent {
   SyncContent(this._db);
   final Database _db;
 
-  Json read(String kind, int local) {
+  /// Null if it is not there any more: an older app that knows nothing of the
+  /// backup was installed meanwhile, and it was deleted there.
+  Json? read(String kind, int local) {
     if (kind == SyncNotes.waypoint) {
       final r = _db.select('SELECT * FROM waypoints WHERE id = ?', [
         local,
-      ]).first;
+      ]).firstOrNull;
+      if (r == null) return null;
       return {
         'lat': r['lat'],
         'lon': r['lon'],
@@ -27,10 +30,12 @@ class SyncContent {
       };
     }
     final r = _db.select(
-      'SELECT *, (SELECT count(*) FROM track_points p WHERE p.track = t.id) '
+      'SELECT *, CASE WHEN loading > 0 THEN loading ELSE '
+      '(SELECT count(*) FROM track_points p WHERE p.track = t.id) END '
       'AS points FROM tracks t WHERE id = ?',
       [local],
-    ).first;
+    ).firstOrNull;
+    if (r == null) return null;
     return {
       for (final name in const [
         'name',
@@ -83,6 +88,8 @@ class SyncContent {
   void remove(String kind, int local) {
     if (kind == SyncNotes.waypoint) {
       _db.execute('DELETE FROM waypoints WHERE id = ?', [local]);
+      // The team still sees what was sent. So it must be on the map here too.
+      moveTeam(local, null);
       return;
     }
     _db
@@ -90,6 +97,12 @@ class SyncContent {
       ..execute('DELETE FROM track_paces WHERE track = ?', [local])
       ..execute('DELETE FROM tracks WHERE id = ?', [local]);
   }
+
+  /// What was sent to a team belongs to another waypoint now.
+  void moveTeam(int from, int? to) => _db.execute(
+    'UPDATE team_waypoints SET own = ? WHERE own = ?',
+    [to, from],
+  );
 
   static List<Object?> _values(Json d) => [
     _double(d['lat']),
@@ -122,5 +135,7 @@ class SyncContent {
     'icon',
   ].every((name) => a[name] == b[name]);
 
-  static String copyName(String name) => WaypointStore.copyName(name);
+  /// Short enough, so that the number at the end stays in Cloud too.
+  static String copyName(String name) =>
+      WaypointStore.copyName(clean(name, 190));
 }

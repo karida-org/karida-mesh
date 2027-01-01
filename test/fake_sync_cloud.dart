@@ -4,6 +4,12 @@ import 'dart:math';
 import 'package:karida_mesh/data/sync/sync_ids.dart';
 import 'package:karida_mesh/data/sync/sync_server.dart';
 
+typedef CloudCopy = ({
+  Map<String, Json> rows,
+  Map<String, String> accepted,
+  int counter,
+});
+
 class CloudRow {
   CloudRow(this.kind, this.id);
   final String kind, id;
@@ -39,7 +45,7 @@ class FakeSyncCloud implements SyncServer {
   }
 
   /// What a copy of the database holds.
-  ({Map<String, Json> rows, int counter}) copy() => (
+  CloudCopy copy() => (
     rows: {
       for (final r in rows.values)
         r.id: jsonDecode(
@@ -52,12 +58,15 @@ class FakeSyncCloud implements SyncServer {
           }),
         ) as Json,
     },
+    accepted: {...accepted},
     counter: counter,
   );
 
-  void restoreFrom(({Map<String, Json> rows, int counter}) old) {
+  void restoreFrom(CloudCopy old) {
     rows.clear();
-    accepted.clear();
+    accepted
+      ..clear()
+      ..addAll(old.accepted);
     for (final o in old.rows.values) {
       final r = rows[o['id']! as String] =
           CloudRow(o['kind']! as String, o['id']! as String)
@@ -101,7 +110,10 @@ class FakeSyncCloud implements SyncServer {
       if (r.kind == 'track') 'next': next(r),
     };
     final before = accepted[c['change']];
-    if (before != null) return saved(old!, before);
+    if (before != null) {
+      if (old != null) return saved(old, before);
+      return {...name, 'result': 'saved', 'mark': before, 'next': 0};
+    }
     Json accept(CloudRow r, Json? data) {
       _write(r, data);
       accepted[c['change']! as String] = r.mark;
@@ -125,14 +137,18 @@ class FakeSyncCloud implements SyncServer {
         ..complete = !put || !track || data!['points'] == 0;
       return accept(r, data);
     }
+    final repeat = c['repeat'] as Json?;
     final newer =
         old.mark == c['mark'] ||
-        c['repeat'] == true && old.restore != ids!.restore;
+        repeat != null &&
+            old.restore != ids!.restore &&
+            old.restore == repeat['restore'] &&
+            old.number <= (repeat['seen']! as int);
     if (track) {
       if (!put) return old.data == null ? saved(old) : accept(old, null);
       if (old.data == null) return conflict();
       if (old.data!['name'] == data!['name']) return saved(old);
-      if (c['mark'] == null) return conflict();
+      if (c['mark'] == null || repeat != null && !newer) return conflict();
       return accept(old, {...old.data!, 'name': data['name']});
     }
     if (!put) {
@@ -183,10 +199,14 @@ class FakeSyncCloud implements SyncServer {
     if (points.length != min(pieceSize, all - piece * pieceSize)) {
       return no('invalid');
     }
-    r.pieces[piece] = jsonDecode(jsonEncode(points)) as List<Object?>;
+    r.pieces.putIfAbsent(
+      piece,
+      () => jsonDecode(jsonEncode(points)) as List<Object?>,
+    );
     if (r.pieces.length == (all / pieceSize).ceil()) {
       r
         ..complete = true
+        ..restore = ids!.restore
         ..number = ++counter;
     }
     return {'result': 'saved', 'next': next(r)};
@@ -194,6 +214,10 @@ class FakeSyncCloud implements SyncServer {
 
   @override
   Future<Json> pull(Backup b, int since) => _as(b, () {
+    if (since > counter) {
+      ids = (backup: ids!.backup, restore: SyncIds.random());
+      throw BackupRestored(ids!.restore);
+    }
     final found =
         rows.values
             .where((r) => r.number > since && (r.data == null || r.complete))

@@ -506,6 +506,163 @@ void main() {
     });
   });
 
+  group('after the review', () {
+    /// b has only the first 1000 of 2500 points.
+    Future<void> half() async {
+      a.record('Walk', 2500);
+      await a.sync();
+      var asked = 0;
+      b.line.before = (name) {
+        if (name == 'points' && ++asked == 2) throw BackupProblem(0);
+      };
+      await expectLater(b.sync(), throwsA(isA<BackupProblem>()));
+      b.line.before = null;
+    }
+
+    test('half a track never becomes a whole one: new backup', () async {
+      await half();
+      cloud.deleteBackup();
+      await b.sync();
+      await b.on();
+      await b.sync();
+      expect(cloud.rows, isEmpty);
+      expect(b.db.sync.waiting, 0);
+      expect(b.pointsOf('Walk'), hasLength(1000));
+      b.db.tracks.rename(b.db.tracks.all().single.id, 'Ridge');
+      await b.sync();
+      await a.sync();
+      await a.on();
+      await both();
+      expect(b.tracks, ['Ridge']);
+      expect(a.tracks, ['Ridge']);
+      expect(b.pointsOf('Ridge'), a.pointsOf('Ridge'));
+      expect(b.pointsOf('Ridge'), hasLength(2500));
+    });
+
+    test('half a track never becomes a whole one: restored', () async {
+      final copy = cloud.copy();
+      await half();
+      cloud.restoreFrom(copy);
+      await b.sync();
+      expect(cloud.rows, isEmpty);
+      await both();
+      expect(b.pointsOf('Walk'), a.pointsOf('Walk'));
+      expect(b.pointsOf('Walk'), hasLength(2500));
+
+      b.db.tracks.delete(b.db.tracks.all().single.id);
+      await both();
+      expect(a.tracks, isEmpty);
+    });
+
+    test('a phone that was offline does not replace newer things', () async {
+      a
+        ..set('Old')
+        ..set('Goes')
+        ..record('Walk', 5);
+      await both();
+      b
+        ..edit('Old', 'New')
+        ..drop('Goes');
+      b.db.tracks.rename(b.db.tracks.all().single.id, 'Ridge');
+      await b.sync();
+      cloud.restoreFrom(cloud.copy());
+      await both();
+      expect(a.names, containsAll(['New']));
+      expect(a.names, isNot(contains('Goes')));
+      expect(b.names, a.names);
+      expect(a.tracks, ['Ridge']);
+      expect(b.tracks, ['Ridge']);
+    });
+
+    test('an old deletion does not remove what was changed later', () async {
+      a.set('Car');
+      await both();
+      b.edit('Car', 'Bus');
+      await b.sync();
+      a.drop('Car');
+      await a.cut('push');
+      cloud.restoreFrom(cloud.copy());
+      await both();
+      expect(a.names, ['Bus']);
+      expect(b.names, ['Bus']);
+    });
+
+    test('restored twice before the phone came back', () async {
+      a.set('Old');
+      await both();
+      cloud.restoreFrom(cloud.copy());
+      b.edit('Old', 'New');
+      await b.sync();
+      cloud.restoreFrom(cloud.copy());
+      await both();
+      expect(b.names, contains('New'));
+      expect(a.names, b.names);
+    });
+
+    test('a name given before the restore is not lost', () async {
+      a.record('Walk', 5);
+      await a.cut('push');
+      a.db.tracks.rename(a.db.tracks.all().single.id, 'Mine');
+      cloud.restoreFrom(cloud.copy());
+      await both();
+      expect(a.tracks, ['Mine']);
+      expect(b.tracks, ['Mine']);
+    });
+
+    test('somebody else is signed in: nothing is sent or forgotten', () async {
+      a.set('Car');
+      await both();
+      a
+        ..drop('Car')
+        ..account = 'b';
+      a.line.asked.clear();
+      expect(await a.sync(), SyncEnd.changed);
+      a.account = null;
+      expect(await a.sync(), SyncEnd.changed);
+      expect(a.line.asked, isEmpty);
+      a.account = 'a';
+      await both();
+      expect(b.names, isEmpty);
+    });
+
+    test('"saved" only when nothing is waiting', () async {
+      cloud.mostWaypoints = 1;
+      a
+        ..set('One')
+        ..set('Two');
+      await a.sync();
+      expect(a.db.sync.state!.saved, isNull);
+      a.drop('Two');
+      await a.sync();
+      expect(a.db.sync.state!.saved, isNotNull);
+    });
+
+    test('a long name keeps the number of the copy', () async {
+      a.set('x' * 200);
+      await both();
+      a.save(a.db.waypoints.all().single, '${'x' * 199}a');
+      b.save(b.db.waypoints.all().single, '${'x' * 199}b');
+      await both();
+      expect(a.names, b.names);
+      expect(a.names.where((n) => n.endsWith(' (2)')), hasLength(1));
+    });
+
+    test('a waypoint of the team stays on the map of its sender', () async {
+      a.set('Meet');
+      await both();
+      final sent = a.named('Meet').id;
+      a.sentToTeam(sent);
+      b.edit('Meet', 'B');
+      a.edit('Meet', 'A');
+      await b.sync();
+      await both();
+      expect(a.team, [a.named('A (2)').id]);
+      b.drop('A (2)');
+      await both();
+      expect(a.team, [null]);
+    });
+  });
+
   // More of them: --dart-define=SYNC_RUNS=400
   const runs = int.fromEnvironment('SYNC_RUNS', defaultValue: 40);
   for (var seed = 0; seed < runs; seed++) {
@@ -513,5 +670,20 @@ void main() {
       'three phones, random changes and lost answers ($seed)',
       () => randomDay(FakeSyncCloud(), Random(seed)),
     );
+    test('the same, and Cloud gets old copies back ($seed)', () async {
+      final cloud = FakeSyncCloud();
+      await cloud.start();
+      var old = cloud.copy();
+      var times = 0;
+      await randomDay(
+        cloud,
+        Random(seed),
+        deletions: seed.isOdd,
+        restore: () {
+          if ((times++).isOdd) cloud.restoreFrom(old);
+          old = cloud.copy();
+        },
+      );
+    });
   }
 }

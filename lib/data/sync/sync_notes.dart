@@ -17,11 +17,14 @@ class SyncNotes {
   /// `waiting`: 1 if there is a change that is not in `sending`.
   /// `sending`: the change that was sent, until the answer comes.
   /// `again`: to compare after Cloud was restored. 1: nothing was changed
-  /// here, 2: something was.
+  /// here, 2: something was. `seen` and `seen_restore`: up to which number,
+  /// and under which restore id, this phone knew what Cloud had before.
+  /// `behind`: 1 if Cloud has a newer one that we have not taken yet.
   /// `piece`: the next piece of the points to send, null if none is missing.
   ///
   /// `tracks.loading`: how many points a track from another phone will have,
-  /// 0 when all are here.
+  /// 0 when all are here. With `again` its points wait until Cloud has it
+  /// again: a part of a track is never sent as a whole one.
   static const tables = '''
     CREATE TABLE sync_items (
       kind TEXT NOT NULL,
@@ -32,6 +35,9 @@ class SyncNotes {
       change TEXT,
       sending TEXT,
       again INTEGER NOT NULL DEFAULT 0,
+      seen INTEGER NOT NULL DEFAULT 0,
+      seen_restore TEXT,
+      behind INTEGER NOT NULL DEFAULT 0,
       piece INTEGER,
       PRIMARY KEY (kind, id)
     );

@@ -27,8 +27,8 @@ enum Merge {
 ///
 /// [here], [there]: it exists on this phone, and in Cloud. [same]: with the
 /// same content. [known]: we had a version from Cloud before. [edited]: of a
-/// track, changed here again after the change was sent. Of a waypoint, false
-/// only if it was sent to compare after Cloud was restored.
+/// track, the person gave it a name here that Cloud has not got. Of a waypoint,
+/// false only if it was sent to compare after Cloud was restored.
 Merge mergeWaypoint({
   required bool here,
   required bool there,

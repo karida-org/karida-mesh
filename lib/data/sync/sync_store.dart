@@ -3,12 +3,11 @@ import 'dart:convert';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../together.dart';
-import '../track.dart';
-import '../track_store.dart';
 import 'sync_content.dart';
 import 'sync_ids.dart';
 import 'sync_merge.dart';
 import 'sync_notes.dart';
+import 'sync_points.dart';
 import 'sync_server.dart';
 
 /// The backup this phone belongs to.
@@ -31,15 +30,13 @@ class SyncState {
   final bool isOn;
 }
 
-/// A piece of the points of a track, to send or to get.
-typedef Piece = ({String id, int local, int piece});
-
 /// What is still to send to Karida Cloud, and what came from there. What a
 /// method has written is on the disk when it returns, all of it or nothing.
 class SyncStore {
-  SyncStore(this._db) : _content = SyncContent(_db);
+  SyncStore(this._db) : _content = SyncContent(_db), points = SyncPoints(_db);
   final Database _db;
   final SyncContent _content;
+  final SyncPoints points;
 
   SyncState? get state {
     final r = _db.select('SELECT * FROM sync_state').firstOrNull;
@@ -73,11 +70,21 @@ class SyncStore {
   int get waiting =>
       _db
               .select(
-                'SELECT count(*) AS n FROM sync_items WHERE waiting = 1 '
-                'OR sending IS NOT NULL OR piece IS NOT NULL',
+                'SELECT count(*) AS n FROM sync_items s WHERE (waiting = 1 '
+                'OR sending IS NOT NULL OR piece IS NOT NULL) AND NOT $_rests',
               )
               .first['n']
           as int;
+
+  /// A track from another phone without all its points, after a new beginning.
+  /// It waits until Cloud has it again. If that never happens, what is here
+  /// stays here.
+  static const _rests =
+      "(s.kind = 'track' AND s.again > 0 AND EXISTS "
+      '(SELECT 1 FROM tracks t WHERE t.id = s.local AND t.loading > 0))';
+
+  /// Everything from other phones is here too.
+  bool get isComplete => waiting == 0 && points.nextLoading() == null;
 
   /// The person switched it on. Another account or a new backup starts from
   /// the beginning, the same one goes on.
@@ -105,32 +112,35 @@ class SyncStore {
       ..execute('DELETE FROM sync_state')
       ..execute('DELETE FROM sync_items WHERE local IS NULL')
       ..execute(
-        'UPDATE sync_items SET mark = NULL, waiting = 1, change = NULL, '
-        'sending = NULL, again = 0, piece = NULL',
+        'UPDATE sync_items AS s SET again = CASE WHEN EXISTS (SELECT 1 '
+        "FROM tracks t WHERE s.kind = 'track' AND t.id = s.local "
+        'AND t.loading > 0) THEN $_againNow ELSE 0 END, '
+        'mark = NULL, waiting = 1, change = NULL, sending = NULL, '
+        'piece = NULL, seen = 0, seen_restore = NULL, behind = 0',
       );
-    // The rest of their points will never come. What is here is kept.
-    for (final r in _db.select('SELECT id FROM tracks WHERE loading > 0')) {
-      if (_points(r['id'] as int) == 0) {
-        _db.execute('DELETE FROM sync_items WHERE kind = ? AND local = ?', [
-          SyncNotes.track,
-          r['id'],
-        ]);
-        _content.remove(SyncNotes.track, r['id'] as int);
-      }
-    }
-    _db.execute('UPDATE tracks SET loading = 0');
   });
 
+  static const _againNow =
+      'CASE WHEN again = 1 THEN 1 '
+      'WHEN waiting = 1 OR sending IS NOT NULL THEN 2 ELSE 1 END';
+
   /// Cloud was restored from a copy: compare everything, and repeat what was
-  /// deleted here. What was on its way is part of that.
+  /// deleted here. What was on its way is part of that. What Cloud had before
+  /// is noted only the first time, if it happens twice.
   void compareAgain(String restore) => _db.together(() {
     _db
-      ..execute('UPDATE sync_state SET restore = ?, last = 0', [restore])
       ..execute(
-        'UPDATE sync_items SET again = CASE WHEN again = 1 THEN 1 '
-        'WHEN waiting = 1 OR sending IS NOT NULL THEN 2 ELSE 1 END, '
+        'UPDATE sync_items SET '
+        'seen = CASE WHEN behind = 1 THEN 0 '
+        'ELSE (SELECT last FROM sync_state) END, '
+        'seen_restore = (SELECT restore FROM sync_state), behind = 0 '
+        'WHERE again = 0',
+      )
+      ..execute(
+        'UPDATE sync_items SET again = $_againNow, '
         'waiting = 1, change = NULL, sending = NULL, piece = NULL',
-      );
+      )
+      ..execute('UPDATE sync_state SET restore = ?, last = 0', [restore]);
   });
 
   void saved(DateTime at) => _db.execute('UPDATE sync_state SET saved = ?', [
@@ -144,8 +154,8 @@ class SyncStore {
   List<Json> freeze({Set<String> without = const {}}) => _db.together(() {
     final found = <Json>[];
     for (final r in _db.select(
-      'SELECT * FROM sync_items WHERE waiting = 1 OR sending IS NOT NULL '
-      'ORDER BY rowid',
+      'SELECT * FROM sync_items s WHERE (waiting = 1 OR sending IS NOT NULL) '
+      'AND NOT $_rests ORDER BY rowid',
     )) {
       final id = r['id'] as String;
       if (without.contains(id)) continue;
@@ -154,14 +164,24 @@ class SyncStore {
       } else {
         final kind = r['kind'] as String;
         final local = r['local'] as int?;
+        final data = local == null ? null : _content.read(kind, local);
+        if (local != null && data == null) {
+          _db.execute('DELETE FROM sync_items WHERE kind = ? AND id = ?', [
+            kind,
+            id,
+          ]);
+          continue;
+        }
         final change = <String, Object?>{
           'change': SyncIds.random(),
           'kind': kind,
           'id': id,
           'mark': r['mark'],
           'op': local == null ? 'delete' : 'put',
-          'repeat': r['again'] != 0,
-          if (local != null) 'data': _content.read(kind, local),
+          'repeat': r['again'] == 0 || r['seen_restore'] == null
+              ? null
+              : {'restore': r['seen_restore'], 'seen': r['seen']},
+          'data': ?data,
         };
         _db.execute(
           'UPDATE sync_items SET waiting = 0, change = ?, sending = ? '
@@ -188,13 +208,17 @@ class SyncStore {
         case 'saved':
           _set(item, mark: answer['mark']! as String, waiting: item.waiting);
           if (change['op'] == 'put' && item.local != null) {
-            setPiece(item.id, answer['next'] as int?);
+            points.setPiece(item.id, answer['next'] as int?);
           }
         case 'conflict':
           _merge(item, answer['current']! as Json);
         default:
           // Stays waiting, with what is newest here.
-          _set(item, mark: item.mark, waiting: true, again: item.again);
+          _db.execute(
+            'UPDATE sync_items SET waiting = 1, change = NULL, sending = NULL '
+            'WHERE kind = ? AND id = ?',
+            [item.kind, item.id],
+          );
           onRefused(item.id);
       }
     }
@@ -212,7 +236,7 @@ class SyncStore {
             here: ours != null,
             there: there,
             known: item.mark != null,
-            edited: item.waiting,
+            edited: item.waiting || item.again == 2,
           )
         : mergeWaypoint(
             here: ours != null,
@@ -228,7 +252,7 @@ class SyncStore {
       case Merge.copy:
         _content.change(item.kind, item.local!, data!);
         _set(item, mark: mark, waiting: false);
-        _copy(item.id, ours!);
+        _copy(item, ours!);
       case Merge.bringBack:
         final local = _content.add(item.kind, data!);
         _set(item, mark: mark, waiting: false, local: local);
@@ -237,7 +261,7 @@ class SyncStore {
       case Merge.newId:
         _db.execute(
           'UPDATE sync_items SET id = ?, mark = NULL, waiting = 1, '
-          'change = NULL, sending = NULL, again = 0, piece = NULL '
+          'change = NULL, sending = NULL, again = 0, piece = NULL, behind = 0 '
           'WHERE kind = ? AND id = ?',
           [SyncIds.random(), item.kind, item.id],
         );
@@ -249,20 +273,24 @@ class SyncStore {
   }
 
   /// Two phones with the same conflict make the same copy.
-  void _copy(String from, Json ours) {
+  void _copy(_Item from, Json ours) {
     final copy = {
       ...ours,
       'name': SyncContent.copyName(ours['name']! as String),
     };
-    var id = SyncIds.of('copy/$from/${jsonEncode(ours)}');
+    var id = SyncIds.of('copy/${from.id}/${jsonEncode(ours)}');
     if (_find(SyncNotes.waypoint, id) case final there?) {
-      if (there.local != null) return;
+      if (there.local case final local?) {
+        return _content.moveTeam(from.local!, local);
+      }
       id = SyncIds.random();
     }
+    final local = _content.add(SyncNotes.waypoint, copy);
+    _content.moveTeam(from.local!, local);
     _db.execute('INSERT INTO sync_items (kind, id, local) VALUES (?,?,?)', [
       SyncNotes.waypoint,
       id,
-      _content.add(SyncNotes.waypoint, copy),
+      local,
     ]);
   }
 
@@ -284,8 +312,23 @@ class SyncStore {
           'VALUES (?,?,?,?,0)',
           [kind, id, _content.add(kind, data), mark],
         );
+      } else if (item.again > 0 && _isLoading(item)) {
+        if (data == null) {
+          _removeHere(item, mark);
+          continue;
+        }
+        // There it is again. Now the rest of its points can come.
+        final renamed = item.again == 2;
+        if (!renamed) _content.change(kind, item.local!, data);
+        _set(item, mark: mark, waiting: renamed);
       } else if (item.waiting || item.sending) {
-        continue; // The answer to our change brings it.
+        // The answer to our change brings it.
+        if (item.mark != mark) {
+          _db.execute(
+            'UPDATE sync_items SET behind = 1 WHERE kind = ? AND id = ?',
+            [kind, id],
+          );
+        }
       } else if (item.mark == mark) {
         continue;
       } else if (data == null) {
@@ -305,73 +348,11 @@ class SyncStore {
     _set(item, mark: mark, waiting: false, gone: true);
   }
 
-  // Points
-
-  Piece? nextPiece({Set<String> without = const {}}) => _piece(
-    _db.select(
-      'SELECT s.id, s.local, s.piece FROM sync_items s '
-      'JOIN tracks t ON t.id = s.local '
-      "WHERE s.kind = 'track' AND s.piece IS NOT NULL AND t.loading = 0",
-    ),
-    without,
-  );
-
-  void setPiece(String id, int? piece) => _db.execute(
-    "UPDATE sync_items SET piece = ? WHERE kind = 'track' AND id = ? "
-    'AND local IS NOT NULL',
-    [piece, id],
-  );
-
-  /// Cloud does not know the track any more.
-  void sendAnew(String id) => _db.execute(
-    'UPDATE sync_items SET mark = NULL, waiting = 1, piece = NULL '
-    "WHERE kind = 'track' AND id = ?",
-    [id],
-  );
-
-  /// A track from another phone that is not complete here.
-  Piece? nextLoading({Set<String> without = const {}}) => _piece(
-    _db.select(
-      'SELECT s.id, s.local, (SELECT count(*) FROM track_points p '
-      'WHERE p.track = s.local) / $pieceSize AS piece FROM sync_items s '
-      'JOIN tracks t ON t.id = s.local '
-      "WHERE s.kind = 'track' AND t.loading > 0",
-    ),
-    without,
-  );
-
-  static Piece? _piece(ResultSet rows, Set<String> without) => [
-    for (final r in rows)
-      if (!without.contains(r['id']))
-        (
-          id: r['id'] as String,
-          local: r['local'] as int,
-          piece: r['piece'] as int,
-        ),
-  ].firstOrNull;
-
-  /// Adds the points of one piece, unless the track was deleted meanwhile.
-  void addPoints(Piece piece, List<Object?> points) => _db.together(() {
-    final there = _db.select(
-      'SELECT 1 FROM tracks WHERE id = ? AND loading > 0',
-      [piece.local],
-    );
-    if (there.isEmpty) return;
-    if (_points(piece.local) != piece.piece * pieceSize) return;
-    TrackStore.insert(_db, piece.local, [
-      for (final p in points) TrackPoint.fromList(p! as List<Object?>),
-    ]);
-    _db.execute('UPDATE tracks SET loading = 0 WHERE id = ? AND loading <= ?', [
-      piece.local,
-      _points(piece.local),
-    ]);
-  });
-
-  int _points(int track) =>
-      _db.select('SELECT count(*) AS n FROM track_points WHERE track = ?', [
-            track,
-          ]).first['n']
-          as int;
+  bool _isLoading(_Item item) =>
+      item.kind == SyncNotes.track &&
+      _db.select('SELECT 1 FROM tracks WHERE id = ? AND loading > 0', [
+        item.local,
+      ]).isNotEmpty;
 
   _Item? _find(String kind, String id) {
     final r = _db.select('SELECT * FROM sync_items WHERE kind = ? AND id = ?', [
@@ -397,17 +378,15 @@ class SyncStore {
     _Item item, {
     required String? mark,
     required bool waiting,
-    int again = 0,
     int? local,
     bool gone = false,
   }) => _db.execute(
-    'UPDATE sync_items SET mark = ?, waiting = ?, again = ?, local = ?, '
-    'change = NULL, sending = NULL${gone ? ', piece = NULL' : ''} '
+    'UPDATE sync_items SET mark = ?, waiting = ?, local = ?, again = 0, '
+    'behind = 0, change = NULL, sending = NULL${gone ? ', piece = NULL' : ''} '
     'WHERE kind = ? AND id = ?',
     [
       mark,
       waiting ? 1 : 0,
-      again,
       gone ? null : local ?? item.local,
       item.kind,
       item.id,

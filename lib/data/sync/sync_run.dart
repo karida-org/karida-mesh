@@ -22,10 +22,12 @@ enum SyncEnd {
 ///
 /// A [BackupProblem] ends it. Then nothing is lost: the next run goes on.
 class SyncRun {
-  SyncRun(this._store, this._tracks, this._server);
+  /// [account] is who is signed in at this moment, null for nobody.
+  SyncRun(this._store, this._tracks, this._server, {required this.account});
   final SyncStore _store;
   final TrackStore _tracks;
   final SyncServer _server;
+  final String? Function() account;
 
   /// Ids that Cloud refused in this run. They are tried again in the next.
   final _refused = <String>{};
@@ -35,20 +37,21 @@ class SyncRun {
     for (var restores = 0; ; restores++) {
       final state = _store.state;
       if (state == null || !state.isOn) return SyncEnd.off;
+      if (!_isStill(state)) return SyncEnd.changed;
       try {
         await _push(state);
         await _pushPoints(state);
         await _pull(state);
         await _points(state);
         _check(state);
-        _store.saved(DateTime.now());
+        if (_store.isComplete) _store.saved(DateTime.now());
         return SyncEnd.done;
       } on BackupGone {
-        if (!_store.isStill(state)) return SyncEnd.changed;
+        if (!_isStill(state)) return SyncEnd.changed;
         _store.startOver();
         return SyncEnd.gone;
       } on BackupRestored catch (e) {
-        if (!_store.isStill(state)) return SyncEnd.changed;
+        if (!_isStill(state)) return SyncEnd.changed;
         if (restores == 3) throw BackupProblem(200);
         _store.compareAgain(e.restore);
       } on _Changed {
@@ -59,8 +62,12 @@ class SyncRun {
 
   /// Before an answer is used. There is no waiting between this and the use.
   void _check(SyncState state) {
-    if (!_store.isStill(state)) throw _Changed();
+    if (!_isStill(state)) throw _Changed();
   }
+
+  /// The answers for another account would be about another backup.
+  bool _isStill(SyncState state) =>
+      _store.isStill(state) && account() == state.account;
 
   Future<void> _push(SyncState state) async {
     while (true) {
@@ -79,7 +86,7 @@ class SyncRun {
   Future<void> _pushPoints(SyncState state) async {
     final stuck = <String>{};
     while (true) {
-      final next = _store.nextPiece(without: stuck);
+      final next = _store.points.nextPiece(without: stuck);
       if (next == null) return;
       final a = await _server.pushPoints(state.ids, next.id, next.piece, [
         for (final p in _tracks.piece(next.local, next.piece)) p.toList(),
@@ -89,15 +96,15 @@ class SyncRun {
         final to = a['next'] as int?;
         // Cloud asks for the same piece again. Later, not forever.
         if (to == next.piece) stuck.add(next.id);
-        _store.setPiece(next.id, to);
+        _store.points.setPiece(next.id, to);
         continue;
       }
       switch (a['reason']) {
         case 'complete' || 'deleted':
-          _store.setPiece(next.id, null);
+          _store.points.setPiece(next.id, null);
         case 'unknown':
           // Cloud gave up waiting for it. From the beginning, in the next run.
-          _store.sendAnew(next.id);
+          _store.points.sendAnew(next.id);
           stuck.add(next.id);
         default:
           stuck.add(next.id);
@@ -119,16 +126,13 @@ class SyncRun {
   Future<void> _points(SyncState state) async {
     final missing = <String>{};
     while (true) {
-      final next = _store.nextLoading(without: missing);
+      final next = _store.points.nextLoading(without: missing);
       if (next == null) return;
       final points = await _server.points(state.ids, next.id, next.piece);
       _check(state);
-      if (points == null) {
+      if (points == null || !_store.points.add(next, points)) {
         missing.add(next.id);
-        continue;
       }
-      _store.addPoints(next, points);
-      if (points.isEmpty) missing.add(next.id);
     }
   }
 }
