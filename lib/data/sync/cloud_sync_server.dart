@@ -104,7 +104,7 @@ class CloudSyncServer implements SyncServer {
             },
             body: jsonEncode(values),
           )
-          .timeout(const Duration(seconds: 30));
+          .timeout(const Duration(seconds: 60));
     } catch (_) {
       throw BackupProblem(0);
     }

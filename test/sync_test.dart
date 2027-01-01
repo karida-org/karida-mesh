@@ -599,6 +599,41 @@ void main() {
       expect(a.names, b.names);
     });
 
+    test('a second restore takes back what came after the first', () async {
+      a
+        ..set('Old')
+        ..set('Goes');
+      await both();
+      cloud.restoreFrom(cloud.copy());
+      await both();
+      final copy = cloud.copy();
+      a
+        ..edit('Old', 'New')
+        ..drop('Goes');
+      await both();
+      cloud.restoreFrom(copy);
+      await both();
+      await both();
+      expect(a.names, ['New']);
+      expect(b.names, ['New']);
+    });
+
+    test('a copy from before an earlier restore proves nothing', () async {
+      a.set('Old');
+      await both();
+      final copy = cloud.copy();
+      cloud.restoreFrom(copy);
+      await both();
+      cloud.restoreFrom(copy);
+      b.edit('Old', 'New');
+      await b.sync();
+      a.edit('Old', 'Mine');
+      await both();
+      await both();
+      expect(a.names.join(), allOf(contains('New'), contains('Mine')));
+      expect(b.names, a.names);
+    });
+
     test('a name given before the restore is not lost', () async {
       a.record('Walk', 5);
       await a.cut('push');

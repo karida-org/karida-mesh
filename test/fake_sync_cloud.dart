@@ -8,6 +8,7 @@ typedef CloudCopy = ({
   Map<String, Json> rows,
   Map<String, String> accepted,
   int counter,
+  List<String> restores,
 });
 
 class CloudRow {
@@ -28,6 +29,23 @@ class FakeSyncCloud implements SyncServer {
   Backup? ids;
   int counter = 0;
   int mostWaypoints = 2000;
+
+  /// All restore ids in their order, the present one last.
+  var restores = <String>[];
+
+  void _newRestore() {
+    ids = (backup: ids!.backup, restore: SyncIds.random());
+    restores = [...restores, ids!.restore];
+  }
+
+  /// Is the version of [r] from a time that the phone knew?
+  bool _knew(CloudRow r, Json? repeat) {
+    if (repeat == null || r.restore == ids!.restore) return false;
+    final row = restores.indexOf(r.restore);
+    return row >= 0 &&
+        row <= restores.indexOf(repeat['restore']! as String) &&
+        r.number <= (repeat['seen']! as int);
+  }
 
   Json item(CloudRow r) => {
     'kind': r.kind,
@@ -60,6 +78,7 @@ class FakeSyncCloud implements SyncServer {
     },
     accepted: {...accepted},
     counter: counter,
+    restores: restores,
   );
 
   void restoreFrom(CloudCopy old) {
@@ -80,7 +99,8 @@ class FakeSyncCloud implements SyncServer {
       );
     }
     counter = old.counter;
-    ids = (backup: ids!.backup, restore: SyncIds.random());
+    restores = old.restores;
+    _newRestore();
   }
 
   void _write(CloudRow r, Json? data) {
@@ -138,12 +158,7 @@ class FakeSyncCloud implements SyncServer {
       return accept(r, data);
     }
     final repeat = c['repeat'] as Json?;
-    final newer =
-        old.mark == c['mark'] ||
-        repeat != null &&
-            old.restore != ids!.restore &&
-            old.restore == repeat['restore'] &&
-            old.number <= (repeat['seen']! as int);
+    final newer = old.mark == c['mark'] || _knew(old, repeat);
     if (track) {
       if (!put) return old.data == null ? saved(old) : accept(old, null);
       if (old.data == null) return conflict();
@@ -170,8 +185,13 @@ class FakeSyncCloud implements SyncServer {
   }
 
   @override
-  Future<Backup> start() async =>
-      ids ??= (backup: SyncIds.random(), restore: SyncIds.random());
+  Future<Backup> start() async {
+    if (ids == null) {
+      ids = (backup: SyncIds.random(), restore: SyncIds.random());
+      restores = [ids!.restore];
+    }
+    return ids!;
+  }
 
   @override
   Future<List<Json>> push(Backup b, List<Json> changes) async =>
@@ -215,7 +235,7 @@ class FakeSyncCloud implements SyncServer {
   @override
   Future<Json> pull(Backup b, int since) => _as(b, () {
     if (since > counter) {
-      ids = (backup: ids!.backup, restore: SyncIds.random());
+      _newRestore();
       throw BackupRestored(ids!.restore);
     }
     final found =
