@@ -100,6 +100,8 @@ void main() {
         await tap(l.signIn);
       }
 
+      Finder large(String text) => find.widgetWithText(FilledButton, text);
+
       bool isOn() =>
           t.widget<SwitchListTile>(find.byType(SwitchListTile)).value;
 
@@ -145,18 +147,28 @@ void main() {
       expect(find.text(l.accountNoSync), findsNothing);
       await signIn('a@example.com');
 
-      // The question, switched on, and nothing is sent yet.
+      // The question, and nothing is sent before the yes.
       expect(find.text(l.backupQuestion), findsOneWidget);
       expect(find.text(l.backupOther), findsNothing);
-      expect(find.text(l.backupCount(1, 1)), findsOneWidget);
-      expect(isOn(), isTrue);
+      expect(find.text(l.backupHere(l.backupCount(1, 1))), findsOneWidget);
+      expect(find.text(l.backupWhatMore), findsOneWidget);
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(large(l.backup), findsOneWidget);
+      expect(large(l.backupNotNow), findsNothing);
       await settle();
       expect(phone.line.asked, isEmpty);
       await t.tap(find.byType(BackButton));
       await settle();
       expect(find.text(l.backupAsk), findsOneWidget);
       await tap(l.account);
-      await tap(l.backupContinue);
+
+      // Not now: off, and still nothing is sent. The switch is there for later.
+      await tap(l.backupNotNow);
+      expect(find.text(l.backupQuestion), findsNothing);
+      expect(isOn(), isFalse);
+      expect(phone.line.asked, isEmpty);
+      await tap(l.backup);
+      expect(isOn(), isTrue);
 
       expect(find.text(l.backupQuestion), findsNothing);
       expect(find.text(l.backupSaved(l.ageNow)), findsOneWidget);
@@ -204,15 +216,15 @@ void main() {
       expect(isOn(), isFalse);
       expect(phone.names, ['Car', 'Hut']);
 
-      // Another person: off, and asked once more before it is switched on.
+      // Another person: "Not now" is the large button, and the switch asks.
       await t.pump(const Duration(seconds: 5));
       await settle();
       await tap(l.signOut);
       await tap(l.signOut);
       await signIn('b@example.com');
       expect(find.text(l.backupOther), findsOneWidget);
-      expect(isOn(), isFalse);
-      await tap(l.backupContinue);
+      expect(large(l.backup), findsNothing);
+      await tap(l.backupNotNow);
       expect(isOn(), isFalse);
       expect(cloud.ids, isNull);
       await tap(l.backup);
@@ -295,6 +307,16 @@ void main() {
     expect(find.text(l.backupQuestion), findsNothing);
     expect(find.text(l.backupAsk), findsOneWidget);
     expect(line.asked, isEmpty);
+
+    // The yes on the question itself.
+    await t.tap(find.text(l.backupAsk));
+    await settle();
+    await t.ensureVisible(find.widgetWithText(FilledButton, l.backup));
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, l.backup));
+    await settle();
+    expect(backup.isOn, isTrue);
+    expect(line.asked, isNotEmpty);
 
     await t.pumpWidget(const SizedBox());
     backup.dispose();

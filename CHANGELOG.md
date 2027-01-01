@@ -4,7 +4,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
-- Save your waypoints and tracks in Karida Cloud, if you are signed in: they are still there with a new phone, and all your phones have the same. After signing in, the app shows the switch, already on, and nothing is sent before you go on. You can switch it off or delete what is saved at any time. Messages, positions of others and the keys of your teams are not saved (only in builds that ask for it, none so far)
+- Save your waypoints and tracks in Karida Cloud, if you are signed in: they are still there with a new phone, and all your phones have the same. After signing in, the app asks, and nothing is sent before you choose "Save in Karida Cloud". You can switch it off or delete what is saved at any time. Messages, positions of others and the keys of your teams are not saved (only in builds that ask for it, none so far)
 - Send a waypoint to your team, change it, or delete it for everybody. You choose how long the team sees it, first until the end of the day. Without that, a waypoint stays on your phone as before
 - Waypoints from others in the team arrive in the messages, with a notification, and are on the map until they end. Keep a copy for yourself, or hide one. The official Meshtastic apps send the same kind of waypoint
 

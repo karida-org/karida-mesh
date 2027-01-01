@@ -2010,7 +2010,19 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get backupContinue => 'Continue';
+  String get backupWhat => 'What is saved';
+
+  @override
+  String get backupWhatMore =>
+      'The exact places and times of your waypoints and tracks, with their names and notes';
+
+  @override
+  String backupHere(String what) {
+    return 'On this phone: $what';
+  }
+
+  @override
+  String get backupNotNow => 'Not now';
 
   @override
   String get backupLater => 'You can change this at any time';

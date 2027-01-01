@@ -3226,11 +3226,29 @@ abstract class L10n {
   /// **'{n, plural, one{1 track} other{{n} tracks}}'**
   String backupTracks(int n);
 
-  /// No description provided for @backupContinue.
+  /// No description provided for @backupWhat.
   ///
   /// In en, this message translates to:
-  /// **'Continue'**
-  String get backupContinue;
+  /// **'What is saved'**
+  String get backupWhat;
+
+  /// No description provided for @backupWhatMore.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact places and times of your waypoints and tracks, with their names and notes'**
+  String get backupWhatMore;
+
+  /// No description provided for @backupHere.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone: {what}'**
+  String backupHere(String what);
+
+  /// No description provided for @backupNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get backupNotNow;
 
   /// No description provided for @backupLater.
   ///

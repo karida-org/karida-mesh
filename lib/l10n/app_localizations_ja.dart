@@ -1852,7 +1852,18 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get backupContinue => '続ける';
+  String get backupWhat => '保存するもの';
+
+  @override
+  String get backupWhatMore => '目印と軌跡の正確な場所と日時、名前、メモ';
+
+  @override
+  String backupHere(String what) {
+    return 'このスマートフォン：$what';
+  }
+
+  @override
+  String get backupNotNow => '今はしない';
 
   @override
   String get backupLater => 'いつでも変えられます';

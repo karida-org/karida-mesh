@@ -1134,7 +1134,15 @@
       "n": { "type": "int" }
     }
   },
-  "backupContinue": "Continue",
+  "backupWhat": "What is saved",
+  "backupWhatMore": "The exact places and times of your waypoints and tracks, with their names and notes",
+  "backupHere": "On this phone: {what}",
+  "@backupHere": {
+    "placeholders": {
+      "what": { "type": "String" }
+    }
+  },
+  "backupNotNow": "Not now",
   "backupLater": "You can change this at any time",
   "backupOther": "Somebody else was signed in on this phone before. Save only if the waypoints and tracks on it are yours.",
   "backupOtherAsk": "Save what is on this phone in your account?",
