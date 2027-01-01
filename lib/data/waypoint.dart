@@ -1,5 +1,20 @@
-/// What a waypoint stands for. The names are stored, so they never change.
-enum WaypointKind { place, meeting, car, water, danger, hut, trap, animal }
+/// What a waypoint stands for, in the order of the form. Karida Cloud has the
+/// same twelve. The names are stored, so they never change: `car` is where the
+/// car is parked.
+enum WaypointKind {
+  place,
+  meeting,
+  car,
+  hut,
+  camp,
+  water,
+  toilet,
+  summit,
+  view,
+  danger,
+  trap,
+  animal,
+}
 
 /// A place the user wants to find again. It is not sent to anybody without
 /// being asked for, and never gets into the log.

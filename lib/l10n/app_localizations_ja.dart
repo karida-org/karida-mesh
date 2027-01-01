@@ -1411,10 +1411,22 @@ class L10nJa extends L10n {
   String get kindPlace => '場所';
 
   @override
-  String get kindMeeting => '集合場所';
+  String get kindMeeting => '集合';
 
   @override
-  String get kindCar => '車';
+  String get kindParking => '駐車場';
+
+  @override
+  String get kindCamp => 'キャンプ';
+
+  @override
+  String get kindToilet => 'トイレ';
+
+  @override
+  String get kindSummit => '山頂';
+
+  @override
+  String get kindView => '展望';
 
   @override
   String get kindWater => '水場';

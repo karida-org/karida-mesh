@@ -9,10 +9,14 @@ extension WaypointKindView on WaypointKind {
   IconData get icon => switch (this) {
     WaypointKind.place => Icons.place_outlined,
     WaypointKind.meeting => Icons.flag_outlined,
-    WaypointKind.car => Icons.directions_car_outlined,
-    WaypointKind.water => Icons.water_drop_outlined,
-    WaypointKind.danger => Icons.warning_amber_rounded,
+    WaypointKind.car => Icons.local_parking_rounded,
     WaypointKind.hut => Icons.cabin_outlined,
+    WaypointKind.camp => Icons.festival_outlined,
+    WaypointKind.water => Icons.water_drop_outlined,
+    WaypointKind.toilet => Icons.wc_rounded,
+    WaypointKind.summit => Icons.landscape_outlined,
+    WaypointKind.view => Icons.photo_camera_outlined,
+    WaypointKind.danger => Icons.warning_amber_rounded,
     WaypointKind.trap => Icons.track_changes_rounded,
     WaypointKind.animal => Icons.pets_rounded,
   };
@@ -23,10 +27,14 @@ extension WaypointKindView on WaypointKind {
   String word(L10n t) => switch (this) {
     WaypointKind.place => t.kindPlace,
     WaypointKind.meeting => t.kindMeeting,
-    WaypointKind.car => t.kindCar,
-    WaypointKind.water => t.kindWater,
-    WaypointKind.danger => t.kindDanger,
+    WaypointKind.car => t.kindParking,
     WaypointKind.hut => t.kindHut,
+    WaypointKind.camp => t.kindCamp,
+    WaypointKind.water => t.kindWater,
+    WaypointKind.toilet => t.kindToilet,
+    WaypointKind.summit => t.kindSummit,
+    WaypointKind.view => t.kindView,
+    WaypointKind.danger => t.kindDanger,
     WaypointKind.trap => t.kindTrap,
     WaypointKind.animal => t.kindAnimal,
   };
@@ -54,7 +62,7 @@ extension PinWords on Pin {
       {kind.word(t), ?title(t), if (team) t.tabTeam}.join(', ');
 }
 
-/// Four in a row, fewer with large letters.
+/// Four in a row, six where there is room, fewer with large letters.
 class KindChoice extends StatelessWidget {
   const KindChoice(this.chosen, {required this.onChosen, super.key});
   final WaypointKind chosen;
@@ -65,9 +73,9 @@ class KindChoice extends StatelessWidget {
     builder: (context, box) {
       const gap = 8.0;
       final least = MediaQuery.textScalerOf(context).scale(14) / 14 * 72;
-      final count = ((box.maxWidth + gap) ~/ (least + gap)).clamp(1, 8);
-      // Never seven in one row and one alone below.
-      final columns = count >= 8 ? 8 : (count >= 4 ? 4 : count);
+      final count = ((box.maxWidth + gap) ~/ (least + gap)).clamp(1, 6);
+      // Twelve fill every row, except with five.
+      final columns = count == 5 ? 4 : count;
       final width = (box.maxWidth - gap * (columns - 1)) / columns;
       return Wrap(
         spacing: gap,

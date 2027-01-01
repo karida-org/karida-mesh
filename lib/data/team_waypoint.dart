@@ -154,10 +154,14 @@ extension WaypointEmoji on WaypointKind {
   int get rune => switch (this) {
     WaypointKind.place => 0x1f4cd,
     WaypointKind.meeting => 0x1f6a9,
-    WaypointKind.car => 0x1f697,
-    WaypointKind.water => 0x1f4a7,
-    WaypointKind.danger => 0x26a0,
+    WaypointKind.car => 0x1f17f,
     WaypointKind.hut => 0x1f3e0,
+    WaypointKind.camp => 0x26fa,
+    WaypointKind.water => 0x1f4a7,
+    WaypointKind.toilet => 0x1f6bb,
+    WaypointKind.summit => 0x26f0,
+    WaypointKind.view => 0x1f4f7,
+    WaypointKind.danger => 0x26a0,
     WaypointKind.trap => 0x1faa4,
     WaypointKind.animal => 0x1f43e,
   };
@@ -170,7 +174,11 @@ const _others = {
   WaypointKind.car: '🚗🚙🚐🚚🛻🅿',
   WaypointKind.water: '💧💦🚰🌊🏞',
   WaypointKind.danger: '⚠🚨⛔🚫☠💀🔥',
-  WaypointKind.hut: '🏠🏡🛖🏚⛺🏕🛏',
+  WaypointKind.hut: '🏠🏡🛖🏚🛏',
+  WaypointKind.camp: '⛺🏕',
+  WaypointKind.toilet: '🚻🚽🚹🚺🚾',
+  WaypointKind.summit: '⛰🏔🗻',
+  WaypointKind.view: '📷📸👀🔭',
   WaypointKind.animal: '🐾🦌🐗🐻🐒🦊🐇🦆🐕',
 };
 

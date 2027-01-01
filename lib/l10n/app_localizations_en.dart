@@ -1526,7 +1526,19 @@ class L10nEn extends L10n {
   String get kindMeeting => 'Meeting';
 
   @override
-  String get kindCar => 'Car';
+  String get kindParking => 'Parking';
+
+  @override
+  String get kindCamp => 'Camp';
+
+  @override
+  String get kindToilet => 'Toilet';
+
+  @override
+  String get kindSummit => 'Summit';
+
+  @override
+  String get kindView => 'View';
 
   @override
   String get kindWater => 'Water';

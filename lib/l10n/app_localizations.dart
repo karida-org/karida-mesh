@@ -2518,11 +2518,35 @@ abstract class L10n {
   /// **'Meeting'**
   String get kindMeeting;
 
-  /// No description provided for @kindCar.
+  /// No description provided for @kindParking.
   ///
   /// In en, this message translates to:
-  /// **'Car'**
-  String get kindCar;
+  /// **'Parking'**
+  String get kindParking;
+
+  /// No description provided for @kindCamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp'**
+  String get kindCamp;
+
+  /// No description provided for @kindToilet.
+  ///
+  /// In en, this message translates to:
+  /// **'Toilet'**
+  String get kindToilet;
+
+  /// No description provided for @kindSummit.
+  ///
+  /// In en, this message translates to:
+  /// **'Summit'**
+  String get kindSummit;
+
+  /// No description provided for @kindView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get kindView;
 
   /// No description provided for @kindWater.
   ///
