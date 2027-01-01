@@ -9,6 +9,7 @@ import '../map/map_buttons.dart';
 import '../map/map_input.dart';
 import '../map/map_settings.dart';
 import '../map/saved_areas.dart';
+import '../page_width.dart';
 import 'plan_map_card.dart';
 import 'plan_text.dart';
 import 'plans_scope.dart';
@@ -48,9 +49,11 @@ class _PlanScreenState extends State<PlanScreen> {
     if (now == null) {
       return Scaffold(
         appBar: AppBar(title: Text(_plan.name)),
-        body: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Text(t.planGone),
+        body: PageArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(t.planGone),
+          ),
         ),
       );
     }
@@ -78,45 +81,47 @@ class _PlanScreenState extends State<PlanScreen> {
                     },
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 16,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          now.dayText(t),
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
+              PageWidth(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 16,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            now.dayText(t),
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
+                          Text(now.lengthLine(t)),
+                        ],
+                      ),
+                      if (now.note.trim().isNotEmpty)
+                        Text(
+                          now.note.trim(),
+                          style: const TextStyle(fontSize: 16),
                         ),
-                        Text(now.lengthLine(t)),
-                      ],
-                    ),
-                    if (now.note.trim().isNotEmpty)
-                      Text(
-                        now.note.trim(),
-                        style: const TextStyle(fontSize: 16),
+                      FilledButton.icon(
+                        onPressed: spots.isEmpty
+                            ? null
+                            : () => Navigator.pop(context, true),
+                        icon: const Icon(Icons.map_outlined),
+                        label: Text(t.planShow),
                       ),
-                    FilledButton.icon(
-                      onPressed: spots.isEmpty
-                          ? null
-                          : () => Navigator.pop(context, true),
-                      icon: const Icon(Icons.map_outlined),
-                      label: Text(t.planShow),
-                    ),
-                    if (spots.isNotEmpty)
-                      PlanMapCard(
-                        name: now.name,
-                        spots: now.closeSpots,
-                        areas: widget.areas,
-                        map: widget.map,
-                      ),
-                  ],
+                      if (spots.isNotEmpty)
+                        PlanMapCard(
+                          name: now.name,
+                          spots: now.closeSpots,
+                          areas: widget.areas,
+                          map: widget.map,
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ],

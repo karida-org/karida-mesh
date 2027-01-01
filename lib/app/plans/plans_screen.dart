@@ -10,6 +10,7 @@ import '../account/account_screen.dart';
 import '../map/map_input.dart';
 import '../map/map_settings.dart';
 import '../map/saved_areas.dart';
+import '../page_width.dart';
 import 'plan_screen.dart';
 import 'plan_text.dart';
 import 'plans_controller.dart';
@@ -63,7 +64,7 @@ class _PlansScreenState extends State<PlansScreen> {
     final account = AccountScope.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.plans)),
-      body: SafeArea(
+      body: PageArea(
         child: plans == null || account == null
             ? const SizedBox()
             : ListView(
