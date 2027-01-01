@@ -39,6 +39,28 @@ void main() {
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
+  test('everything from before the backup gets an id, always the same', () {
+    List<List<Object?>> ids(String file) {
+      sqlite3.open(file)
+        ..execute(_released)
+        ..close();
+      MeshStore(file).close();
+      MeshStore(file).close();
+      final now = sqlite3.open(file);
+      final rows = now
+          .select('SELECT kind, id, local, waiting FROM sync_items')
+          .rows;
+      now.close();
+      return rows;
+    }
+
+    final one = ids(path);
+    expect(one, hasLength(1));
+    expect(one.single[0], 'waypoint');
+    expect(one.single[2], 3);
+    expect(ids('${folder.path}/copy.db'), one);
+  });
+
   final t0 = DateTime(2026, 12, 29, 9);
   TrackPoint point(int i, {int part = 0}) => TrackPoint(
     part: part,
@@ -89,7 +111,7 @@ void main() {
     expect(db.tracks.all(), hasLength(1));
     db.close();
     final raw = sqlite3.open(path);
-    expect(raw.userVersion, 8);
+    expect(raw.userVersion, 9);
     raw.close();
   });
 

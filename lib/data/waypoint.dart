@@ -1,8 +1,8 @@
 /// What a waypoint stands for. The names are stored, so they never change.
 enum WaypointKind { place, meeting, car, water, danger, hut, trap, animal }
 
-/// A place the user wants to find again. It is not sent to anybody, and
-/// never gets into the log.
+/// A place the user wants to find again. It is not sent to anybody without
+/// being asked for, and never gets into the log.
 class Waypoint {
   const Waypoint({
     this.id = 0,
@@ -12,6 +12,7 @@ class Waypoint {
     this.kind = WaypointKind.place,
     this.note = '',
     required this.made,
+    this.arrived = 0,
   });
 
   /// 0 as long as it is not stored.
@@ -24,6 +25,10 @@ class Waypoint {
   final String note;
   final WaypointKind kind;
   final DateTime made;
+
+  /// Grows when a change from another phone arrives. So a form that was open
+  /// meanwhile cannot overwrite that change, see `WaypointStore.save`.
+  final int arrived;
 
   @override
   String toString() => 'Waypoint';

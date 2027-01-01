@@ -1,5 +1,8 @@
 import 'package:sqlite3/sqlite3.dart';
 
+import 'sync/sync_notes.dart';
+import 'sync/sync_server.dart';
+import 'together.dart';
 import 'track.dart';
 
 /// The recorded tracks in the database of the phone. What a method has written
@@ -7,6 +10,7 @@ import 'track.dart';
 class TrackStore {
   TrackStore(this._db);
   final Database _db;
+  late final _notes = SyncNotes(_db);
 
   /// Added when they are missing, whatever version the database has. So it
   /// does not matter which of two new features reaches a phone first.
@@ -53,12 +57,14 @@ class TrackStore {
     time: Duration(milliseconds: r['millis'] as int),
     seen: _time(r['seen']),
     paused: r['paused'] == 1,
+    loading: r['loading'] != 0,
   );
 
-  /// The finished ones, the newest first.
+  /// The finished ones, the newest first. By time, because the numbers
+  /// differ between phones.
   List<Track> all() => [
     for (final r in _db.select(
-      'SELECT * FROM tracks WHERE ended IS NOT NULL ORDER BY id DESC',
+      'SELECT * FROM tracks WHERE ended IS NOT NULL ORDER BY started DESC, id DESC',
     ))
       _track(r),
   ];
@@ -76,7 +82,7 @@ class TrackStore {
   int begin(DateTime at, {(Duration, double, Duration)? pace}) {
     final ms = at.millisecondsSinceEpoch;
     late final int id;
-    _together(() {
+    _db.together(() {
       _db.execute('INSERT INTO tracks (started, seen) VALUES (?, ?)', [ms, ms]);
       id = _db.lastInsertRowId;
       if (pace case (final every, final metres, final longest)) {
@@ -108,9 +114,26 @@ class TrackStore {
     required DateTime seen,
     required bool paused,
     DateTime? ended,
-  }) => _together(() {
+  }) => _db.together(() {
+    insert(_db, track, points);
+    _db.execute(
+      'UPDATE tracks SET metres = ?, millis = ?, seen = ?, paused = ?, '
+      'ended = ? WHERE id = ?',
+      [
+        metres,
+        time.inMilliseconds,
+        seen.millisecondsSinceEpoch,
+        paused ? 1 : 0,
+        ended?.millisecondsSinceEpoch,
+        track,
+      ],
+    );
+    if (ended != null) _notes.changed(SyncNotes.track, track);
+  });
+
+  static void insert(Database db, int track, List<TrackPoint> points) {
     for (final p in points) {
-      _db.execute(
+      db.execute(
         'INSERT INTO track_points '
         '(track, part, time, lat, lon, accuracy, height, sea_height) '
         'VALUES (?,?,?,?,?,?,?,?)',
@@ -126,35 +149,32 @@ class TrackStore {
         ],
       );
     }
-    _db.execute(
-      'UPDATE tracks SET metres = ?, millis = ?, seen = ?, paused = ?, '
-      'ended = ? WHERE id = ?',
-      [
-        metres,
-        time.inMilliseconds,
-        seen.millisecondsSinceEpoch,
-        paused ? 1 : 0,
-        ended?.millisecondsSinceEpoch,
-        track,
-      ],
-    );
+  }
+
+  void rename(int track, String name) => _db.together(() {
+    _db.execute('UPDATE tracks SET name = ? WHERE id = ?', [name, track]);
+    if (_db.updatedRows > 0) _notes.changed(SyncNotes.track, track);
   });
 
-  void rename(int track, String name) =>
-      _db.execute('UPDATE tracks SET name = ? WHERE id = ?', [name, track]);
-
-  void delete(int track) => _together(() {
+  void delete(int track) => _db.together(() {
     _db
       ..execute('DELETE FROM track_points WHERE track = ?', [track])
       ..execute('DELETE FROM track_paces WHERE track = ?', [track])
       ..execute('DELETE FROM tracks WHERE id = ?', [track]);
+    _notes.deleted(SyncNotes.track, track);
   });
 
   /// In the order they were recorded.
-  List<TrackPoint> points(int track) => [
+  List<TrackPoint> points(int track) => _read(track, -1, 0);
+
+  /// One piece for Karida Cloud, from 0.
+  List<TrackPoint> piece(int track, int piece) =>
+      _read(track, pieceSize, piece * pieceSize);
+
+  List<TrackPoint> _read(int track, int limit, int from) => [
     for (final r in _db.select(
-      'SELECT * FROM track_points WHERE track = ? ORDER BY id',
-      [track],
+      'SELECT * FROM track_points WHERE track = ? ORDER BY id LIMIT ? OFFSET ?',
+      [track, limit, from],
     ))
       TrackPoint(
         part: r['part'] as int,
@@ -166,16 +186,4 @@ class TrackStore {
         seaHeight: r['sea_height'] as double?,
       ),
   ];
-
-  void _together(void Function() work) {
-    _db.execute('BEGIN');
-    try {
-      work();
-      _db.execute('COMMIT');
-    } catch (_) {
-      // A full disk can already have ended it.
-      if (!_db.autocommit) _db.execute('ROLLBACK');
-      rethrow;
-    }
-  }
 }

@@ -21,7 +21,9 @@ class Tracks extends ChangeNotifier {
 
   Track? find(int? id) => _all.where((t) => t.id == id).firstOrNull;
 
-  TrackShape shape(int id) => _shapes[id] ??= TrackShape.of(_store.points(id));
+  TrackShape shape(int id) => (find(id)?.loading ?? false)
+      ? TrackShape.of(_store.points(id))
+      : _shapes[id] ??= TrackShape.of(_store.points(id));
 
   List<TrackPoint> points(int id) => _store.points(id);
 

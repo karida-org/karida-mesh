@@ -5,7 +5,10 @@ import '../radio/radio_snapshot.dart';
 import 'block_store.dart';
 import 'message.dart';
 import 'rules_store.dart';
+import 'sync/sync_notes.dart';
+import 'sync/sync_store.dart';
 import 'team_waypoint_store.dart';
+import 'together.dart';
 import 'track_store.dart';
 import 'waypoint_store.dart';
 
@@ -24,6 +27,7 @@ class MeshStore {
   late final tracks = TrackStore(_db);
   late final blocked = BlockStore(_db);
   late final rules = RulesStore(_db);
+  late final sync = SyncStore(_db);
 
   void _setUp() {
     if (_db.userVersion < 1) {
@@ -118,6 +122,14 @@ class MeshStore {
       ''');
     }
     _db.execute('BEGIN; ${TrackStore.tables} COMMIT;');
+    // After the tables of the tracks, which do not belong to a version.
+    if (_db.userVersion < 9) {
+      _db.together(() {
+        _db.execute(SyncNotes.tables);
+        SyncNotes(_db).addAll();
+        _db.userVersion = 9;
+      });
+    }
     // The app was closed while a message was on its way to the device.
     _db.execute(
       "UPDATE messages SET delivery = 'failed' WHERE delivery = 'sending'",
