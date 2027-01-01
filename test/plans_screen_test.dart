@@ -115,7 +115,14 @@ void main() {
       client: MockClient(FakeCloud().call),
     );
     plans = plansOf(c.kept, cloud, login, log: c.log);
-    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    for (final state in [
+      if (t.binding.lifecycleState == AppLifecycleState.paused)
+        AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(state);
+    }
     await t.pumpWidget(
       AccountScope(
         account,
@@ -145,7 +152,13 @@ void main() {
 
   Future<void> close(WidgetTester t) async {
     await t.pumpWidget(const SizedBox());
-    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(state);
+    }
     plans.dispose();
     account.dispose();
     c.dispose();
