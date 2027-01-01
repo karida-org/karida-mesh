@@ -32,6 +32,10 @@ class KeepAliveService : Service() {
         /** What the service is needed for. */
         private var device = false
         var track: TrackNote? = null
+            set(value) {
+                field = value
+                (MeshApp.screen?.get() as? MainActivity)?.keepPicture()
+            }
 
         /** Remembered, because Android starts the service again without saying what for. */
         fun setDevice(context: Context, on: Boolean) {
