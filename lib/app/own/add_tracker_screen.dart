@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../radio/radio_snapshot.dart';
 import '../app_controller.dart';
+import '../page_width.dart';
 import '../person_list.dart';
 import '../widgets.dart';
 import 'own_trackers.dart';
@@ -30,7 +31,7 @@ class AddTrackerScreen extends StatelessWidget {
     final t = L10n.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.ownAdd)),
-      body: SafeArea(
+      body: PageArea(
         child: ListenableBuilder(
           listenable: c,
           builder: (context, _) {

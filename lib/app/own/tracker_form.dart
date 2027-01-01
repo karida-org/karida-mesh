@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../app_controller.dart';
+import '../page_width.dart';
 import 'own_text.dart';
 import 'own_trackers.dart';
 
@@ -45,7 +46,7 @@ class _TrackerFormState extends State<TrackerForm> {
     final error = Theme.of(context).colorScheme.error;
     return Scaffold(
       appBar: AppBar(title: Text(t.ownEdit)),
-      body: SafeArea(
+      body: PageArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [

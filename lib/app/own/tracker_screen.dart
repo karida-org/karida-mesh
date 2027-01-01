@@ -13,6 +13,7 @@ import '../map/map_buttons.dart';
 import '../map/map_input.dart';
 import '../map/map_settings.dart';
 import '../map/map_text.dart';
+import '../page_width.dart';
 import '../phone.dart';
 import 'own_text.dart';
 import 'own_trackers.dart';
@@ -140,7 +141,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
               ),
             ],
           ),
-          body: SafeArea(
+          body: PageArea(
             child: LayoutBuilder(
               builder: (context, box) => ListView(
                 children: [

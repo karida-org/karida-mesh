@@ -14,6 +14,7 @@ import 'device_line.dart';
 import 'find_screen.dart';
 import 'invite_screen.dart';
 import 'my_device.dart';
+import 'page_width.dart';
 import 'team_text.dart';
 import 'widgets.dart';
 
@@ -190,7 +191,7 @@ class _JoinConfirmScreenState extends State<JoinConfirmScreen> {
         ),
         automaticallyImplyLeading: !_busy,
       ),
-      body: SafeArea(
+      body: PageArea(
         child: ListenableBuilder(
           listenable: c,
           builder: (context, _) => ListView(
