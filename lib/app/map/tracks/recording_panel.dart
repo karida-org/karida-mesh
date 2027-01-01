@@ -22,7 +22,9 @@ class RecordingPanel extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: ListenableBuilder(
       listenable: recorder,
-      builder: (context, _) => low ? _line(context) : _panel(context),
+      builder: (context, _) => low
+          ? PageWidth(heightFactor: 1, child: _line(context))
+          : _panel(context),
     ),
   );
 

@@ -121,12 +121,15 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
     final t = L10n.of(context);
     final language = t.localeName == 'ja' ? 'ja' : 'en';
     final can = widget.areas.online && !_failed && !_far(_zoom);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return Scaffold(
       appBar: AppBar(title: Text(t.chooseArea)),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) {
-            final wide = box.maxWidth > box.maxHeight && box.maxWidth > 560;
+            // The keyboard takes height, but the screen was not turned.
+            final wide =
+                box.maxWidth > box.maxHeight + keyboard && box.maxWidth > 560;
             final choices = SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
               child: PageWidth(child: _choices(t, can)),
