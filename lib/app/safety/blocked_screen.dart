@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../app_controller.dart';
+import '../page_width.dart';
 import '../widgets.dart';
 
 /// Everybody the user has blocked, to undo it. Also people the device has
@@ -15,7 +16,7 @@ class BlockedScreen extends StatelessWidget {
     final t = L10n.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.blockedPeople)),
-      body: SafeArea(
+      body: PageArea(
         child: ListenableBuilder(
           listenable: c,
           builder: (context, _) => c.blocked.isEmpty

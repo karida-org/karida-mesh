@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'chat_view.dart';
+import 'page_width.dart';
 import 'person_list.dart';
 import 'widgets.dart';
 
@@ -32,35 +33,39 @@ class MessagesPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!low) PageTitle(t.tabMessages),
+        if (!low) PageWidth(child: PageTitle(t.tabMessages)),
         if (!low)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: true,
-                  label: _label(t.teamEverybody, c.unseen(c.teamTalk)),
-                ),
-                ButtonSegment(
-                  value: false,
-                  label: _label(
-                    t.toOnePerson,
-                    c.unseenTotal - c.unseen(c.teamTalk),
+          PageWidth(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: true,
+                    label: _label(t.teamEverybody, c.unseen(c.teamTalk)),
                   ),
-                ),
-              ],
-              selected: {team},
-              onSelectionChanged: (s) => onTeam(s.first),
+                  ButtonSegment(
+                    value: false,
+                    label: _label(
+                      t.toOnePerson,
+                      c.unseenTotal - c.unseen(c.teamTalk),
+                    ),
+                  ),
+                ],
+                selected: {team},
+                onSelectionChanged: (s) => onTeam(s.first),
+              ),
             ),
           ),
         if (team && public && !low)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: Text(
-              t.standardChannelNote,
-              style: TextStyle(color: MeshColors.of(context).warning),
+          PageWidth(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: Text(
+                t.standardChannelNote,
+                style: TextStyle(color: MeshColors.of(context).warning),
+              ),
             ),
           ),
         Expanded(
@@ -73,7 +78,7 @@ class MessagesPage extends StatelessWidget {
                   low: tight,
                   visible: visible,
                 )
-              : PersonList(c),
+              : PageWidth(child: PersonList(c)),
         ),
       ],
     );

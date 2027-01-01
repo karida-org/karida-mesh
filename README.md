@@ -1,6 +1,6 @@
 # Karida Mesh
 
-A simple phone app for the Meshtastic devices Karida sells (today the SenseCAP T1000-E). Flutter, iPhone and Android, Japanese and English. App id `jp.karida.mesh`.
+A simple phone app for the Meshtastic devices Karida sells (today the SenseCAP T1000-E). Flutter, iPhone, iPad and Android, Japanese and English. App id `jp.karida.mesh`.
 
 In development, not in the app stores yet. For now it is for a small group of testers on Android. What changed: [CHANGELOG.md](CHANGELOG.md).
 
@@ -111,7 +111,7 @@ An invitation is the standard data of Meshtastic behind our address: `https://ka
 - An iPhone asks for Bluetooth, the camera and the place only once. After a "no" the app offers the settings.
 - The questions are in `ios/Runner/en.lproj` and `ja.lproj`, the English ones also in `Info.plist`. Keep all in step.
 - `ios/Runner/PrivacyInfo.xcprivacy` says which data the app collects. It must agree with the answers in App Store Connect and with the privacy policy.
-- The app is for the iPhone only for now. On an iPad it runs in the iPhone layout.
+- The app runs on the iPhone and on the iPad, there on the full screen and in every orientation. Once a version with iPad support is in the App Store, Apple does not allow taking it back, and the store then wants iPad pictures.
 - `ITSAppUsesNonExemptEncryption` in `Info.plist` is NO. This holds only while the app is not offered in France, see the comment there.
 - A simulator has no Bluetooth. Build for it without signing: `flutter build ios --simulator --debug`
 

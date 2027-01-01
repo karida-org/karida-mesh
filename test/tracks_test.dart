@@ -247,6 +247,40 @@ void main() {
     db.close();
   });
 
+  testWidgets('one line on a wide screen: the buttons stay in the middle', (
+    t,
+  ) async {
+    t.view
+      ..physicalSize = const Size(1000, 400)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final db = MeshStore('${folder.path}/other.db');
+    final r = TrackRecorder(
+      db.tracks,
+      AppLog(File('${folder.path}/other.jsonl')),
+      clock: () => phone.now,
+    );
+    await t.runAsync(r.begin);
+    await r.start();
+    await phone.walk(0);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: MeshTheme.light,
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: Scaffold(body: Column(children: [RecordingPanel(r, low: true)])),
+      ),
+    );
+    final panel = t.getSize(find.byType(RecordingPanel));
+    expect((panel.width, panel.height < 100), (1000, true));
+    final stop = t.getRect(find.byTooltip('Finish'));
+    expect(stop.right, inInclusiveRange(800, 860));
+    await t.pumpWidget(const SizedBox());
+    await r.finish();
+    r.dispose();
+    db.close();
+  });
+
   testWidgets('the bar is on every tab and leads to the map', (t) async {
     await open(t);
     await toMap(t);

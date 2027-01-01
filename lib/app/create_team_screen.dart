@@ -6,6 +6,7 @@ import '../team/new_team.dart';
 import '../team/team_link.dart';
 import 'app_controller.dart';
 import 'join_confirm_screen.dart';
+import 'page_width.dart';
 
 /// Asks for the name of a new team. The next page says what changes.
 class CreateTeamScreen extends StatefulWidget {
@@ -91,7 +92,7 @@ class _CreateTeamScreenState extends State<CreateTeamScreen> {
     final t = L10n.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.createTeam)),
-      body: SafeArea(
+      body: PageArea(
         child: ListenableBuilder(
           listenable: Listenable.merge([c, _field]),
           builder: (context, _) {
