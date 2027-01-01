@@ -153,13 +153,55 @@ void main() {
     expect(cloud.rows, hasLength(2));
   });
 
-  phoneTest('without internet it tries again, less and less often', (
+  phoneTest('without internet it tries again at least every minute', (
     t,
     cloud,
     p,
   ) async {
     p.phone.set('Car');
     p.phone.line.before = (_) => throw BackupProblem(0);
+    await on(t, p);
+    await wait(t, const Duration(seconds: 5));
+    await wait(t, const Duration(seconds: 10));
+    await wait(t, const Duration(seconds: 20));
+    await wait(t, const Duration(seconds: 40));
+    expect(p.asked, hasLength(5));
+    for (var i = 0; i < 10; i++) {
+      await wait(t, const Duration(minutes: 1));
+    }
+    expect(p.asked, hasLength(15));
+
+    p.phone.line.before = null;
+    await wait(t, const Duration(minutes: 1));
+    expect(cloud.rows, hasLength(1));
+    expect(p.backup.failed, isFalse);
+  });
+
+  phoneTest('the long pause of a server error ends with the internet', (
+    t,
+    cloud,
+    p,
+  ) async {
+    p.phone.set('Car');
+    p.phone.line.before = (_) => throw BackupProblem(503);
+    await on(t, p);
+    for (var i = 0; i < 24 * 60; i++) {
+      await t.pump(const Duration(minutes: 1));
+    }
+    p.phone.line.before = (_) => throw BackupProblem(0);
+    await wait(t, BackupController.longestPause);
+    p.asked.clear();
+    await wait(t, const Duration(minutes: 1));
+    expect(p.asked, hasLength(1));
+  });
+
+  phoneTest('after an error of the server it tries less and less often', (
+    t,
+    cloud,
+    p,
+  ) async {
+    p.phone.set('Car');
+    p.phone.line.before = (_) => throw BackupProblem(503);
     await on(t, p);
     expect(p.backup.isOn, isTrue);
     expect(p.backup.failed, isTrue);

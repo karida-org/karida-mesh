@@ -39,6 +39,11 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
   static const firstPause = Duration(seconds: 5);
   static const longestPause = Duration(minutes: 30);
 
+  /// Without an answer from Karida Cloud, mostly because there is no internet.
+  /// A try costs nothing then, and who looks at the app should not wait long
+  /// after the internet is back.
+  static const longestWithoutAnswer = Duration(minutes: 1);
+
   BackupChoice? _choice;
   Timer? _next;
   Duration _pause = firstPause;
@@ -53,6 +58,7 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
   /// The last try did not work. The next one comes by itself.
   bool _failed = false;
   bool get failed => _failed;
+  bool _noAnswer = false;
 
   /// How many Karida Cloud did not take, for example because of its limits.
   int _refused = 0;
@@ -253,9 +259,10 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
     if (_disposed) return;
     _read();
     if (_failed) {
-      _soon(_pause);
+      final most = _noAnswer ? longestWithoutAnswer : longestPause;
+      _soon(_pause < most ? _pause : most);
       final longer = _pause * 2;
-      _pause = longer > longestPause ? longestPause : longer;
+      _pause = longer < most ? longer : most;
       return;
     }
     _pause = firstPause;
@@ -302,6 +309,7 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
       if (_disposed) return;
       // Also a full phone, or an answer nobody expected.
       _failed = true;
+      _noAnswer = e is BackupProblem && e.status == 0;
       _logProblem('backup_waits', e);
     }
     onArrived?.call();

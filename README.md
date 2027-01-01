@@ -103,7 +103,7 @@ flutter run --dart-define-from-file=cloud.json   # git ignores this file
 Only with `"CLOUD_BACKUP": "true"` next to the three settings of the account. Before a build with it goes to anybody, also to testers, the server needs its functions, and the privacy policy, the store texts, the data safety form and the declaration about the location have to say it.
 
 - Nothing is sent before the person has answered the question after the sign-in. The switch is on at first, but off if somebody else was signed in on this phone before. This is in the table `backup_choice`.
-- `BackupController` decides when it runs: when the app comes to the front, 3 seconds after a change, and when the app is left with a change that is not saved yet. After an error it waits longer each time, from 5 seconds to 30 minutes.
+- `BackupController` decides when it runs: when the app comes to the front, 3 seconds after a change, and when the app is left with a change that is not saved yet. After an error it waits longer each time, from 5 seconds to 30 minutes, or to one minute if there was no answer, for example without internet.
 - `lib/data/sync/` does the exchange and knows nothing of screens or of the sign-in.
 - If the saved data was deleted, from any phone, all phones switch saving off and keep what they have. None fills a new backup by itself.
 - The page never says "all saved" while something is waiting.
