@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
+import '../../page_width.dart';
 import 'track_actions.dart';
 import 'track_figures.dart';
 import 'track_recorder.dart';
@@ -83,49 +84,52 @@ class RecordingPanel extends StatelessWidget {
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          TrackFigures(recorder.time, recorder.metres),
-          if (note != null)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                note,
-                style: TextStyle(color: MeshColors.of(context).warning),
-              ),
-            ),
-          // Calm: nothing is wrong.
-          if (note == null && calm != null)
-            Text(calm, style: TextStyle(color: MeshColors.of(context).muted)),
-          Row(
-            spacing: 12,
-            children: [
-              Expanded(
-                child: _runs
-                    ? OutlinedButton.icon(
-                        onPressed: () => _pauseOrGoOn(context),
-                        icon: const Icon(Icons.pause_rounded),
-                        label: Text(t.trackPause),
-                      )
-                    : FilledButton.icon(
-                        onPressed: () => _pauseOrGoOn(context),
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: Text(t.trackContinue),
-                      ),
-              ),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => finishTrack(context, recorder),
-                  icon: const Icon(Icons.stop_rounded),
-                  label: Text(t.trackFinish),
+      child: PageWidth(
+        heightFactor: 1,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            TrackFigures(recorder.time, recorder.metres),
+            if (note != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  note,
+                  style: TextStyle(color: MeshColors.of(context).warning),
                 ),
               ),
-            ],
-          ),
-        ],
+            // Calm: nothing is wrong.
+            if (note == null && calm != null)
+              Text(calm, style: TextStyle(color: MeshColors.of(context).muted)),
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: _runs
+                      ? OutlinedButton.icon(
+                          onPressed: () => _pauseOrGoOn(context),
+                          icon: const Icon(Icons.pause_rounded),
+                          label: Text(t.trackPause),
+                        )
+                      : FilledButton.icon(
+                          onPressed: () => _pauseOrGoOn(context),
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: Text(t.trackContinue),
+                        ),
+                ),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => finishTrack(context, recorder),
+                    icon: const Icon(Icons.stop_rounded),
+                    label: Text(t.trackFinish),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

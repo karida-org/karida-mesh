@@ -5,13 +5,17 @@ const double pageMaxWidth = 720;
 
 /// Keeps [child] readable in the middle of a wide screen.
 class PageWidth extends StatelessWidget {
-  const PageWidth({required this.child, super.key});
+  const PageWidth({required this.child, this.heightFactor, super.key});
 
   final Widget child;
+
+  /// 1 for a panel that is only as tall as its content.
+  final double? heightFactor;
 
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.topCenter,
+    heightFactor: heightFactor,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: pageMaxWidth),
       child: SizedBox(width: double.infinity, child: child),

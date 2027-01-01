@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/mesh_theme.dart';
+import '../page_width.dart';
 import 'geo.dart';
 import 'map_buttons.dart';
 import 'map_input.dart';
@@ -128,7 +129,7 @@ class _AreaNewScreenState extends State<AreaNewScreen> {
             final wide = box.maxWidth > box.maxHeight && box.maxWidth > 560;
             final choices = SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-              child: _choices(t, can),
+              child: PageWidth(child: _choices(t, can)),
             );
             return Flex(
               direction: wide ? Axis.horizontal : Axis.vertical,
