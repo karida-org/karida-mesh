@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/track.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
+import '../../page_width.dart';
 import '../../widgets.dart';
 import '../map_input.dart';
 import '../map_settings.dart';
@@ -53,7 +54,7 @@ class TracksScreen extends StatelessWidget {
     final t = L10n.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.tracks)),
-      body: SafeArea(
+      body: PageArea(
         child: Column(
           children: [
             Expanded(

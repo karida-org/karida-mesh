@@ -7,6 +7,7 @@ import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
 import '../../app_controller.dart';
+import '../../page_width.dart';
 import '../../safety/chat_rules.dart';
 import '../../team_text.dart';
 import '../geo.dart';
@@ -191,7 +192,7 @@ class _WaypointFormState extends State<WaypointForm> {
         appBar: AppBar(
           title: Text(widget.old == null ? t.newWaypoint : t.editWaypoint),
         ),
-        body: SafeArea(
+        body: PageArea(
           child: LayoutBuilder(
             builder: (context, box) {
               // The keyboard on a phone on its side leaves very little.

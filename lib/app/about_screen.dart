@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import '../report/error_reports.dart';
 import '../theme/mesh_theme.dart';
+import 'page_width.dart';
 import 'phone.dart';
 import 'safety/chat_rules.dart';
 import 'safety/report_message.dart';
@@ -27,7 +28,7 @@ class _AboutScreenState extends State<AboutScreen> {
     final muted = TextStyle(color: MeshColors.of(context).muted);
     return Scaffold(
       appBar: AppBar(title: Text(t.aboutApp)),
-      body: SafeArea(
+      body: PageArea(
         child: FutureBuilder(
           future: _version,
           builder: (context, version) => ListView(

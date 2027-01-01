@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../radio/ble_mesh_link.dart';
 import '../theme/mesh_theme.dart';
 import 'my_device.dart';
+import 'page_width.dart';
 import 'phone.dart';
 
 /// Searches for devices nearby and returns the chosen one.
@@ -131,7 +132,7 @@ class _FindScreenState extends State<FindScreen> {
     );
     return Scaffold(
       appBar: AppBar(title: Text(t.findDevice)),
-      body: SafeArea(
+      body: PageArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [

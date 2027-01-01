@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/track.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../page_width.dart';
 import '../geo.dart';
 import '../gpx/gpx.dart';
 import '../gpx/share_gpx.dart';
@@ -125,30 +126,32 @@ class _TrackScreenState extends State<TrackScreen> {
                           : _map(t, box.biggest),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 16,
-                      children: [
-                        Text(trackSpan(t, _track)),
-                        TrackFigures(_track.time, _track.metres),
-                        if (_track.loading && !empty) Text(t.trackPart),
-                        OutlinedButton.icon(
-                          onPressed: empty
-                              ? null
-                              : () => Navigator.pop(context, true),
-                          icon: const Icon(Icons.map_outlined),
-                          label: Text(t.showOnMap),
-                        ),
-                        Builder(
-                          builder: (button) => OutlinedButton.icon(
-                            onPressed: empty ? null : () => _share(button),
-                            icon: const Icon(Icons.share_outlined),
-                            label: Text(t.shareGpx),
+                  PageWidth(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 16,
+                        children: [
+                          Text(trackSpan(t, _track)),
+                          TrackFigures(_track.time, _track.metres),
+                          if (_track.loading && !empty) Text(t.trackPart),
+                          OutlinedButton.icon(
+                            onPressed: empty
+                                ? null
+                                : () => Navigator.pop(context, true),
+                            icon: const Icon(Icons.map_outlined),
+                            label: Text(t.showOnMap),
                           ),
-                        ),
-                      ],
+                          Builder(
+                            builder: (button) => OutlinedButton.icon(
+                              onPressed: empty ? null : () => _share(button),
+                              icon: const Icon(Icons.share_outlined),
+                              label: Text(t.shareGpx),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
