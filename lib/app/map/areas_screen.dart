@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/mesh_theme.dart';
+import '../page_width.dart';
 import '../widgets.dart';
 import 'area_new_screen.dart';
 import 'geo.dart';
@@ -44,7 +45,7 @@ class _AreasScreenState extends State<AreasScreen> {
     final t = L10n.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.offlineMaps)),
-      body: SafeArea(
+      body: PageArea(
         child: ListenableBuilder(
           listenable: areas,
           builder: (context, _) => Column(

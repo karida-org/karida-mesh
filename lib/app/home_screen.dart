@@ -18,6 +18,7 @@ import 'map/tracks/track_actions.dart';
 import 'map/tracks/track_bar.dart';
 import 'map/tracks/track_recorder.dart';
 import 'messages_page.dart';
+import 'page_width.dart';
 import 'person_list.dart';
 import 'team_page.dart';
 import 'team_text.dart';
@@ -285,8 +286,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       team: _team,
                       onTeam: (v) => setState(() => _team = v),
                     ),
-                    TeamPage(c),
-                    DevicesPage(c),
+                    PageWidth(child: TeamPage(c)),
+                    PageWidth(child: DevicesPage(c)),
                   ],
                 ),
               ),

@@ -6,6 +6,7 @@ import '../team/new_team.dart';
 import '../team/team_link.dart';
 import 'app_controller.dart';
 import 'join_confirm_screen.dart';
+import 'page_width.dart';
 import 'qr_scanner.dart';
 import 'team_text.dart';
 
@@ -61,7 +62,7 @@ class _JoinScreenState extends State<JoinScreen> {
     final t = L10n.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.joinTeam)),
-      body: SafeArea(
+      body: PageArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [

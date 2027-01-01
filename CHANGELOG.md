@@ -4,6 +4,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- iPad (not released yet): the app uses the whole screen. On wide screens, also on Android tablets and on a phone held sideways, text, lists and buttons stay in the middle and the map fills the screen
 - Repaired: when you came back to the app during a recording, it first showed the time and distance from when you left it. On Android 13 and newer, the list of open apps therefore shows no picture of the app during a recording, also while it is paused
 - Repaired: in rare cases on a busy phone, the app said it could not confirm a change on your device, although the change was saved
 

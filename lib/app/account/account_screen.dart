@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../page_width.dart';
 import 'account_controller.dart';
 import 'account_parts.dart';
 import 'delete_account.dart';
@@ -15,7 +16,7 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(L10n.of(context).account)),
-    body: SafeArea(
+    body: PageArea(
       child: ListenableBuilder(
         listenable: account,
         builder: (context, _) => ListView(
