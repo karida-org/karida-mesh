@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/mesh_theme.dart';
+import '../page_width.dart';
 
 /// Covers the lower part of the map and tells about one thing on it.
 class MapPanel extends StatelessWidget {
@@ -26,42 +27,45 @@ class MapPanel extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: MeshColors.of(context).heading,
+      child: PageWidth(
+        heightFactor: 1,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: MeshColors.of(context).heading,
+                          ),
                         ),
-                      ),
-                      ...lines,
-                    ],
+                        ...lines,
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              IconButton.filledTonal(
-                onPressed: onClose,
-                tooltip: L10n.of(context).close,
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
-          ),
-          ...children,
-        ],
+                IconButton.filledTonal(
+                  onPressed: onClose,
+                  tooltip: L10n.of(context).close,
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            ...children,
+          ],
+        ),
       ),
     ),
   );

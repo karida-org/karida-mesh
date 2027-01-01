@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../../radio/radio_snapshot.dart';
 import '../../theme/mesh_theme.dart';
 import '../app_controller.dart';
+import '../page_width.dart';
 
 /// Says what blocking does and what it cannot do, then blocks.
 Future<void> askToBlock(BuildContext context, AppController c, int num) async {
@@ -49,22 +50,24 @@ class BlockedNote extends StatelessWidget {
     final t = L10n.of(context);
     return Material(
       color: Theme.of(context).cardTheme.color,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
-          children: [
-            if (!low)
-              Text(
-                t.blockedNote,
-                style: TextStyle(color: MeshColors.of(context).muted),
+      child: PageWidth(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              if (!low)
+                Text(
+                  t.blockedNote,
+                  style: TextStyle(color: MeshColors.of(context).muted),
+                ),
+              OutlinedButton(
+                onPressed: () => c.unblock(num),
+                child: Text(t.unblock),
               ),
-            OutlinedButton(
-              onPressed: () => c.unblock(num),
-              child: Text(t.unblock),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

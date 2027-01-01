@@ -106,6 +106,8 @@ void main() {
       100,
       scrollable: find.byType(Scrollable).last,
     );
+    await t.ensureVisible(find.text(button));
+    await t.pump();
     await t.tap(find.text(button));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));

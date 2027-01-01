@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
+import '../../page_width.dart';
 import '../geo.dart';
 import 'found_place.dart';
 
@@ -119,7 +120,7 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
         ),
       ),
-      body: SafeArea(
+      body: PageArea(
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.symmetric(vertical: 8),
