@@ -4,7 +4,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
-## 0.2.0 (2027-01-02)
+## 0.2.0 (2027-01-01)
 
 - Record your track on Android: start it under "Records" on the map, pause, continue and finish, also in the notification and with the screen off. Every position that counts is saved at once. After a crash, an update or a restart of the phone you can continue or finish it. Your tracks are on the map and in a list, with date, distance and time. They stay on the phone, unless you share one as a GPX file
 - The line at the top shows the name of your device. A tap opens its battery, team, model and firmware. If it is not connected, one tap on "Connect" is enough
