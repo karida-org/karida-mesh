@@ -66,6 +66,8 @@ Then for every upload:
 
 `tool/play_upload.sh --status` shows what is in the internal test and changes nothing.
 
+If `--publish-draft` is refused because of a foreground service, the version uses a type of foreground service (`foregroundServiceType` in `AndroidManifest.xml`) that Google Play does not know of this app yet. This was so with 0.2.0, the first version that records tracks. The script cannot answer this: start the release once in Play Console, which asks what the service is for and wants the link to a short video of it. Prepare both before the upload of such a version. The answers are for the maintainer to confirm.
+
 ### Automatic protection
 
 In Play Console, check the label next to the uploaded bundle before you start the release: it has to say "Automatic protection is off". With the installer check on, Google adds its own closed code to the app. It was switched off for the whole app on 2026-12-30.
