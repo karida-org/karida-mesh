@@ -121,7 +121,7 @@ class WhereSheet extends StatelessWidget {
           spacing: 8,
           children: [
             if (a.asks.isNotEmpty) Text(_asked(context, t, a)),
-            if (a.waits && a.result != AskResult.noPlace) ...[
+            if (a.waits) ...[
               Text(t.whereWaiting, style: _big),
               Text(
                 t.whereMinute,

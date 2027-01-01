@@ -52,9 +52,13 @@ class PlaceAsk {
   /// The answer came over the internet (MQTT), and not only by radio.
   bool viaInternet = false;
 
-  bool get waits => !over && next == null;
+  /// An answer can still come to the last request.
+  bool get waits => !over && next == null && !_refused;
   final _ids = <int>{};
   int _failed = 0;
+
+  /// The last request was answered, without a position.
+  bool _refused = false;
   DateTime? _until;
 }
 
@@ -185,8 +189,8 @@ class PlaceRequests extends ChangeNotifier {
       if (ready && next != null && now.difference(next) > forget) {
         a
           ..over = true
-          ..next = null
-          ..result = AskResult.notSent;
+          ..next = null;
+        if (a.result == AskResult.nothing) a.result = AskResult.notSent;
         changed = true;
       }
     }
@@ -234,6 +238,7 @@ class PlaceRequests extends ChangeNotifier {
       .._ids.add(id)
       ..asks.add(now)
       ..next = null
+      .._refused = false
       ..result = a.result == AskResult.notSent ? AskResult.nothing : a.result
       .._until = now.add(patience);
     notifyListeners();
@@ -262,8 +267,8 @@ class PlaceRequests extends ChangeNotifier {
       if (++a._failed >= tries) {
         a
           ..over = true
-          ..next = null
-          ..result = AskResult.notSent;
+          ..next = null;
+        if (a.result == AskResult.nothing) a.result = AskResult.notSent;
       }
     } finally {
       _sending = false;
@@ -330,7 +335,7 @@ class PlaceRequests extends ChangeNotifier {
     }
     if (mine) _answers[p.from] = DateTime.now();
     if (place == null) {
-      if (mine) _report(a, AskResult.noPlace);
+      if (mine) _noPlace(a);
       return;
     }
     // It may also send its position by itself. But a packet can have waited in
@@ -372,8 +377,13 @@ class PlaceRequests extends ChangeNotifier {
       // Can come before the answer. So it still waits for that.
       if (a.result == AskResult.nothing) _report(a, AskResult.resting);
     } else if (error == Routing_Error.NO_RESPONSE) {
-      _report(a, AskResult.noPlace);
+      _noPlace(a);
     }
+  }
+
+  void _noPlace(PlaceAsk a) {
+    a._refused = true;
+    _report(a, AskResult.noPlace);
   }
 
   static const _refusals = {

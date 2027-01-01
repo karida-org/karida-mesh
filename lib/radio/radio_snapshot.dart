@@ -102,6 +102,8 @@ class RadioSnapshot {
   final nodes = <int, Peer>{};
 
   /// The channel our device uses for a message to one person.
+  /// It keeps this number when the channels change, until it hears the name of
+  /// the person again. So the app must not correct it.
   final channelOf = <int, int>{};
   int messages = 0;
 
@@ -155,17 +157,9 @@ class RadioSnapshot {
 
   /// All channels, read again later.
   void takeChannels(List<Channel> all) {
-    final before = {for (final c in channels.values) c.index: c.id};
     _channels.clear();
     channels.clear();
     all.forEach(_addChannel);
-    // A team can have another number now.
-    final now = {for (final c in channels.values) c.id: c.index};
-    final moved = channelOf.map((who, i) => MapEntry(who, now[before[i]]));
-    channelOf.clear();
-    moved.forEach((who, i) {
-      if (i != null) channelOf[who] = i;
-    });
   }
 
   void _addChannel(Channel c) {

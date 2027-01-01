@@ -214,7 +214,7 @@ void main() {
     expect(own(seen: false).hasLocationSource(), isFalse);
   });
 
-  test('follows a team that gets another number', () {
+  test('uses the number the device keeps, also after a change of teams', () {
     make();
     Channel team(int index, int key) => Channel(
       index: index,
@@ -223,9 +223,27 @@ void main() {
     );
     final data = RadioSnapshot()
       ..takeChannels([team(0, 1), team(1, 2), team(2, 3)]);
-    data.channelOf.addAll({7: 1, 8: 2});
+    data.channelOf[7] = 1;
     data.takeChannels([team(0, 1), team(1, 3)]);
-    expect(data.channelOf, {8: 1});
+    expect(data.channelOf, {7: 1});
+  });
+
+  test('waits again after an answer without a position', () async {
+    link.placeAnswer = PlaceAnswer.unknown;
+    make();
+    // Written down at each change, so a slow computer does not miss one.
+    final waits = <(int, AskResult), bool>{};
+    r.addListener(() {
+      final a = r.of(dog)!;
+      waits.putIfAbsent((a.asks.length, a.result), () => a.waits);
+      if (a.result == AskResult.noPlace) link.placeAnswer = PlaceAnswer.silent;
+    });
+    r.ask(dog);
+    await until(() => r.of(dog)!.over);
+    expect(waits[(1, AskResult.nothing)], isTrue);
+    expect(waits[(1, AskResult.noPlace)], isFalse);
+    expect(waits[(2, AskResult.noPlace)], isTrue);
+    expect(r.of(dog)!.result, AskResult.noPlace);
   });
 
   test('never asks the own device', () {
