@@ -288,7 +288,7 @@ void main() {
     expect(map(t).pins.map((p) => (p.name, p.team)), [
       ('Car', false),
       ('Lunch', false),
-      (l.planOldPlace, true),
+      (l.planOldPlaceOf('Lunch'), true),
     ]);
     expect(onAir(), hasLength(1));
     await t.binding.handlePopRoute(); // The panel covers the bar.
@@ -328,6 +328,68 @@ void main() {
     await close(t);
   });
 
+  testWidgets('the panel stays with its point', (t) async {
+    await open(t, device: true);
+    await showRidge(t);
+    await tapPin(t, 'Lunch');
+    await tap(t, l.sendToTeam);
+    await tap(t, l.send);
+    await wait(t, () => onAir().isNotEmpty);
+    drawRidge(lat: 35.46);
+    plans.refresh();
+    await settle(t);
+
+    // Sent again from the old place, which is then gone.
+    await tapPin(t, l.planOldPlaceOf('Lunch'));
+    expect(map(t).selectedPin, map(t).pins.last.id);
+    await tap(t, l.sendAgain);
+    await tap(t, l.send);
+    await wait(t, () => onAir().length == 2);
+    await settle(t);
+    expect(find.text(l.planMoved), findsNothing);
+    expect(find.text(l.waypointSent), findsOneWidget);
+    expect(map(t).selectedPin, map(t).pins.last.id);
+
+    // Closed means closed, also when the plan changes once more.
+    await t.binding.handlePopRoute();
+    await settle(t);
+    drawRidge(lat: 35.47);
+    plans.refresh();
+    await settle(t);
+    expect(map(t).selectedPin, isNull);
+
+    // Removed from the plan while its panel is open.
+    await tapPin(t, 'Lunch');
+    drawRidge(hut: false);
+    plans.refresh();
+    await settle(t);
+    expect(find.text(l.planPointGone), findsOneWidget);
+    cloud.rows.clear();
+    plans.refresh();
+    await settle(t);
+    expect(map(t).plan, isNull);
+    expect(find.text(l.planNotHere), findsOneWidget);
+
+    // One that was never sent has nothing left to show.
+    drawRidge();
+    plans.refresh();
+    await settle(t);
+    expect(map(t).plan, isNull);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    await showRidge(t);
+    await tapPin(t, 'Car');
+    cloud.draw('1', 'Ridge walk', day: '2999-01-16');
+    plans.refresh();
+    await settle(t);
+    expect(map(t).selectedPin, isNull);
+    drawRidge();
+    plans.refresh();
+    await settle(t);
+    expect(map(t).selectedPin, isNull);
+    await close(t);
+  });
+
   testWidgets('signed out with a sent point and an open plan', (t) async {
     await open(t, device: true);
     await showRidge(t);
@@ -343,6 +405,7 @@ void main() {
     c.openWaypoint.value = onAir().single.id;
     await settle(t);
     expect(find.text('Ridge walk'), findsNothing);
+    expect(find.text(l.planNotHere), findsOneWidget);
     expect(find.text(l.deleteForTeam), findsOneWidget);
     // Back again: it is the same point.
     login.become('a');

@@ -57,7 +57,7 @@ class PlanMapCard extends StatelessWidget {
     SavedArea? saved,
   ) {
     final language = t.localeName == 'ja' ? 'ja' : 'en';
-    if (saved != null && saved.ready) {
+    if (area.isSaved(areas)) {
       return [_line(context, t.planMapHere, ok: true)];
     }
     if (saved != null && saved.running) {

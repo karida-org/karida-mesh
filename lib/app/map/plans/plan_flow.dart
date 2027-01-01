@@ -23,7 +23,10 @@ class PlanFlow extends ChangeNotifier {
     _plans = v?..addListener(notifyListeners);
   }
 
+  /// The open plan, and the thing with the open panel: one of its points, or
+  /// what the team has under this number.
   String? _id, _point;
+  int? _sent;
 
   /// Null also if it was deleted in Karida Cloud, or the person signed out.
   Plan? get plan => _plans?.find(_id);
@@ -31,25 +34,53 @@ class PlanFlow extends ChangeNotifier {
   /// The point with the open panel.
   PlanPoint? get point => plan?.point(_point);
 
+  /// With the open panel: what the team has, where the plan has nothing.
+  TeamWaypoint? get sent =>
+      _sent == null ? null : left.where((w) => w.own == _sent).firstOrNull;
+
+  bool get hasPanel => point != null || sent != null;
+
+  /// Call it before each look. The plan or the team's waypoint may have
+  /// changed: the panel then shows the same point in its new state, and never
+  /// opens by itself later.
+  void settle() {
+    if (_sent case final own? when sent == null) {
+      _sent = null;
+      _point = c.sentToTeamAs(own) == null ? null : pointOf(own)?.id;
+    } else if (_point case final id? when point == null) {
+      _sent = _plans?.numberOf(_id ?? '', id);
+      _point = null;
+      if (sent == null) _sent = null;
+    }
+    if (_id != null && plan == null) _id = null;
+  }
+
   void show(String id) {
     _id = id;
-    _point = null;
+    _point = _sent = null;
     notifyListeners();
   }
 
   void close() {
-    _id = _point = null;
+    _id = _point = _sent = null;
     notifyListeners();
   }
 
   void choose(String point) {
     _point = point;
+    _sent = null;
     notifyListeners();
   }
 
-  void closePoint() {
-    if (_point == null) return;
+  void chooseSent(int own) {
+    _sent = own;
     _point = null;
+    notifyListeners();
+  }
+
+  void closePanel() {
+    if (_point == null && _sent == null) return;
+    _point = _sent = null;
     notifyListeners();
   }
 
@@ -90,13 +121,14 @@ class PlanFlow extends ChangeNotifier {
         Pin(
           Pin.teamId(w.id),
           Spot(w.lat, w.lon),
-          name: t.planOldPlace,
+          name: w.name.isEmpty ? t.planOldPlace : t.planOldPlaceOf(w.name),
           kind: w.kind,
           team: true,
         ),
   ];
 
   int? get selectedPin {
+    if (sent case final w?) return Pin.teamId(w.id);
     final at = plan?.points.indexWhere((p) => p.id == _point) ?? -1;
     return at < 0 ? null : Pin.planId(at);
   }

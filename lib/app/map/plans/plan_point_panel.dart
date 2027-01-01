@@ -62,7 +62,7 @@ class PlanPointPanel extends StatelessWidget {
     final failed = message?.delivery == Delivery.failed;
     final warning = switch ((now, sent)) {
       (_, null) => null,
-      (null, _) => plan == null ? null : t.planPointGone,
+      (null, _) => plan == null ? t.planNotHere : t.planPointGone,
       (final now?, final sent?) when sent.isElsewhere(now) => t.planMoved,
       _ when old => t.planSentChanged,
       _ when failed => t.maybeNotThere,

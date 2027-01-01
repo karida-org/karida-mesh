@@ -84,7 +84,9 @@ Future<void> main() async {
           c.log,
           account: account,
           person: () => account.person,
-          signedOut: () => account.isSignedOut,
+          hasLeft: (whose) =>
+              account.isSignedOut ||
+              (account.userId != null && account.userId != whose),
         );
   runApp(
     AccountScope(

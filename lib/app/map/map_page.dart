@@ -13,6 +13,7 @@ import '../../radio/radio_snapshot.dart';
 import '../app_controller.dart';
 import '../person_list.dart';
 import '../phone.dart';
+import '../account/account_scope.dart';
 import '../plans/plan_text.dart';
 import '../plans/plans_scope.dart';
 import '../plans/plans_screen.dart';
@@ -294,7 +295,7 @@ class _MapPageState extends State<MapPage> {
 
   void _select(Peer p) {
     _tracks.close();
-    _plans.closePoint();
+    _plans.closePanel();
     setState(() {
       _selected = p.num;
       _pin = null;
@@ -335,7 +336,7 @@ class _MapPageState extends State<MapPage> {
 
   void _close() {
     _tracks.close();
-    _plans.closePoint();
+    _plans.closePanel();
     if (_selected == null && _pin == null && _found == null) return;
     setState(() {
       _selected = _pin = null;
@@ -354,7 +355,7 @@ class _MapPageState extends State<MapPage> {
     );
     if (place == null || !mounted) return;
     _tracks.close();
-    _plans.closePoint();
+    _plans.closePanel();
     setState(() {
       _selected = _pin = null;
       _found = place;
@@ -379,7 +380,7 @@ class _MapPageState extends State<MapPage> {
 
   void _selectAt(int pin, Spot at) {
     _tracks.close();
-    _plans.closePoint();
+    _plans.closePanel();
     setState(() {
       _selected = null;
       _pin = pin;
@@ -405,7 +406,7 @@ class _MapPageState extends State<MapPage> {
       final point = _plans.pointOf(w.own!);
       return point != null && !w.isElsewhere(_plans.waypoint(point))
           ? _selectPoint(point)
-          : _selectTeam(widget.c.sentToTeamAs(w.own!) ?? w);
+          : _selectSent(w);
     }
     final ours = w.own == null ? null : _waypoints.find(w.own);
     ours == null ? _selectTeam(w) : _selectPin(ours);
@@ -447,7 +448,11 @@ class _MapPageState extends State<MapPage> {
       mayRecord: TrackPhone.supported && !_tracks.records,
       plans: switch (_plans.plans) {
         null => null,
-        final plans => aboutPlans(L10n.of(context), plans),
+        final plans => aboutPlans(
+          L10n.of(context),
+          plans,
+          AccountScope.of(context)?.state,
+        ),
       },
     );
     // The next page covers the map, and then the own place is gone.
@@ -490,6 +495,13 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+  /// What the team has of a plan.
+  void _selectSent(TeamWaypoint w) {
+    _close();
+    _plans.chooseSent(w.own!);
+    _reveal(Spot(w.lat, w.lon));
+  }
+
   void _selectPoint(PlanPoint p) {
     _close();
     _plans.choose(p.id);
@@ -508,7 +520,8 @@ class _MapPageState extends State<MapPage> {
     if (!await widget.c.endWaypoint(w)) _say((t) => t.deleteTeamFailed);
   }
 
-  Widget _pointPanel(TeamWaypoint? left) {
+  Widget _pointPanel() {
+    final left = _plans.sent;
     final from = left == null
         ? (_plans.plan!, _plans.point)
         : _plans.plans?.origin(left.own!);
@@ -555,7 +568,7 @@ class _MapPageState extends State<MapPage> {
 
   void _onTrack() {
     _stopWaiting();
-    _plans.closePoint();
+    _plans.closePanel();
     setState(() {
       _selected = _pin = null;
       _found = null;
@@ -760,17 +773,14 @@ class _MapPageState extends State<MapPage> {
           if (!w.hidden && w.own == null) w,
       ];
       final teamPin = team.where((w) => Pin.teamId(w.id) == _pin).firstOrNull;
-      final left = _plans.left;
-      final leftPin = left.where((w) => Pin.teamId(w.id) == _pin).firstOrNull;
-      final point = _plans.point;
+      _plans.settle();
       final found = _found;
       final track = _tracks.chosen;
       final panel =
           chosen != null ||
           pin != null ||
           teamPin != null ||
-          leftPin != null ||
-          point != null ||
+          _plans.hasPanel ||
           found != null ||
           track != null;
       final radius = chosen?.place!.radius;
@@ -809,9 +819,8 @@ class _MapPageState extends State<MapPage> {
                       ..._plans.pins(t),
                     ],
                     selectedPin:
-                        pin == null && teamPin == null && leftPin == null
-                        ? _plans.selectedPin
-                        : _pin,
+                        _plans.selectedPin ??
+                        (pin == null && teamPin == null ? null : _pin),
                     found: found == null ? null : (found.at, found.title(t)),
                     onPin: (id) {
                       if (_waypoints.find(id) case final w?) {
@@ -820,10 +829,10 @@ class _MapPageState extends State<MapPage> {
                         _selectPoint(p);
                       } else if ([
                             ...team,
-                            ...left,
+                            ..._plans.left,
                           ].where((w) => Pin.teamId(w.id) == id).firstOrNull
                           case final w?) {
-                        _selectTeam(w);
+                        w.isOfPlan ? _selectSent(w) : _selectTeam(w);
                       }
                     },
                     onHold: _onHold,
@@ -958,8 +967,8 @@ class _MapPageState extends State<MapPage> {
                                   ),
                                 ),
                               )
-                            : leftPin != null || point != null
-                            ? _pointPanel(leftPin)
+                            : _plans.hasPanel
+                            ? _pointPanel()
                             : teamPin != null
                             ? TeamWaypointPanel(
                                 teamPin,

@@ -44,6 +44,17 @@ class PlanArea {
     return best;
   }
 
+  /// Each spot is in a map that is ready, in one or in several.
+  bool isSaved(SavedAreas areas) {
+    final ready = [
+      for (final a in areas.all)
+        if (a.ready) a.plan,
+    ];
+    return spots.every(
+      (s) => ready.any((a) => inSquare(s, a.centre, a.km * 1000)),
+    );
+  }
+
   AreaPlan plan(String name) {
     final made = DateTime.now();
     return AreaPlan(

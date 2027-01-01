@@ -20,7 +20,7 @@ class PlansController extends ChangeNotifier with WidgetsBindingObserver {
     this._log, {
     required this._account,
     required this.person,
-    required this.signedOut,
+    required this.hasLeft,
     this.clock = DateTime.now,
   }) {
     _read();
@@ -35,9 +35,10 @@ class PlansController extends ChangeNotifier with WidgetsBindingObserver {
   /// Who is signed in now, with a complete account.
   final String? Function() person;
 
-  /// The person has signed out. Not if the server ended the login, or the
-  /// phone could not read it: somebody outdoors still needs the plans.
-  final bool Function() signedOut;
+  /// This person has signed out, or somebody else has signed in. Not if the
+  /// server ended the login, or the phone could not read it: somebody outdoors
+  /// still needs the plans.
+  final bool Function(String person) hasLeft;
 
   static const firstPause = Duration(seconds: 5);
   static const longestPause = Duration(minutes: 30);
@@ -128,6 +129,10 @@ class PlansController extends ChangeNotifier with WidgetsBindingObserver {
     return plan == null ? null : (plan, plan.point(from!.key.point));
   }
 
+  /// The number of a point that was sent before.
+  int? numberOf(String plan, String point) =>
+      _numbers[(plan: plan, point: point)];
+
   // When it runs.
 
   void begin() {
@@ -146,7 +151,7 @@ class PlansController extends ChangeNotifier with WidgetsBindingObserver {
     if (_disposed) return;
     final before = _who;
     _who = person();
-    if (_whose != null && (signedOut() || (_who != null && _who != _whose))) {
+    if (_whose case final whose? when hasLeft(whose)) {
       try {
         _store.clear();
         _log.add('plans_removed');

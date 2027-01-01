@@ -83,11 +83,13 @@ class PlanCloud {
 
 /// The login of the phone.
 class Login extends ChangeNotifier {
-  String? person = 'a';
+  String? person = 'a', user = 'a';
   bool signedOut = false;
 
-  void become(String? who, {bool out = false}) {
-    person = who;
+  /// Without [ready] the account is not complete.
+  void become(String? who, {bool out = false, bool ready = true}) {
+    user = who;
+    person = ready ? who : null;
     signedOut = out;
     notifyListeners();
   }
@@ -111,6 +113,7 @@ PlansController plansOf(
   log ?? AppLog(null),
   account: login,
   person: () => login.person,
-  signedOut: () => login.signedOut,
+  hasLeft: (whose) =>
+      login.signedOut || (login.user != null && login.user != whose),
   clock: clock,
 );

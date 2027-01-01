@@ -25,7 +25,10 @@ class PlanBar extends StatelessWidget {
     final m = MeshColors.of(context);
     final when = checked == null
         ? null
-        : DateFormat.MMMMd(t.localeName).add_Hm().format(checked!);
+        : [
+            DateFormat.MMMMd(t.localeName).format(checked!),
+            DateFormat.Hm(t.localeName).format(checked!),
+          ].join(t.localeName == 'ja' ? ' ' : ', ');
     return Material(
       color: Theme.of(context).cardTheme.color,
       shape: RoundedRectangleBorder(

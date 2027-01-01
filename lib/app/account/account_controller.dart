@@ -82,9 +82,15 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
       state == AccountState.signedOut && _endedEmail != null;
   String? _endedEmail;
 
+  /// There is a login on the phone, but not one this version understands.
+  bool _damaged = false;
+
   /// For sure: not if the phone could not read the login.
   bool get isSignedOut =>
-      state == AccountState.signedOut && !signInAgain && !_unread;
+      state == AccountState.signedOut && !signInAgain && !_unread && !_damaged;
+
+  /// Also while the account is not complete yet.
+  String? get userId => _auth.currentSession?.user.id;
 
   AccountSetup _setup = AccountSetup.done;
   AccountSetup get setup => _setup;
@@ -171,6 +177,7 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
         await _auth.setInitialSession(jsonEncode(session));
       }
     } catch (e) {
+      _damaged = true;
       log.add('account_not_read', {'reason': '${e.runtimeType}'});
     }
   }
@@ -262,7 +269,7 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
     );
     if (answer.session == null) throw AuthSessionMissingException();
     _endedEmail = null;
-    _unread = false;
+    _unread = _damaged = false;
     _language = language;
     _acceptedAt = null;
     _setup = AccountSetup.open;

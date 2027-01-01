@@ -448,6 +448,8 @@ void main() {
       await until(() => a.signInAgain);
       expect(a.state, AccountState.signedOut);
       expect(a.email, me);
+      // Somebody outdoors still needs what the app keeps for the person.
+      expect(a.isSignedOut, isFalse);
       await until(() => !stored().containsKey('session'));
 
       close(a);
@@ -456,6 +458,7 @@ void main() {
       expect(b.email, me);
       await b.signOut(); // "Stay signed out"
       expect(b.signInAgain, isFalse);
+      expect(b.isSignedOut, isTrue);
       expect(b.email, isNull);
       expect(store.text, isNull);
       now = now.add(const Duration(minutes: 2));
@@ -471,6 +474,7 @@ void main() {
       store.broken = true;
       final a = await start();
       expect(a.state, AccountState.signedOut);
+      expect(a.isSignedOut, isFalse);
       expect(store.text, before);
       store.broken = false;
       await a.didChangeAppLifecycleState(AppLifecycleState.resumed);
@@ -488,6 +492,20 @@ void main() {
       store.broken = false;
       await a.didChangeAppLifecycleState(AppLifecycleState.resumed);
       await until(() => store.text != null);
+    });
+
+    test('a login that this version does not understand', () async {
+      close(await signedIn());
+      for (final text in [
+        '{',
+        jsonEncode(stored()..['session'] = {'x': 1}),
+      ]) {
+        store.text = text;
+        final a = await start();
+        expect(a.state, AccountState.signedOut);
+        expect(a.isSignedOut, isFalse);
+        close(a);
+      }
     });
 
     test('a login for another server is not used', () async {

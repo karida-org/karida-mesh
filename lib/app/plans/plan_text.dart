@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../map/geo.dart';
 import '../map/map_text.dart';
 import '../map/waypoints/team_waypoint_panel.dart' show momentText;
+import '../account/account_controller.dart';
 import 'plans_controller.dart';
 
 extension PlanWords on Plan {
@@ -62,6 +63,28 @@ extension PlanWords on Plan {
       for (final x in s.way) _spot(x),
   ];
 
+  /// The same with a spot at least every 500 m along lines and edges: a map has
+  /// to be there for all of them, not only for the corners.
+  List<Spot> get closeSpots => [
+    for (final p in points) Spot(p.lat, p.lon),
+    for (final s in shapes)
+      for (final (i, x) in s.way.indexed) ...[
+        if (i > 0) ..._between(_spot(s.way[i - 1]), _spot(x)),
+        _spot(x),
+      ],
+  ];
+
+  static Iterable<Spot> _between(Spot a, Spot b) sync* {
+    // A plan across the whole country needs no finer look.
+    final parts = (distance(a, b) / 500).ceil().clamp(1, 1000);
+    for (var i = 1; i < parts; i++) {
+      yield Spot(
+        a.lat + (b.lat - a.lat) * i / parts,
+        a.lon + (b.lon - a.lon) * i / parts,
+      );
+    }
+  }
+
   static Spot _spot(({double lat, double lon}) x) => Spot(x.lat, x.lon);
 }
 
@@ -72,8 +95,14 @@ String checkedText(L10n t, DateTime at) =>
     : momentText(t, at);
 
 /// One line about all plans: most of all, which one is next.
-String aboutPlans(L10n t, PlansController plans) {
-  if (!plans.isKept && plans.person() == null) return t.plansSignIn;
+String aboutPlans(L10n t, PlansController plans, AccountState? account) {
+  if (!plans.isKept && plans.person() == null) {
+    return switch (account) {
+      AccountState.loading => t.plansLoading,
+      AccountState.signedIn => t.setupShort,
+      _ => t.plansSignIn,
+    };
+  }
   if (plans.coming.firstOrNull case final next?) {
     return t.planNext(next.shortDay(t), next.name);
   }

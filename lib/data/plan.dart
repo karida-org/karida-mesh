@@ -40,16 +40,7 @@ class Plan {
     required this.day,
     required this.revision,
     required this.content,
-  }) {
-    final entries = switch (jsonDecode(content)) {
-      {'features': final List<Object?> all} => all,
-      _ => const <Object?>[],
-    };
-    final ids = <String>{};
-    for (final e in entries) {
-      _add(e, ids);
-    }
-  }
+  });
 
   /// A row of the table in Karida Cloud.
   factory Plan.of(Map<String, dynamic> row) => switch (row) {
@@ -83,8 +74,12 @@ class Plan {
   /// The drawing as GeoJSON.
   final String content;
 
-  final List<PlanPoint> points = [];
-  final List<PlanShape> shapes = [];
+  List<PlanPoint> get points => _drawn.points;
+  List<PlanShape> get shapes => _drawn.shapes;
+
+  /// Read only when somebody looks at it: all plans together can have several
+  /// MB, and the app also starts without a screen.
+  late final _drawn = _Drawing(content);
 
   bool get isEmpty => points.isEmpty && shapes.isEmpty;
   late final DateTime? date = switch (DateTime.tryParse(day ?? '')) {
@@ -93,6 +88,24 @@ class Plan {
   };
 
   PlanPoint? point(String? id) => points.where((p) => p.id == id).firstOrNull;
+
+  @override
+  String toString() => 'Plan';
+}
+
+class _Drawing {
+  _Drawing(String content) {
+    final entries = switch (jsonDecode(content)) {
+      {'features': final List<Object?> all} => all,
+      _ => const <Object?>[],
+    };
+    final ids = <String>{};
+    for (final e in entries) {
+      _add(e, ids);
+    }
+  }
+  final points = <PlanPoint>[];
+  final shapes = <PlanShape>[];
 
   /// What this version does not know is left out.
   void _add(Object? e, Set<String> ids) {
@@ -164,7 +177,4 @@ class Plan {
   static WaypointKind _kind(Object? symbol) => symbol == 'parking'
       ? WaypointKind.car
       : WaypointKind.values.asNameMap()[symbol] ?? WaypointKind.place;
-
-  @override
-  String toString() => 'Plan';
 }

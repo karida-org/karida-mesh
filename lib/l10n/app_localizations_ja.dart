@@ -1959,7 +1959,7 @@ class L10nJa extends L10n {
 
   @override
   String get backupBefore =>
-      '目印と軌跡をKarida Cloudに保存するかどうかは、自分で選べます。メッセージやチームの情報、ほかの人の位置は保存しません。';
+      'Karida Cloudの計画を読み込み、このスマートフォンに保存します。目印と軌跡をKarida Cloudに保存するかどうかは、自分で選べます。メッセージやチームの情報、ほかの人の位置は保存しません。';
 
   @override
   String get backupSignOut => 'もう一度ログインするまで、Karida Cloudへの保存は止まります。';
@@ -1970,7 +1970,7 @@ class L10nJa extends L10n {
 
   @override
   String get backupIntro =>
-      'Karida Cloudと同じアカウントです。必要なのは、Karida Cloudに保存するときだけです。ほかの機能は、アカウントがなくても使えます。';
+      'Karida Cloudと同じアカウントです。必要なのは、計画を見るときと、Karida Cloudに保存するときだけです。ほかの機能は、アカウントがなくても使えます。';
 
   @override
   String get backupDeletesLater =>
@@ -2132,6 +2132,14 @@ class L10nJa extends L10n {
 
   @override
   String get planOldPlace => '前の位置';
+
+  @override
+  String planOldPlaceOf(String name) {
+    return '$name（前の位置）';
+  }
+
+  @override
+  String get planNotHere => 'この目印の計画は、このスマートフォンにありません。';
 
   @override
   String get planMoved => '計画で場所が変わりました。チームには前の位置が表示されています。';

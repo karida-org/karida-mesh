@@ -216,6 +216,31 @@ void main() {
       end();
     });
 
+    test('somebody else whose account is not complete yet', () async {
+      await begin();
+      login.become(null);
+      expect(plans.isKept, isTrue);
+      login.become('b', ready: false);
+      expect(plans.isKept, isFalse);
+      expect(store.plans.revisions, isEmpty);
+      end();
+    });
+
+    test('somebody else signs in while the plans come', () async {
+      cloud.instead = () {
+        if (cloud.requests.length == 2) {
+          cloud.rows.remove('1');
+          login.become('b');
+        }
+        return null;
+      };
+      await begin();
+      expect(store.plans.account, 'b');
+      expect(plans.find('1'), isNull);
+      expect(plans.coming, hasLength(2));
+      end();
+    });
+
     test('nobody gets the plans of somebody else', () async {
       await begin();
       cloud.rows.clear();
@@ -281,7 +306,38 @@ void main() {
     await store.arrives(1);
     await settle();
     expect(area.find(areas)!.ready, isTrue);
-    expect(PlanArea(const [a, Spot(35.6, 139.1)]).find(areas), isNull);
+    expect(area.isSaved(areas), isTrue);
+
+    // Two maps next to each other, with and without a hole between them.
+    const far = Spot(35.6, 139.1);
+    final long = plan([
+      PlanCloud.line('1', [(a.lat, a.lon), (far.lat, far.lon)]),
+    ]);
+    final wide = PlanArea(long.closeSpots);
+    expect(wide.isLarge, isTrue);
+    expect(wide.find(areas), isNull);
+    Future<void> save(double lat, double km) async {
+      areas.save(
+        AreaPlan(
+          key: '$lat',
+          name: '',
+          centre: Spot(lat, 139.1),
+          km: km,
+          made: DateTime(2027),
+        ),
+        language: 'en',
+      );
+      for (var i = 0; i < 2; i++) {
+        await settle();
+        await store.arrives(1);
+      }
+      await settle();
+    }
+
+    await save(far.lat, 5);
+    expect(wide.isSaved(areas), isFalse);
+    await save(35.52, 20);
+    expect(wide.isSaved(areas), isTrue);
     areas.dispose();
   });
 }

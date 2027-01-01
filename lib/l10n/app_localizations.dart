@@ -3409,7 +3409,7 @@ abstract class L10n {
   /// No description provided for @backupBefore.
   ///
   /// In en, this message translates to:
-  /// **'You choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.'**
+  /// **'The app loads your plans and keeps them on this phone. You choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.'**
   String get backupBefore;
 
   /// No description provided for @backupSignOut.
@@ -3427,7 +3427,7 @@ abstract class L10n {
   /// No description provided for @backupIntro.
   ///
   /// In en, this message translates to:
-  /// **'This is the same account as in Karida Cloud. You need it only to save in Karida Cloud. Everything else in this app works without it.'**
+  /// **'This is the same account as in Karida Cloud. You need it only to see your plans here and to save in Karida Cloud. Everything else in this app works without it.'**
   String get backupIntro;
 
   /// No description provided for @backupDeletesLater.
@@ -3699,6 +3699,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Old place'**
   String get planOldPlace;
+
+  /// No description provided for @planOldPlaceOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (old place)'**
+  String planOldPlaceOf(String name);
+
+  /// No description provided for @planNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan of this point is not on this phone.'**
+  String get planNotHere;
 
   /// No description provided for @planMoved.
   ///

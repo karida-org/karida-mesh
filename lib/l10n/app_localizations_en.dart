@@ -2126,7 +2126,7 @@ class L10nEn extends L10n {
 
   @override
   String get backupBefore =>
-      'You choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.';
+      'The app loads your plans and keeps them on this phone. You choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.';
 
   @override
   String get backupSignOut =>
@@ -2138,7 +2138,7 @@ class L10nEn extends L10n {
 
   @override
   String get backupIntro =>
-      'This is the same account as in Karida Cloud. You need it only to save in Karida Cloud. Everything else in this app works without it.';
+      'This is the same account as in Karida Cloud. You need it only to see your plans here and to save in Karida Cloud. Everything else in this app works without it.';
 
   @override
   String get backupDeletesLater =>
@@ -2331,6 +2331,14 @@ class L10nEn extends L10n {
 
   @override
   String get planOldPlace => 'Old place';
+
+  @override
+  String planOldPlaceOf(String name) {
+    return '$name (old place)';
+  }
+
+  @override
+  String get planNotHere => 'The plan of this point is not on this phone.';
 
   @override
   String get planMoved =>

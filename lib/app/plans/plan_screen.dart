@@ -112,7 +112,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     if (spots.isNotEmpty)
                       PlanMapCard(
                         name: now.name,
-                        spots: spots,
+                        spots: now.closeSpots,
                         areas: widget.areas,
                         map: widget.map,
                       ),
