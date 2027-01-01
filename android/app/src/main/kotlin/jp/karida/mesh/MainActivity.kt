@@ -1,6 +1,7 @@
 package jp.karida.mesh
 
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import java.lang.ref.WeakReference
@@ -17,7 +18,21 @@ class MainActivity : FlutterActivity() {
             MeshApp.locationAnswer = null
         }
         super.onCreate(savedInstanceState)
+        keepPicture()
     }
+
+    /**
+     * Android takes a picture of the app when the user leaves it, and shows
+     * that first when they come back. During a recording its time and distance
+     * are old by then, so there is none.
+     */
+    fun keepPicture() {
+        val keep = KeepAliveService.track == null
+        if (Build.VERSION.SDK_INT < 33 || keep == keepsPicture) return
+        keepsPicture = keep
+        setRecentsScreenshotEnabled(keep)
+    }
+    private var keepsPicture = true
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)

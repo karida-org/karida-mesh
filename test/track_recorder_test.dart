@@ -470,6 +470,38 @@ void main() {
       expect(r.metres, closeTo(41, 0.1));
     });
 
+    testWidgets('the time is saved each minute, also without a position', (
+      t,
+    ) async {
+      await r.start();
+      await phone.stand(0, minutes3);
+      await t.pump();
+      final before = r.time;
+      for (var i = 0; i < 2; i++) {
+        phone.now = phone.now.add(const Duration(minutes: 1));
+        phone.steady += 60000;
+        await t.pump(const Duration(minutes: 1));
+      }
+      expect(r.signal, TrackSignal.resting);
+      final open = db.tracks.open()!;
+      expect(open.time, before + const Duration(minutes: 2));
+      expect(open.seen, phone.now);
+      await r.finish();
+    });
+
+    test('moving again, but Android refuses the positions: a pause', () async {
+      await rest();
+      await phone.tap('refused');
+      await settle();
+      expect((r.state, r.signal), (TrackState.paused, TrackSignal.searching));
+      expect(db.tracks.open()!.paused, isTrue);
+      phone.calls.clear();
+      expect(await r.resume(), isNull);
+      // The notification is gone too, so it has to come back.
+      expect(phone.names, containsAllInOrder(['begin', 'listen']));
+      expect(r.state, TrackState.recording);
+    });
+
     test('positions that are rare anyway: nothing to win', () async {
       await r.start(const TrackPace(Duration(minutes: 5), 100));
       await phone.stand(0, const Duration(hours: 1), seconds: 300);
@@ -493,7 +525,10 @@ void main() {
     await r.start();
     await phone.walk(0);
     await r.finish();
-    final text = File('${folder.path}/log.jsonl').readAsStringSync();
+    // Without the time of each line: it can have the same digits.
+    final text = File('${folder.path}/log.jsonl')
+        .readAsStringSync()
+        .replaceAll(RegExp(r'"t":"[^"]*"'), '');
     expect(text, contains('finish'));
     expect(text, isNot(matches(RegExp(r'30\.|139|metres'))));
   });
