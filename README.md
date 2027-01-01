@@ -21,7 +21,7 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Waypoints of the user, with name, icon and note, on the map and in a list. Only sent to the team if the user chooses it. All of them can be shared as a GPX file. On an iPhone they are part of the user's own backup, like the messages
 - Send a waypoint to the team, with an end, change it, or delete it for everybody. Only the device that sent it can change it. Not on the public channel
 - Waypoints from others in the team, in the messages and on the map until they end. The standard Meshtastic message. Keep a copy, or hide one
-- Tracks of the own way, only on Android so far: record, pause, finish, name, see on the map, share as a GPX file. Kept on the phone, not sent to anybody. Works without a device, an account or a signal
+- Tracks of the own way, only on Android so far: record, pause, finish, name, see on the map, share as a GPX file. Kept on the phone and not sent to anybody, unless the person [saves in Karida Cloud](#saving-in-karida-cloud). Works without a device, an account or a signal
 - Save own waypoints and tracks in Karida Cloud, and have the same on several phones, if the person is signed in and agreed (only in builds with `CLOUD_BACKUP`)
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything else
 - A demo for people without a device: "Try without a device" on the "Devices" tab, also in the released app. Made-up people, marked as a demo everywhere, and nothing is sent by radio. Reviewers of the app stores use it too
@@ -57,7 +57,7 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 - Styles come from `https://maps.karida.jp/styles/`. Their addresses never change. Another server for tests: `--dart-define=MAPS=http://...`
 - Every style needs a height source with the name `relief`, and the aerial photo a layer with the name `photo`. What lies above it can be switched off.
 - People and waypoints are always shown, also behind a mountain in 3D.
-- The own place is read only while the map is on the screen (`PlaceStream` in the Kotlin and Swift code) or a track is recorded, see below. It uses what the phone itself offers, without a closed library of Google. It is not sent to anybody. All maps share one stream, because the channel serves one listener only.
+- The own place is read only while the map is on the screen (`PlaceStream` in the Kotlin and Swift code) or a track is recorded, see below. It uses what the phone itself offers, without a closed library of Google. It is not sent to anybody. Finished tracks are, if the person [saves in Karida Cloud](#saving-in-karida-cloud). All maps share one stream, because the channel serves one listener only.
 - The search asks `https://maps.karida.jp/search`. It sends the words, and the middle of the map rounded to about 10 km, so that close places come first. Never the own place, and nothing about the user or the device. The server keeps no record of searches from the app.
 - The place of a waypoint is chosen on a flat map, so that the pin shows exactly one place.
 - Saved areas are kept by the map package, together with everything it has loaded (`PhoneAreas`). Each area is saved in Japanese and English, which share nearly all data. An area is "ready" only when both are complete.
@@ -105,7 +105,9 @@ Only with `"CLOUD_BACKUP": "true"` next to the three settings of the account. Be
 - Nothing is sent before the person has answered the question after the sign-in. It has two buttons, and no switch that is on already, because exact places need a clear yes. If somebody else was signed in on this phone before, "Not now" is the large one. The answer is in the table `backup_choice`.
 - `BackupController` decides when it runs: when the app comes to the front, 3 seconds after a change, and when the app is left with a change that is not saved yet. After an error it waits longer each time, from 5 seconds to 30 minutes, or to one minute if there was no answer, for example without internet.
 - `lib/data/sync/` does the exchange and knows nothing of screens or of the sign-in.
-- If the saved data was deleted, from any phone, all phones switch saving off and keep what they have. None fills a new backup by itself.
+- If the saved data was deleted, from any phone, all phones switch saving off and keep what they have. None fills a new backup by itself. One exception: a phone on which the person said yes, but that had no internet since, does not know of a backup that was made and deleted on another phone in the meantime. It saves as the person asked there.
+- Renewing the login can take a while. So `CloudSyncServer` looks right before each request whether the same person is signed in and saving is still on.
+- What a person deletes while saving is off goes to Karida Cloud when that person saves from this phone again. It is forgotten if somebody else saves from this phone in between, so the app points to the website.
 - The page never says "all saved" while something is waiting.
 - Tests use `test/fake_sync_cloud.dart` instead of a server.
 

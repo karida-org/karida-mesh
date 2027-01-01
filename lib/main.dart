@@ -43,7 +43,8 @@ Future<void> main() async {
   final account = cloud == null
       ? null
       : AccountController(cloud, folder: folder, log: c.log);
-  final backup = cloud == null || account == null || !cloud.backup
+  late final BackupController? backup;
+  backup = cloud == null || account == null || !cloud.backup
       ? null
       : BackupController(
           c.kept,
@@ -51,6 +52,8 @@ Future<void> main() async {
             url: cloud.url,
             key: cloud.key,
             token: account.token,
+            person: () => account.person,
+            isOn: () => backup?.isOn ?? false,
             client: http.Client(),
           ),
           c.log,

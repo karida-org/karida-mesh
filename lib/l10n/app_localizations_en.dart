@@ -2130,7 +2130,11 @@ class L10nEn extends L10n {
 
   @override
   String get backupDeletesLater =>
-      'If you save in Karida Cloud again later, it is also deleted there and on your other phones.';
+      'It is deleted in Karida Cloud only when you save from this phone again. To be sure, delete it on the website too.';
+
+  @override
+  String get trackNotHere =>
+      'The way of this track has not arrived on this phone yet.';
 
   @override
   String get trackGone => 'This track was deleted on another phone.';
@@ -2159,5 +2163,5 @@ class L10nEn extends L10n {
 
   @override
   String get backupTrackMore =>
-      'Saved on this phone, and when finished also in Karida Cloud. Nobody else sees it.';
+      'Saved on this phone, and when finished also in Karida Cloud. It is shown only to you.';
 }

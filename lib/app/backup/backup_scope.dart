@@ -31,7 +31,9 @@ class BackupScope extends InheritedNotifier<BackupController> {
     final t = L10n.of(context);
     if (backup == null) return null;
     if (!backup.mayBeSaved(kind, id)) return null;
-    if (backup.isOn) return t.backupDeletesToo;
+    // On, but not connected yet: what is noted here is still about the other
+    // person, and is forgotten as soon as this one saves.
+    if (backup.isOn) return backup.deletesForOther ? null : t.backupDeletesToo;
     if (backup.deletesForOther) return t.backupDeletesOther;
     return backup.deletesLater ? t.backupDeletesLater : null;
   }

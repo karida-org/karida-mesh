@@ -305,6 +305,9 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
       if (end == SyncEnd.gone) _log.add('backup_gone');
       // Off and on again, or signed out and in again.
       if (end == SyncEnd.changed || end == SyncEnd.off) _changed = true;
+    } on BackupStopped {
+      if (_disposed) return;
+      _changed = true;
     } catch (e) {
       if (_disposed) return;
       // Also a full phone, or an answer nobody expected.

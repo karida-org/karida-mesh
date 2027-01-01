@@ -1194,7 +1194,8 @@
   "backupSignOut": "Saving in Karida Cloud stops until you sign in again.",
   "backupWithAccount": "This also deletes your waypoints and tracks in Karida Cloud. Those on your phones stay.",
   "backupIntro": "This is the same account as in Karida Cloud. You need it only to save in Karida Cloud. Everything else in this app works without it.",
-  "backupDeletesLater": "If you save in Karida Cloud again later, it is also deleted there and on your other phones.",
+  "backupDeletesLater": "It is deleted in Karida Cloud only when you save from this phone again. To be sure, delete it on the website too.",
+  "trackNotHere": "The way of this track has not arrived on this phone yet.",
   "trackGone": "This track was deleted on another phone.",
   "backupDeletesOther": "Somebody else saved in Karida Cloud from this phone before. If that person does it again, it is also deleted in their Karida Cloud.",
   "backupPartial": "Saved, {when}. {n, plural, one{1 track is not complete on this phone.} other{{n} tracks are not complete on this phone.}}",
@@ -1206,5 +1207,5 @@
   },
   "backupDeletesToo": "It is also deleted in Karida Cloud and on your other phones.",
   "backupTrack": "Only for you",
-  "backupTrackMore": "Saved on this phone, and when finished also in Karida Cloud. Nobody else sees it."
+  "backupTrackMore": "Saved on this phone, and when finished also in Karida Cloud. It is shown only to you."
 }

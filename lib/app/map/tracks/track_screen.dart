@@ -87,6 +87,8 @@ class _TrackScreenState extends State<TrackScreen> {
           // More points may have come.
           _shape = widget.tracks.shape(widget.id);
         }
+        // From another phone, and its points are still on their way.
+        final empty = _shape.all.isEmpty;
         return Scaffold(
           appBar: AppBar(
             title: Text(_track.title(t)),
@@ -110,7 +112,17 @@ class _TrackScreenState extends State<TrackScreen> {
                   SizedBox(
                     height: max(160, box.maxHeight * 0.45),
                     child: LayoutBuilder(
-                      builder: (_, box) => _map(t, box.biggest),
+                      builder: (_, box) => empty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(20),
+                                child: Text(
+                                  t.trackNotHere,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            )
+                          : _map(t, box.biggest),
                     ),
                   ),
                   Padding(
@@ -122,13 +134,15 @@ class _TrackScreenState extends State<TrackScreen> {
                         Text(trackSpan(t, _track)),
                         TrackFigures(_track.time, _track.metres),
                         OutlinedButton.icon(
-                          onPressed: () => Navigator.pop(context, true),
+                          onPressed: empty
+                              ? null
+                              : () => Navigator.pop(context, true),
                           icon: const Icon(Icons.map_outlined),
                           label: Text(t.showOnMap),
                         ),
                         Builder(
                           builder: (button) => OutlinedButton.icon(
-                            onPressed: () => _share(button),
+                            onPressed: empty ? null : () => _share(button),
                             icon: const Icon(Icons.share_outlined),
                             label: Text(t.shareGpx),
                           ),

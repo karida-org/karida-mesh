@@ -63,6 +63,8 @@ class SyncRun {
         if (!_isStill(state)) return SyncEnd.changed;
         if (restores == 3) throw BackupProblem(200);
         _store.compareAgain(e.restore);
+      } on BackupStopped {
+        return SyncEnd.changed;
       } on _Changed {
         return SyncEnd.changed;
       }

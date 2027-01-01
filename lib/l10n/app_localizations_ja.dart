@@ -1962,7 +1962,10 @@ class L10nJa extends L10n {
 
   @override
   String get backupDeletesLater =>
-      '次にKarida Cloudに保存するとき、Karida Cloudと、ほかのスマートフォンからも削除されます。';
+      'Karida Cloudからは、次にこのスマートフォンから保存するときに削除されます。確実に削除するには、ウェブサイトでも削除してください。';
+
+  @override
+  String get trackNotHere => 'この軌跡のルートは、まだこのスマートフォンに届いていません。';
 
   @override
   String get trackGone => 'この軌跡は、別のスマートフォンで削除されました。';
@@ -1984,5 +1987,5 @@ class L10nJa extends L10n {
 
   @override
   String get backupTrackMore =>
-      'このスマートフォンに保存し、終了後にKarida Cloudにも保存します。ほかの人には見えません。';
+      'このスマートフォンに保存し、終了後にKarida Cloudにも保存します。見られるのは、あなただけです。';
 }

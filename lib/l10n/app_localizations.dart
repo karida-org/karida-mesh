@@ -3409,8 +3409,14 @@ abstract class L10n {
   /// No description provided for @backupDeletesLater.
   ///
   /// In en, this message translates to:
-  /// **'If you save in Karida Cloud again later, it is also deleted there and on your other phones.'**
+  /// **'It is deleted in Karida Cloud only when you save from this phone again. To be sure, delete it on the website too.'**
   String get backupDeletesLater;
+
+  /// No description provided for @trackNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'The way of this track has not arrived on this phone yet.'**
+  String get trackNotHere;
 
   /// No description provided for @trackGone.
   ///
@@ -3445,7 +3451,7 @@ abstract class L10n {
   /// No description provided for @backupTrackMore.
   ///
   /// In en, this message translates to:
-  /// **'Saved on this phone, and when finished also in Karida Cloud. Nobody else sees it.'**
+  /// **'Saved on this phone, and when finished also in Karida Cloud. It is shown only to you.'**
   String get backupTrackMore;
 }
 

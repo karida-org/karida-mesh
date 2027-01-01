@@ -11,6 +11,9 @@ class BackupRestored implements Exception {
   final String restore;
 }
 
+/// Not asked: saving was switched off, or somebody else is signed in now.
+class BackupStopped implements Exception {}
+
 /// No useful answer. Holds no text from the server, because that could repeat
 /// something private.
 class BackupProblem implements Exception {

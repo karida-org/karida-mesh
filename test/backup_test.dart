@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/backup/backup_controller.dart';
+import 'package:karida_mesh/app/backup/backup_scope.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
 import 'package:karida_mesh/data/sync/sync_notes.dart';
 import 'package:karida_mesh/data/sync/sync_server.dart';
+import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/log/app_log.dart';
 
 import 'fake_sync_cloud.dart';
@@ -442,6 +444,62 @@ void main() {
     await wait(t, const Duration(minutes: 1));
     expect(p.backup.isOn, isFalse);
     expect(cloud.ids, isNull);
+  });
+
+  phoneTest('stopped right before sending is not a problem', (
+    t,
+    cloud,
+    p,
+  ) async {
+    await on(t, p);
+    p.phone.set('Car');
+    var stops = 2;
+    p.phone.line.before = (_) {
+      if (stops-- > 0) throw BackupStopped();
+    };
+    await wait(t, BackupController.afterChange);
+    expect(p.backup.failed, isFalse);
+    expect(p.backup.waiting, 1);
+    await wait(t, BackupController.afterChange * 2);
+    expect(p.backup.waiting, 0);
+  });
+
+  phoneTest('no promise about the own Cloud before the first connection', (
+    t,
+    cloud,
+    p,
+  ) async {
+    p.phone.set('Car');
+    await on(t, p);
+    p.who.value = 'b';
+    p.phone.line.before = (_) => throw BackupProblem(0);
+    p.backup.choose(on: true);
+    await wait(t, const Duration(seconds: 1));
+    expect(p.backup.isOn, isTrue);
+    late BuildContext context;
+    await t.pumpWidget(
+      BackupScope(
+        p.backup,
+        child: Localizations(
+          locale: const Locale('en'),
+          delegates: L10n.localizationsDelegates,
+          child: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    String? note() => BackupScope.deleteNote(
+      context,
+      SyncNotes.waypoint,
+      p.phone.named('Car').id,
+    );
+    expect(note(), isNull);
+    await t.pumpWidget(const SizedBox());
   });
 
   phoneTest('deleting does not touch the notes of somebody else', (

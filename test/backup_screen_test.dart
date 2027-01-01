@@ -11,7 +11,9 @@ import 'package:karida_mesh/app/backup/backup_controller.dart';
 import 'package:karida_mesh/app/backup/backup_scope.dart';
 import 'package:karida_mesh/app/map/map_settings.dart';
 import 'package:karida_mesh/app/map/tracks/track_dialogs.dart';
+import 'package:karida_mesh/app/map/tracks/track_pace.dart';
 import 'package:karida_mesh/app/map/tracks/track_screen.dart';
+import 'package:karida_mesh/app/map/tracks/track_start_sheet.dart';
 import 'package:karida_mesh/app/map/tracks/tracks.dart';
 import 'package:karida_mesh/data/sync/sync_server.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
@@ -358,21 +360,156 @@ void main() {
     expect(find.byIcon(Icons.edit_outlined), findsNothing);
   });
 
-  testWidgets('a build without it says nothing about it', (t) async {
+  testWidgets('a track from another phone whose points are not here yet', (
+    t,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync();
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final cloud = FakeSyncCloud();
+    final first = Phone(cloud)..record('Walk', 10);
+    await first.on();
+    await first.sync();
+    final phone = Phone(cloud);
+    await phone.on();
+    await phone.cut('points', stored: false);
+    final tracks = Tracks(phone.db.tracks);
+    final l = lookupL10n(const Locale('en'));
     await t.pumpWidget(
       MaterialApp(
         theme: MeshTheme.light,
         localizationsDelegates: L10n.localizationsDelegates,
-        supportedLocales: L10n.supportedLocales,
-        home: Builder(
-          builder: (context) {
-            expect(BackupScope.of(context), isNull);
-            expect(BackupScope.exists(context), isFalse);
-            expect(BackupScope.isOn(context), isFalse);
-            return const SizedBox();
-          },
+        home: TrackScreen(
+          tracks,
+          tracks.all.single.id,
+          map: SimpleMap.new,
+          settings: MapSettings(folder),
         ),
       ),
     );
+    expect(t.takeException(), isNull);
+    expect(find.text(l.trackNotHere), findsOneWidget);
+    OutlinedButton button(String text) => t.widget(
+      find.ancestor(
+        of: find.text(text),
+        matching: find.bySubtype<OutlinedButton>(),
+      ),
+    );
+    expect(button(l.showOnMap).onPressed, isNull);
+    expect(button(l.shareGpx).onPressed, isNull);
+
+    await phone.sync();
+    tracks.refresh();
+    await t.pump();
+    expect(find.text(l.trackNotHere), findsNothing);
+    expect(button(l.showOnMap).onPressed, isNotNull);
+  });
+
+  testWidgets('a build without it says nothing about it', (t) async {
+    final folder = Directory.systemTemp.createTempSync();
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final people = FakeCloud()..addPerson('a@example.com');
+    final account = AccountController(
+      const CloudSettings(
+        url: 'https://cloud.test',
+        key: 'k',
+        site: 'https://site.test',
+      ),
+      folder: folder,
+      log: AppLog(null),
+      store: _Store(),
+      client: MockClient(people.call),
+    );
+    final phone = Phone(FakeSyncCloud())..record('Walk', 10);
+    final tracks = Tracks(phone.db.tracks);
+    final l = lookupL10n(const Locale('en'));
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    void silent() {
+      for (final text in [
+        l.backup,
+        l.backupAsk,
+        l.backupBefore,
+        l.backupQuestion,
+        l.backupDelete,
+        l.backupTrack,
+      ]) {
+        expect(find.textContaining(text), findsNothing);
+      }
+      expect(find.textContaining(l.backupDeletesToo), findsNothing);
+      expect(find.byType(SwitchListTile), findsNothing);
+    }
+
+    await t.pumpWidget(
+      AccountScope(
+        account,
+        child: BackupScope(
+          null,
+          child: MaterialApp(
+            theme: MeshTheme.light,
+            localizationsDelegates: L10n.localizationsDelegates,
+            supportedLocales: L10n.supportedLocales,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => ListView(
+                  children: [
+                    const AccountEntry(),
+                    TextButton(
+                      onPressed: () =>
+                          deleteTrack(context, tracks, tracks.all.single),
+                      child: const Text('delete'),
+                    ),
+                    TextButton(
+                      onPressed: () => showTrackStart(
+                        context,
+                        choice: TrackChoice.detailed,
+                        device: null,
+                        explain: true,
+                        rests: false,
+                      ),
+                      child: const Text('record'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await account.begin();
+    await settle();
+    silent();
+
+    await t.tap(find.text('delete'));
+    await settle();
+    expect(find.text(l.deleteWaypointNote), findsOneWidget);
+    silent();
+    await t.tap(find.text(l.cancel));
+    await settle();
+
+    await t.tap(find.text('record'));
+    await settle();
+    expect(find.text(l.trackStays), findsOneWidget);
+    silent();
+    Navigator.of(t.element(find.text(l.trackStays))).pop();
+    await settle();
+
+    await t.tap(find.text(l.account));
+    await settle();
+    expect(find.text(l.accountNoSync), findsOneWidget);
+    silent();
+    await account.requestCode('a@example.com', create: false, language: 'en');
+    await account.checkCode('a@example.com', people.lastCode, language: 'en');
+    await settle();
+    expect(find.text('a@example.com'), findsOneWidget);
+    silent();
+
+    await t.pumpWidget(const SizedBox());
+    account.dispose();
+    tracks.dispose();
   });
 }

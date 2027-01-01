@@ -481,8 +481,11 @@ class _MapPageState extends State<MapPage> {
       final height = _panel.currentContext?.size?.height;
       final track = _tracks.chosen;
       if (!mounted || height == null || track == null) return;
+      final way = _tracks.tracks.shape(track.id).all;
+      // From another phone, and its points are still on their way.
+      if (way.isEmpty) return;
       final all = around(
-        _tracks.tracks.shape(track.id).all,
+        way,
         max(80, _size.width - 80),
         max(80, _size.height - height - 100),
       );
