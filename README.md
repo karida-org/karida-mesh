@@ -2,7 +2,7 @@
 
 A simple phone app for the Meshtastic devices Karida sells (today the SenseCAP T1000-E). Flutter, iPhone and Android, Japanese and English. App id `jp.karida.mesh`.
 
-In development, not in the app stores yet. The first version is for a small group of testers on Android. What changed: [CHANGELOG.md](CHANGELOG.md).
+In development, not in the app stores yet. For now it is for a small group of testers on Android. What changed: [CHANGELOG.md](CHANGELOG.md).
 
 Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SECURITY.md](SECURITY.md).
 
@@ -18,7 +18,7 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - A map, flat or in 3D: Karida map, aerial photo or GSI map, with the last position of each person and, if the user wants it, the own place. Works without a device too
 - Search for places in Japan by name, in Japanese, kana and Latin letters. Not for addresses, and only with internet. A found place can become a waypoint
 - Saved map areas of 5 to 20 km for places without a signal, only the Karida map
-- Waypoints of the user, with name, icon and note, on the map and in a list. Not sent to anybody yet. On an iPhone they are part of the user's own backup, like the messages
+- Waypoints of the user, with name, icon and note, on the map and in a list. The app sends them to nobody, but all of them can be shared as a GPX file. On an iPhone they are part of the user's own backup, like the messages
 - Waypoints from others in the team, in the messages and on the map until they end. The standard Meshtastic message. Keep a copy, or hide one
 - Tracks of the own way, only on Android so far: record, pause, finish, name, see on the map, share as a GPX file. Kept on the phone, not sent to anybody. Works without a device, an account or a signal
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
@@ -102,7 +102,7 @@ An invitation is the standard data of Meshtastic behind our address: `https://ka
 - The part behind the `#` holds the key of the team. Browsers do not send it to a server. Never put it into the query, a log or a report. The page at our address keeps it in the browser, where the address also stays in the history.
 - A tapped link only opens the page that shows the team and asks. It is untrusted: `TeamLink.parse` checks it like a scanned one.
 - Android: `LinkActivity` takes the link, so that the key never gets into the list of recent apps. It works while `https://karida.jp/.well-known/assetlinks.json` names the fingerprint of the key Google Play signs with. Builds signed with another key open the page in the browser. To test one: `adb shell pm set-app-links --package jp.karida.mesh 1 karida.jp`, then `adb shell pm set-app-links-user-selection --user 0 --package jp.karida.mesh true karida.jp`.
-- iPhone: the code is there, but a tap still opens the page in the browser. Missing: the Apple team id in `https://karida.jp/.well-known/apple-app-site-association`, "Associated Domains" switched on for `jp.karida.mesh` in the Apple account, and `CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements` in the three configurations of the target "Runner". The last one waits, because without a paid account Xcode then cannot sign the app.
+- iPhone: the code is there, but a tap still opens the page in the browser. Missing: the Apple team id in `https://karida.jp/.well-known/apple-app-site-association`, "Associated Domains" switched on for `jp.karida.mesh` in the Apple account, and `CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements` in the three configurations of the target "Runner". The last one comes after the switch in the Apple account, because otherwise Xcode cannot sign the app.
 - The address is in `TeamLink.karida`, `AndroidManifest.xml`, `LinkActivity.kt`, `AppDelegate.swift` and `Runner.entitlements`. It never changes: links that were sent stay in use.
 
 ## iPhone
