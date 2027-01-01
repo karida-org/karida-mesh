@@ -93,7 +93,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
       context: context,
       builder: (x) => AlertDialog(
         scrollable: true,
-        title: Text(t.removeQuestion(_d.name)),
+        title: Text(t.ownRemoveQuestion(_d.name)),
         content: Text(t.ownRemoveNote),
         actions: [
           TextButton(
@@ -102,7 +102,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(x, true),
-            child: Text(t.remove),
+            child: Text(t.ownRemoveYes),
           ),
         ],
       ),
@@ -180,7 +180,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
           children: [
             if (away != null) Text(away, style: big),
             Text(
-              place == null ? t.ownNoPlace : placeText(t, place),
+              place == null ? t.ownNoPlace : sentText(t, place),
               style: away == null ? big : null,
             ),
             Text(

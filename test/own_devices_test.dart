@@ -131,7 +131,7 @@ void main() {
       await show(t, c);
       await tap(t, find.text('Devices'));
       expect(find.text('Reached by radio'), findsOneWidget);
-      await tap(t, find.text('Add by radio'));
+      await tap(t, find.text('Add a device heard by radio'));
       await tap(t, find.text('Hana'));
       await t.enterText(find.byType(TextField), 'Pochi');
       await t.pump();
@@ -147,6 +147,12 @@ void main() {
       await until(() => c.requests.of(dog.num)!.over);
       await settle(t);
       expect(find.text('Answer received'), findsOneWidget);
+      // The radio tells only when it was sent.
+      expect(find.text('Position sent just now'), findsWidgets);
+      expect(
+        find.textContaining('the last position the device knows'),
+        findsOne,
+      );
 
       await tap(t, find.text('Show on map').hitTestable());
       expect(find.text('Map').hitTestable(), findsOneWidget);
@@ -191,7 +197,7 @@ void main() {
       await until(() => c.requests.of(dog.num)!.waits);
       await Future<void>.delayed(const Duration(milliseconds: 60));
       await settle(t);
-      expect(find.textContaining('It was reached'), findsOneWidget);
+      expect(find.textContaining('The question arrived'), findsOneWidget);
       await tap(t, find.text('Stop asking'));
       expect(c.requests.of(dog.num), isNull);
       // It was asked a moment ago.

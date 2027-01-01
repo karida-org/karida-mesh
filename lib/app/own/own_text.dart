@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../radio/place.dart';
 import '../../radio/radio_snapshot.dart';
 import '../../theme/mesh_theme.dart';
 import '../app_controller.dart';
+import '../map/map_text.dart';
 import '../person_list.dart';
 import '../widgets.dart';
 import 'own_trackers.dart';
@@ -41,6 +43,12 @@ bool isSilent(Peer p) =>
     DateTime.now().difference(p.lastHeard!) > const Duration(minutes: 30);
 
 bool isLow(Peer p) => p.battery != null && p.battery! <= 20;
+
+/// Says when the position was sent, if only that is known.
+String sentText(L10n t, Place p) => switch (p.time) {
+  final time? when !p.isSeen => t.ownPlaceSent(ageText(t, time)),
+  _ => placeText(t, p),
+};
 
 String heardAndBattery(L10n t, Peer p) => [
   heardText(t, p.lastHeard),

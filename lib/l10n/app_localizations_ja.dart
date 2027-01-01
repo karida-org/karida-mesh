@@ -1696,14 +1696,14 @@ class L10nJa extends L10n {
   String get shareFailed => 'ファイルを作れませんでした。スマートフォンの空き容量を確認してください。';
 
   @override
-  String get ownByRadio => '無線でつながるデバイス';
+  String get ownByRadio => '離れた場所にあるデバイス';
 
   @override
   String get ownByRadioNote =>
       '愛犬や荷物、車などに付けたデバイスを追加すると、最後に受信した時刻を確認したり、今どこにいるかをたずねたりできます。';
 
   @override
-  String get ownAdd => '無線のデバイスを追加';
+  String get ownAdd => '離れたデバイスを追加';
 
   @override
   String get ownAllOnMap => '地図ですべて見る';
@@ -1722,7 +1722,7 @@ class L10nJa extends L10n {
   String get ownName => '名前（愛犬の名前など）';
 
   @override
-  String get ownKind => 'だれ（何）が持っていますか？';
+  String get ownKind => '何に使いますか？';
 
   @override
   String get ownPerson => '人';
@@ -1777,14 +1777,15 @@ class L10nJa extends L10n {
   String get whereMinute => '1分ほどかかることがあります。';
 
   @override
-  String get whereReached => '電波は届きましたが、位置はまだ送られてきていません。';
+  String get whereReached => '質問は届きましたが、位置はまだ返ってきていません。';
 
   @override
-  String get whereRests => '電波は届きましたが、まだ答えられません。デバイスが答えるのは3分に1回までです。';
+  String get whereRests =>
+      '質問は届きましたが、位置は返ってきませんでした。デバイスが答えるのは3分に1回までなので、少し前に答えたばかりかもしれません。';
 
   @override
   String get whereUnknown =>
-      '電波は届きましたが、位置が送られてきません。屋内などで衛星の電波が届いていないか、チームに位置を共有しない設定になっている可能性があります。';
+      '質問は届きましたが、位置が返ってきません。屋内などで衛星の電波が届いていないか、チームに位置を共有しない設定になっている可能性があります。';
 
   @override
   String get whereNothing => 'まだ返事がありません。';
@@ -1835,5 +1836,21 @@ class L10nJa extends L10n {
   String get whereInternet => 'インターネット経由で届きました。';
 
   @override
-  String get whereOld => '返事は届きましたが、位置は少し前のものです。いまは衛星の電波が届いていない可能性があります。';
+  String get whereOld => 'デバイスが最後に測った位置です。屋内など衛星の電波が届かない場所では、しばらく前の位置のこともあります。';
+
+  @override
+  String ownPlaceSent(String age) {
+    return '位置の送信：$age';
+  }
+
+  @override
+  String ownRemoveQuestion(String name) {
+    return '「$name」を自分のデバイスから外しますか？';
+  }
+
+  @override
+  String get ownRemoveYes => '外す';
+
+  @override
+  String get whereSoon => 'まもなくたずねます。';
 }

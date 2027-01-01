@@ -378,7 +378,10 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     final list = store.unseen(talk);
     if (list.isEmpty) return;
     if (isDemo) _demoNotes.add(talk);
-    String name(int num) => data!.nodes[num]?.label ?? RadioSnapshot.idOf(num);
+    String name(int num) =>
+        trackers.of(num)?.name ??
+        data!.nodes[num]?.label ??
+        RadioSnapshot.idOf(num);
     unawaited(
       _quietly(
         () => notifier.show(
@@ -502,7 +505,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       // An invitation may wait for this. Later, so that the page that asked
       // for the change shows its result first.
       Timer.run(() {
-        if (!_disposed) notifyListeners();
+        if (_disposed) return;
+        notifyListeners();
+        requests.wake();
       });
     }
   }

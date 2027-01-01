@@ -72,6 +72,7 @@ class PlaceRequests extends ChangeNotifier {
     this.patience = const Duration(seconds: 60),
     this.rest = const Duration(seconds: 185),
     this.space = const Duration(seconds: 11),
+    this.forget = const Duration(minutes: 15),
     this.tries = 3,
   });
 
@@ -83,6 +84,9 @@ class PlaceRequests extends ChangeNotifier {
 
   /// From one request to the next one to any device.
   final Duration space;
+
+  /// A request that could not go out for this long is not sent any more.
+  final Duration forget;
   final int tries;
 
   RadioSession? _session;
@@ -117,6 +121,8 @@ class PlaceRequests extends ChangeNotifier {
 
   /// A new round. Only after a tap of the user.
   void ask(int num) {
+    // The own device would take it as a position from the phone.
+    if (num == _session?.snapshot?.nodeNum) return;
     final old = _asks[num];
     if (old != null && !old.over) return;
     final now = DateTime.now();
@@ -141,6 +147,9 @@ class PlaceRequests extends ChangeNotifier {
     _changed();
   }
 
+  /// The device may have become free, without telling.
+  void wake() => _tick();
+
   void _changed() {
     if (_disposed) return;
     notifyListeners();
@@ -163,6 +172,23 @@ class PlaceRequests extends ChangeNotifier {
         changed = true;
       }
     }
+    // The connection was away for long. Nobody waits for the answer any more.
+    final s = _session;
+    final ready =
+        s != null &&
+        s.state == RadioState.ready &&
+        !s.changing &&
+        s.snapshot!.canSend;
+    for (final a in _asks.values) {
+      final next = a.next;
+      if (ready && next != null && now.difference(next) > forget) {
+        a
+          ..over = true
+          ..next = null
+          ..result = AskResult.notSent;
+        changed = true;
+      }
+    }
     if (changed) notifyListeners();
     final waiting =
         _asks.values.where((a) => !a.over && a.next != null).toList()
@@ -177,13 +203,7 @@ class PlaceRequests extends ChangeNotifier {
       if (a._until case final end?) at(end);
     }
     // Without a connection, the session wakes us when it is back.
-    final s = _session;
-    if (waiting.isNotEmpty &&
-        !_sending &&
-        s != null &&
-        s.state == RadioState.ready &&
-        !s.changing &&
-        s.snapshot!.canSend) {
+    if (waiting.isNotEmpty && !_sending && ready) {
       final first = waiting.first;
       final due = free != null && free.isAfter(first.next!)
           ? free
@@ -201,6 +221,11 @@ class PlaceRequests extends ChangeNotifier {
   Future<void> _send(RadioSession s, PlaceAsk a) async {
     _sending = true;
     final data = s.snapshot!;
+    // The device would change channel 0 to the one it knows.
+    final known = data.channelOf[a.num];
+    final channel = data.channels.containsKey(known)
+        ? known!
+        : data.main!.index;
     final id = 1 + _random.nextInt(0x7ffffffe);
     final now = DateTime.now();
     _lastSent = now;
@@ -215,14 +240,14 @@ class PlaceRequests extends ChangeNotifier {
       await s.send(
         MeshPacket(
           to: a.num,
-          channel: data.main!.index,
+          channel: channel,
           id: id,
           wantAck: true,
           hopLimit: data.hopLimit,
           decoded: Data(
             portnum: PortNum.POSITION_APP,
             wantResponse: true,
-            payload: ownPlace(data).writeToBuffer(),
+            payload: ownPlace(data, channel).writeToBuffer(),
           ),
         ),
       );
@@ -240,13 +265,14 @@ class PlaceRequests extends ChangeNotifier {
 
   /// Everybody who hears the request takes the position in it as the newest of
   /// our device. An empty one would delete what they know. So it is the
-  /// position the device has already sent to its teams, never a more exact one.
-  /// Empty if any of them does not get it.
+  /// position the device has already sent to this channel, as exact as there.
+  /// Empty if the channel does not get it. Others cannot read the request.
   @visibleForTesting
-  static Position ownPlace(RadioSnapshot data) {
+  static Position ownPlace(RadioSnapshot data, int channel) {
     final place = data.self?.place;
-    final teams = data.settings.inUse.map(DeviceSettings.sentPrecision);
-    final bits = teams.isEmpty ? 0 : teams.reduce(min);
+    final bits = DeviceSettings.sentPrecision(
+      data.settings.channels[channel].settings,
+    );
     if (place == null || bits <= 0) return Position();
     return Position(
       latitudeI: _rough((place.lat * 1e7).round(), bits),
@@ -278,8 +304,10 @@ class PlaceRequests extends ChangeNotifier {
 
   void _onPlace(MeshPacket p) {
     final a = _asks[p.from];
-    if (a == null || (a.over && a.result == AskResult.answered)) return;
+    if (a == null || a.result == AskResult.answered) return;
     final mine = a._ids.contains(p.decoded.requestId);
+    // A late answer still counts.
+    if (a.over && !mine) return;
     final Place? place;
     try {
       place = Place.of(

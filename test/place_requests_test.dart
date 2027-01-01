@@ -151,6 +151,46 @@ void main() {
     expect(r.of(dog)!.place!.lat, closeTo(35.3, 0.0001));
   });
 
+  test('after the end only a late answer counts', () async {
+    link.placeAnswer = PlaceAnswer.silent;
+    make(
+      patience: const Duration(milliseconds: 20),
+      rest: const Duration(milliseconds: 30),
+    );
+    r.ask(dog);
+    await until(() => r.of(dog)!.over);
+    final soon = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 2;
+    link.receivePlace(35.3, 139.3, from: dog, time: soon);
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(r.of(dog)!.result, AskResult.nothing);
+    link.receivePlace(
+      35.4,
+      139.4,
+      from: dog,
+      time: soon,
+      answers: sent()[1].id,
+    );
+    await until(() => r.of(dog)!.result == AskResult.answered);
+  });
+
+  test('never asks the own device', () {
+    make();
+    r.ask(SimulatedLink.own);
+    expect(r.of(SimulatedLink.own), isNull);
+  });
+
+  test('does not ask any more after a long time without connection', () async {
+    r = PlaceRequests(forget: const Duration(milliseconds: 80))..use(session);
+    link.leave();
+    await until(() => session.state != RadioState.ready);
+    r.ask(dog);
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    link.comeBack();
+    await until(() => r.of(dog)!.over);
+    expect(r.of(dog)!.result, AskResult.notSent);
+    expect(sent(), isEmpty);
+  });
+
   test('leaves time between two devices', () async {
     make(space: const Duration(milliseconds: 150));
     r
@@ -228,26 +268,25 @@ void main() {
     }
 
     test('is what the team gets anyway', () {
-      final p = PlaceRequests.ownPlace(data([32]));
+      final p = PlaceRequests.ownPlace(data([32, 0]), 0);
       expect((p.latitudeI, p.longitudeI), (354581231, 1391612343));
       // The clock of others must not follow an old position.
       expect((p.hasTime(), p.timestamp), (false, 1780000000));
     });
 
-    test('is as rough as the roughest team', () {
-      final p = PlaceRequests.ownPlace(data([32, 15]));
+    test('is as rough as in the channel that is used', () {
+      final p = PlaceRequests.ownPlace(data([32, 15]), 1);
       expect(p.precisionBits, 15);
       expect(p.latitudeI, (354581231 >> 17 << 17) + (1 << 16));
     });
 
-    test('is not there if a team does not get it, or nobody knows it', () {
+    test('is not there if the team does not get it, or nobody knows it', () {
       for (final d in [
-        data([32, 0]),
+        data([0, 32]),
         data([null]),
-        data([]),
         data([32], place: false),
       ]) {
-        final p = PlaceRequests.ownPlace(d);
+        final p = PlaceRequests.ownPlace(d, 0);
         expect(p.hasLatitudeI() || p.hasLongitudeI(), isFalse);
       }
     });

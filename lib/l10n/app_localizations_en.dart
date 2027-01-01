@@ -1826,7 +1826,7 @@ class L10nEn extends L10n {
       'Is a device on your dog, your bag or your car? Add it here to see when it was last heard, and ask where it is.';
 
   @override
-  String get ownAdd => 'Add by radio';
+  String get ownAdd => 'Add a device heard by radio';
 
   @override
   String get ownAllOnMap => 'All on the map';
@@ -1846,7 +1846,7 @@ class L10nEn extends L10n {
   String get ownName => 'Name, for example of your dog';
 
   @override
-  String get ownKind => 'What is it on?';
+  String get ownKind => 'What is it for?';
 
   @override
   String get ownPerson => 'Person';
@@ -1903,15 +1903,16 @@ class L10nEn extends L10n {
   String get whereMinute => 'This can take about a minute.';
 
   @override
-  String get whereReached => 'It was reached, but has sent no position yet.';
+  String get whereReached =>
+      'The question arrived, but no position has come back yet.';
 
   @override
   String get whereRests =>
-      'It was reached, but does not answer yet: a device answers only once in 3 minutes.';
+      'The question arrived, but there was no position. A device answers only once in 3 minutes, so it may have answered a short time ago.';
 
   @override
   String get whereUnknown =>
-      'It was reached, but sends no position. Maybe it sees no satellites, for example indoors, or its position is not shared with the team.';
+      'The question arrived, but the device sends no position. Maybe it sees no satellites, for example indoors, or its position is not shared with the team.';
 
   @override
   String get whereNothing => 'No answer yet.';
@@ -1971,5 +1972,21 @@ class L10nEn extends L10n {
 
   @override
   String get whereOld =>
-      'The position is older than the answer. Maybe the device sees no satellites at the moment.';
+      'This is the last position the device knows. Without a view of the sky, for example indoors, it can be older.';
+
+  @override
+  String ownPlaceSent(String age) {
+    return 'Position sent $age';
+  }
+
+  @override
+  String ownRemoveQuestion(String name) {
+    return 'Remove \"$name\" from your devices?';
+  }
+
+  @override
+  String get ownRemoveYes => 'Remove';
+
+  @override
+  String get whereSoon => 'The app asks in a moment.';
 }

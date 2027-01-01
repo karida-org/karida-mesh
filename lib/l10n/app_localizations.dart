@@ -2965,7 +2965,7 @@ abstract class L10n {
   /// No description provided for @ownAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add by radio'**
+  /// **'Add a device heard by radio'**
   String get ownAdd;
 
   /// No description provided for @ownAllOnMap.
@@ -3001,7 +3001,7 @@ abstract class L10n {
   /// No description provided for @ownKind.
   ///
   /// In en, this message translates to:
-  /// **'What is it on?'**
+  /// **'What is it for?'**
   String get ownKind;
 
   /// No description provided for @ownPerson.
@@ -3103,19 +3103,19 @@ abstract class L10n {
   /// No description provided for @whereReached.
   ///
   /// In en, this message translates to:
-  /// **'It was reached, but has sent no position yet.'**
+  /// **'The question arrived, but no position has come back yet.'**
   String get whereReached;
 
   /// No description provided for @whereRests.
   ///
   /// In en, this message translates to:
-  /// **'It was reached, but does not answer yet: a device answers only once in 3 minutes.'**
+  /// **'The question arrived, but there was no position. A device answers only once in 3 minutes, so it may have answered a short time ago.'**
   String get whereRests;
 
   /// No description provided for @whereUnknown.
   ///
   /// In en, this message translates to:
-  /// **'It was reached, but sends no position. Maybe it sees no satellites, for example indoors, or its position is not shared with the team.'**
+  /// **'The question arrived, but the device sends no position. Maybe it sees no satellites, for example indoors, or its position is not shared with the team.'**
   String get whereUnknown;
 
   /// No description provided for @whereNothing.
@@ -3205,8 +3205,32 @@ abstract class L10n {
   /// No description provided for @whereOld.
   ///
   /// In en, this message translates to:
-  /// **'The position is older than the answer. Maybe the device sees no satellites at the moment.'**
+  /// **'This is the last position the device knows. Without a view of the sky, for example indoors, it can be older.'**
   String get whereOld;
+
+  /// No description provided for @ownPlaceSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Position sent {age}'**
+  String ownPlaceSent(String age);
+
+  /// No description provided for @ownRemoveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{name}\" from your devices?'**
+  String ownRemoveQuestion(String name);
+
+  /// No description provided for @ownRemoveYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get ownRemoveYes;
+
+  /// No description provided for @whereSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'The app asks in a moment.'**
+  String get whereSoon;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

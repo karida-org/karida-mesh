@@ -45,7 +45,8 @@ class _OwnListState extends State<OwnList> {
   List<Tracker> get _all {
     DateTime heard(Tracker d) =>
         peerOf(c, d).lastHeard ?? DateTime.fromMillisecondsSinceEpoch(0);
-    return c.trackers.all.toList()
+    // The one that is connected now has its own card.
+    return c.trackers.all.where((d) => d.num != c.current?.num).toList()
       ..sort((a, b) => heard(a).compareTo(heard(b)));
   }
 

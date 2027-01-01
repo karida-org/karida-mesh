@@ -18,21 +18,44 @@ Future<void> showWhere(
   AppController c,
   Tracker d, {
   required ValueNotifier<Spot?> own,
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: Theme.of(context).cardTheme.color,
-  builder: (_) => ListenableBuilder(
-    listenable: Listenable.merge([c, c.requests, own]),
-    builder: (_, _) => WhereSheet(c, d, own: own.value),
-  ),
-);
+}) {
+  // While the sheet goes away after "stop", it stays as it was.
+  PlaceAsk? last;
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Theme.of(context).cardTheme.color,
+    builder: (_) => ListenableBuilder(
+      listenable: Listenable.merge([c, c.requests, own]),
+      builder: (context, _) => WhereSheet(
+        c,
+        d,
+        ask: last ?? c.requests.of(d.num),
+        own: own.value,
+        onStop: () {
+          last = c.requests.of(d.num);
+          Navigator.pop(context);
+          c.requests.stop(d.num);
+        },
+      ),
+    ),
+  );
+}
 
 class WhereSheet extends StatelessWidget {
-  const WhereSheet(this.c, this.d, {required this.own, super.key});
+  const WhereSheet(
+    this.c,
+    this.d, {
+    required this.ask,
+    required this.own,
+    required this.onStop,
+    super.key,
+  });
   final AppController c;
   final Tracker d;
+  final PlaceAsk? ask;
+  final VoidCallback onStop;
 
   /// Where the phone is, if that is known.
   final Spot? own;
@@ -42,7 +65,7 @@ class WhereSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
-    final a = c.requests.of(d.num);
+    final a = ask;
     final p = peerOf(c, d);
     return SafeArea(
       child: SingleChildScrollView(
@@ -79,7 +102,7 @@ class WhereSheet extends StatelessWidget {
       final time when time.difference(DateTime.now()).inSeconds > 20 =>
         t.whereFirst(clockText(context, time)),
       // Another device was asked a moment ago.
-      _ => t.whereWaiting,
+      _ => t.whereSoon,
     };
     final result = switch (a.result) {
       AskResult.resting => a.waits ? t.whereReached : t.whereRests,
@@ -111,23 +134,13 @@ class WhereSheet extends StatelessWidget {
           ],
         ),
       ),
-      OutlinedButton(
-        onPressed: () {
-          Navigator.pop(context);
-          c.requests.stop(d.num);
-        },
-        child: Text(t.whereStop),
-      ),
+      OutlinedButton(onPressed: onStop, child: Text(t.whereStop)),
     ];
   }
 
   List<Widget> _answer(BuildContext context, L10n t, PlaceAsk a) {
     final place = a.place!;
     final away = own == null ? null : awayText(t, own!, place);
-    final old =
-        place.time != null &&
-        a.asks.isNotEmpty &&
-        a.asks.last.difference(place.time!) > const Duration(minutes: 3);
     return [
       SheetTitle(d.name),
       Semantics(
@@ -137,13 +150,13 @@ class WhereSheet extends StatelessWidget {
           spacing: 4,
           children: [
             Text(t.whereAnswer),
-            Text(placeText(t, place), style: _big),
+            Text(sentText(t, place), style: _big),
             if (away != null) Text(away),
             if (a.viaInternet) Text(t.whereInternet),
           ],
         ),
       ),
-      if (old) _note(context, t.whereOld),
+      if (!place.isSeen) _note(context, t.whereOld),
       _toMap(t.showOnMap),
     ];
   }
@@ -156,11 +169,11 @@ class WhereSheet extends StatelessWidget {
         a.result == AskResult.noPlace ? t.whereNonePlace : t.whereNone,
       ),
       Text(heardText(t, p.lastHeard), style: _big),
-      if (place != null) Text([placeText(t, place), ?away].join('\n')),
-      Text(_asked(context, t, a)),
+      if (place != null) Text([sentText(t, place), ?away].join('\n')),
+      if (a.asks.isNotEmpty) Text(_asked(context, t, a)),
       _note(context, switch (a.result) {
         AskResult.noPlace => t.whereUnknown,
-        AskResult.resting => t.whereRests,
+        AskResult.resting => t.whereReached,
         AskResult.notSent => t.whereNotSent,
         _ => t.whereValley,
       }),
@@ -174,7 +187,8 @@ class WhereSheet extends StatelessWidget {
       ? t.whereAsked(clockText(context, a.asks.single))
       : t.whereTimes(
           a.asks.length,
-          [for (final time in a.asks) clockText(context, time)].join(', '),
+          [for (final time in a.asks) clockText(context, time)]
+              .join(t.localeName == 'ja' ? '、' : ', '),
         );
 
   Widget _toMap(String text) => FilledButton.icon(

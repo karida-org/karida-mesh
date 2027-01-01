@@ -4,11 +4,22 @@ import '../proto/meshtastic/mesh.pb.dart';
 
 /// Where a device was, as it told the others. Never goes into the log.
 class Place {
-  const Place(this.lat, this.lon, {this.time, this.precision});
+  const Place(
+    this.lat,
+    this.lon, {
+    this.time,
+    this.precision,
+    this.isSeen = false,
+  });
   final double lat, lon;
 
   /// When the device was there. Not every device tells it.
   final DateTime? time;
+
+  /// [time] is when the satellites were seen. Otherwise it can be when the
+  /// position was sent, also if the device has not seen any for a long time.
+  /// That is what the firmware does without an extra setting.
+  final bool isSeen;
 
   /// The number of exact bits, or null if the position is exact. Many teams
   /// share only a rough position on purpose.
@@ -39,9 +50,12 @@ class Place {
       y / 1e7,
       x / 1e7,
       time: time ?? received,
+      isSeen: time != null && p.timestamp == _seconds(time),
       precision: _precision(p.precisionBits, y, x),
     );
   }
+
+  static int _seconds(DateTime d) => d.millisecondsSinceEpoch ~/ 1000;
 
   /// 2020. A device that does not know the time starts counting in 1970.
   static const _firstTime = 1577836800;
