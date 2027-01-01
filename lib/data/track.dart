@@ -1,4 +1,4 @@
-/// A recorded way. It stays on this phone, and never gets into the log.
+/// A recorded way. It never gets into the log.
 class Track {
   const Track({
     required this.id,
@@ -9,6 +9,7 @@ class Track {
     required this.time,
     required this.seen,
     required this.paused,
+    this.loading = false,
   });
   final int id;
 
@@ -29,6 +30,9 @@ class Track {
   /// The last moment the recording was certainly running.
   final DateTime seen;
   final bool paused;
+
+  /// From another phone, and not all of its points are here yet.
+  final bool loading;
 
   @override
   String toString() => 'Track';
@@ -57,6 +61,30 @@ class TrackPoint {
 
   /// Above the sea, only from phones that know it.
   final double? seaHeight;
+
+  /// As Karida Cloud stores it.
+  List<Object?> toList() => [
+    part,
+    time.millisecondsSinceEpoch,
+    lat,
+    lon,
+    accuracy,
+    height,
+    seaHeight,
+  ];
+
+  factory TrackPoint.fromList(List<Object?> p) {
+    double? number(int i) => (p[i] as num?)?.toDouble();
+    return TrackPoint(
+      part: p[0]! as int,
+      time: DateTime.fromMillisecondsSinceEpoch(p[1]! as int),
+      lat: number(2)!,
+      lon: number(3)!,
+      accuracy: number(4)!,
+      height: number(5),
+      seaHeight: number(6),
+    );
+  }
 
   @override
   String toString() => 'TrackPoint';

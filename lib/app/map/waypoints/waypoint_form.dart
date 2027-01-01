@@ -163,6 +163,7 @@ class _WaypointFormState extends State<WaypointForm> {
         kind: _kind,
         note: _note.text.trim(),
         made: widget.old?.made ?? DateTime.now(),
+        arrived: widget.old?.arrived ?? 0,
       ),
     );
     if (saved != null) {
