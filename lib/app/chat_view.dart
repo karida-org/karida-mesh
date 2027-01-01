@@ -10,6 +10,7 @@ import '../radio/radio_snapshot.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'close_keyboard.dart';
+import 'page_width.dart';
 import 'safety/block_person.dart';
 import 'safety/chat_rules.dart';
 import 'safety/person_menu.dart';
@@ -100,16 +101,18 @@ class _ChatViewState extends State<ChatView> {
         Expanded(
           child: list.isEmpty
               ? (blocked ? const SizedBox() : EmptyNote(t.noMessages))
-              : ListView.builder(
-                  reverse: true,
-                  keyboardDismissBehavior: CloseKeyboard.onPull,
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-                  itemCount: list.length,
-                  itemBuilder: (_, i) => _Bubble(
-                    c,
-                    list[list.length - 1 - i],
-                    c.peers[list[list.length - 1 - i].from]?.label,
-                    onRetry: _canSend && !blocked ? _sendAgain : null,
+              : PageWidth(
+                  child: ListView.builder(
+                    reverse: true,
+                    keyboardDismissBehavior: CloseKeyboard.onPull,
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+                    itemCount: list.length,
+                    itemBuilder: (_, i) => _Bubble(
+                      c,
+                      list[list.length - 1 - i],
+                      c.peers[list[list.length - 1 - i].from]?.label,
+                      onRetry: _canSend && !blocked ? _sendAgain : null,
+                    ),
                   ),
                 ),
         ),
@@ -129,71 +132,73 @@ class _ChatViewState extends State<ChatView> {
         : (_canSend || widget.low ? null : t.noKeyNow);
     return Material(
       color: Theme.of(context).cardTheme.color,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            if (why != null) Text(why, style: TextStyle(color: m.warning)),
-            if (!widget.low)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    for (final q in [t.quickOk, t.quickArrived, t.quickBreak])
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: PageWidth(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              if (why != null) Text(why, style: TextStyle(color: m.warning)),
+              if (!widget.low)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      for (final q in [t.quickOk, t.quickArrived, t.quickBreak])
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          onPressed: _canSend ? () => _send(q) : null,
+                          child: Text(q),
                         ),
-                        onPressed: _canSend ? () => _send(q) : null,
-                        child: Text(q),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            Row(
-              // Keeps the text and the keyboard when the rows above disappear.
-              key: const ValueKey('write'),
-              crossAxisAlignment: CrossAxisAlignment.end,
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _text,
-                    onChanged: (_) => setState(() {}),
-                    minLines: 1,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: t.writeMessage,
-                      errorText: _tooLong ? t.tooLong : null,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+              Row(
+                // Keeps the text and the keyboard when the rows above disappear.
+                key: const ValueKey('write'),
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _text,
+                      onChanged: (_) => setState(() {}),
+                      minLines: 1,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                        hintText: t.writeMessage,
+                        errorText: _tooLong ? t.tooLong : null,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                IconButton.filled(
-                  tooltip: t.send,
-                  constraints: const BoxConstraints(
-                    minWidth: 50,
-                    minHeight: 50,
+                  IconButton.filled(
+                    tooltip: t.send,
+                    constraints: const BoxConstraints(
+                      minWidth: 50,
+                      minHeight: 50,
+                    ),
+                    onPressed:
+                        _canSend && !_tooLong && _text.text.trim().isNotEmpty
+                        ? () => _send(_text.text.trim(), typed: true)
+                        : null,
+                    icon: const Icon(Icons.send_rounded),
                   ),
-                  onPressed:
-                      _canSend && !_tooLong && _text.text.trim().isNotEmpty
-                      ? () => _send(_text.text.trim(), typed: true)
-                      : null,
-                  icon: const Icon(Icons.send_rounded),
-                ),
-              ],
-            ),
-            if (!widget.low)
-              Text(
-                t.noEmergency,
-                style: TextStyle(fontSize: 13, color: m.muted),
+                ],
               ),
-          ],
+              if (!widget.low)
+                Text(
+                  t.noEmergency,
+                  style: TextStyle(fontSize: 13, color: m.muted),
+                ),
+            ],
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import '../radio/device_settings.dart';
 import '../team/team_link.dart';
 import 'app_controller.dart';
 import 'join_confirm_screen.dart';
+import 'page_width.dart';
 import 'team_text.dart';
 import 'widgets.dart';
 
@@ -39,7 +40,7 @@ class OtherTeamsScreen extends StatelessWidget {
     final t = L10n.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.otherTeams)),
-      body: SafeArea(
+      body: PageArea(
         child: ListenableBuilder(
           listenable: c,
           builder: (context, _) => c.isReady

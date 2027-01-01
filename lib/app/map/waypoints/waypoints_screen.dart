@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
+import '../../page_width.dart';
 import '../../widgets.dart';
 import '../geo.dart';
 import '../gpx/gpx.dart';
@@ -52,7 +53,7 @@ class WaypointsScreen extends StatelessWidget {
             ),
         ],
       ),
-      body: SafeArea(
+      body: PageArea(
         child: Column(
           children: [
             Expanded(

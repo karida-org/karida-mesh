@@ -6,6 +6,13 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 - Waypoints from others in the team arrive in the messages, with a notification, and are on the map until they end. Keep a copy for yourself, or hide one. The official Meshtastic apps send the same kind of waypoint
 
+## 0.3.0 (2027-01-02)
+
+- On wide screens, such as an Android tablet or a phone held sideways, text, lists and buttons stay in the middle and the main map fills the screen
+- iPad: the app uses the whole screen. The app for iPhone and iPad is not in the App Store yet
+- Repaired: when you came back to the app during a recording, it first showed the time and distance from when you left it. On Android 13 and newer, the list of open apps therefore shows no picture of the app during a recording, also while it is paused
+- Repaired: in rare cases on a busy phone, the app said it could not confirm a change on your device, although the change was saved
+
 ## 0.2.0 (2027-01-01)
 
 - Record your track on Android: start it under "Records" on the map, pause, continue and finish, also in the notification and with the screen off. Every position that counts is saved at once. After a crash, an update or a restart of the phone you can continue or finish it. Your tracks are on the map and in a list, with date, distance and time. They stay on the phone, unless you share one as a GPX file

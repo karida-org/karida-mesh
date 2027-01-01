@@ -5,8 +5,8 @@ import 'package:maplibre/maplibre.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/karida_colors.dart';
-import 'geo.dart';
 import 'frame_layer.dart';
+import 'geo.dart';
 import 'map_input.dart';
 import 'map_kind.dart';
 import 'own_place.dart';
