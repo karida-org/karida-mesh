@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/sync/sync_notes.dart';
 import '../../../data/track.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../backup/backup_scope.dart';
@@ -38,7 +39,7 @@ Future<bool> deleteTrack(
   Track track,
 ) async {
   final t = L10n.of(context);
-  final note = BackupScope.deleteNote(context);
+  final note = BackupScope.deleteNote(context, SyncNotes.track, track.id);
   final yes = await showDialog<bool>(
     context: context,
     builder: (x) => AlertDialog(

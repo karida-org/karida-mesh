@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/sync/sync_notes.dart';
 import '../../../data/waypoint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_controller.dart';
@@ -105,7 +106,7 @@ class WaypointFlow {
   Future<void> delete(BuildContext context, Waypoint w) async {
     final t = L10n.of(context);
     final sent = c.sentToTeam(w);
-    final note = BackupScope.deleteNote(context);
+    final note = BackupScope.deleteNote(context, SyncNotes.waypoint, w.id);
     final choice = await showDialog<_Delete>(
       context: context,
       builder: (x) => sent == null

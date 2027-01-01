@@ -102,6 +102,13 @@ class SyncStore {
   /// Everything from other phones is here too.
   bool get isComplete => waiting == 0 && points.nextLoading() == null;
 
+  /// Cloud may have it: then deleting it here is noted for there.
+  bool mayBeSaved(String kind, int local) => _db.select(
+    'SELECT 1 FROM sync_items WHERE kind = ? AND local = ? '
+    'AND (mark IS NOT NULL OR sending IS NOT NULL)',
+    [kind, local],
+  ).isNotEmpty;
+
   /// Tracks that have only a part of their points here, and Cloud does not have
   /// them (any more). That can stay like this.
   int get partial =>

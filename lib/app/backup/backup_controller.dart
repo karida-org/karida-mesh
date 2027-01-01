@@ -110,7 +110,9 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
 
   int get partial => _store.sync.partial;
 
-  /// The same for somebody else, who saved on this phone before.
+  bool mayBeSaved(String kind, int id) => _store.sync.mayBeSaved(kind, id);
+
+  /// Somebody else saved on this phone before.
   bool get deletesForOther =>
       _choice != null &&
       (_store.sync.state?.account ?? _choice!.account) != _choice!.account;

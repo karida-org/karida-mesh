@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:karida_mesh/app/backup/backup_controller.dart';
 import 'package:karida_mesh/data/mesh_store.dart';
+import 'package:karida_mesh/data/sync/sync_notes.dart';
 import 'package:karida_mesh/data/sync/sync_server.dart';
 import 'package:karida_mesh/log/app_log.dart';
 
@@ -410,6 +411,11 @@ void main() {
     await on(t, p);
     p.who.value = null;
     expect(p.backup.deletesLater, isTrue);
+    final mine = p.phone.set('Mine');
+    bool saved(int id) => p.backup.mayBeSaved(SyncNotes.waypoint, id);
+    expect(saved(p.phone.named('Car').id), isTrue);
+    expect(saved(mine), isFalse);
+    p.phone.drop('Mine');
     p.phone.drop('Car');
     p.who.value = 'b';
     expect(p.backup.deletesLater, isFalse);
