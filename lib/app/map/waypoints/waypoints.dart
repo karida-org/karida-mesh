@@ -22,7 +22,7 @@ class Waypoints extends ChangeNotifier {
   Waypoint? save(Waypoint w) {
     try {
       final id = _store.save(w);
-      _read();
+      refresh();
       return find(id);
     } on SqliteException {
       return null;
@@ -32,14 +32,15 @@ class Waypoints extends ChangeNotifier {
   bool delete(Waypoint w) {
     try {
       _store.delete(w.id);
-      _read();
+      refresh();
       return true;
     } on SqliteException {
       return false;
     }
   }
 
-  void _read() {
+  /// Reads them again, after something arrived from another phone.
+  void refresh() {
     _all = _store.all();
     notifyListeners();
   }

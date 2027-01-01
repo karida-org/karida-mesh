@@ -22,7 +22,8 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Send a waypoint to the team, with an end, change it, or delete it for everybody. Only the device that sent it can change it. Not on the public channel
 - Waypoints from others in the team, in the messages and on the map until they end. The standard Meshtastic message. Keep a copy, or hide one
 - Tracks of the own way, only on Android so far: record, pause, finish, name, see on the map, share as a GPX file. Kept on the phone, not sent to anybody. Works without a device, an account or a signal
-- Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
+- Save own waypoints and tracks in Karida Cloud, and have the same on several phones, if the person is signed in and agreed (only in builds with `CLOUD_BACKUP`)
+- Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything else
 - A demo for people without a device: "Try without a device" on the "Devices" tab, also in the released app. Made-up people, marked as a demo everywhere, and nothing is sent by radio. Reviewers of the app stores use it too
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, remove one, undo, and invite others. Standard Meshtastic links, only radio settings for Japan.
 - Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device.
@@ -37,6 +38,7 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 - `lib/notify/`: notifications of the phone, nothing over the internet
 - `lib/app/`: screens, and connecting again after the system closed the app
 - `lib/app/safety/`: blocking and reporting people, and the rules for messages. The app itself sends nothing. If the rules change, raise `RulesStore.version`
+- `lib/app/backup/`: saving in Karida Cloud: when it runs, the question after the sign-in and the part of the account page, see below
 - `lib/app/account/`: signing in to the Karida account, see below
 - `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
 - `lib/app/map/waypoints/`: setting, changing and listing waypoints. `waypoint_flow.dart` puts the pages in order
@@ -95,6 +97,17 @@ flutter run --dart-define-from-file=cloud.json   # git ignores this file
 - It uses the package `gotrue`, the sign-in part of `supabase_flutter`. The rest is for links, passkeys and live updates, which the app does not need.
 - "Delete account" opens the page of Karida Cloud that explains how to delete it and leads to the button. Google Play and the App Store ask for a way to start this in the app.
 - Tests use `test/fake_cloud.dart` instead of a server.
+
+## Saving in Karida Cloud
+
+Only with `"CLOUD_BACKUP": "true"` next to the three settings of the account. Before a build with it goes to anybody, also to testers, the server needs its functions, and the privacy policy, the store texts, the data safety form and the declaration about the location have to say it.
+
+- Nothing is sent before the person has answered the question after the sign-in. The switch is on at first, but off if somebody else was signed in on this phone before. This is in the table `backup_choice`.
+- `BackupController` decides when it runs: when the app comes to the front, 3 seconds after a change, and when the app is left with a change that is not saved yet. After an error it waits longer each time, from 5 seconds to 30 minutes.
+- `lib/data/sync/` does the exchange and knows nothing of screens or of the sign-in.
+- If the saved data was deleted, from any phone, all phones switch saving off and keep what they have. None fills a new backup by itself.
+- The page never says "all saved" while something is waiting.
+- Tests use `test/fake_sync_cloud.dart` instead of a server.
 
 ## Invitations
 

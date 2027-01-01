@@ -111,7 +111,7 @@ void main() {
     expect(db.tracks.all(), hasLength(1));
     db.close();
     final raw = sqlite3.open(path);
-    expect(raw.userVersion, 9);
+    expect(raw.userVersion, 10);
     raw.close();
   });
 

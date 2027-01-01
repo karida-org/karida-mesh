@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
+import '../../backup/backup_scope.dart';
 import '../sheet_title.dart';
 import 'track_pace.dart';
 import 'track_rest.dart';
@@ -165,7 +166,10 @@ class _StartState extends State<_Start> {
     const SizedBox(height: 12),
     for (final (icon, title, more) in [
       (Icons.my_location_rounded, t.trackPlaceOnly, t.trackPlaceOnlyMore),
-      (Icons.lock_outline_rounded, t.trackStays, t.trackStaysMore),
+      if (BackupScope.isOn(context))
+        (Icons.lock_outline_rounded, t.backupTrack, t.backupTrackMore)
+      else
+        (Icons.lock_outline_rounded, t.trackStays, t.trackStaysMore),
       (Icons.battery_std_rounded, t.trackBattery, t.trackBatteryMore),
     ])
       ListTile(

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../together.dart';
+import 'backup_choice.dart';
 import 'sync_content.dart';
 import 'sync_ids.dart';
 import 'sync_merge.dart';
@@ -33,10 +34,14 @@ class SyncState {
 /// What is still to send to Karida Cloud, and what came from there. What a
 /// method has written is on the disk when it returns, all of it or nothing.
 class SyncStore {
-  SyncStore(this._db) : _content = SyncContent(_db), points = SyncPoints(_db);
+  SyncStore(this._db)
+    : _content = SyncContent(_db),
+      points = SyncPoints(_db),
+      choice = BackupChoiceStore(_db);
   final Database _db;
   final SyncContent _content;
   final SyncPoints points;
+  final BackupChoiceStore choice;
 
   SyncState? get state {
     final r = _db.select('SELECT * FROM sync_state').firstOrNull;
@@ -76,6 +81,17 @@ class SyncStore {
               .first['n']
           as int;
 
+  /// The own waypoints and finished tracks on this phone.
+  ({int waypoints, int tracks}) get count {
+    final r = _db
+        .select(
+          'SELECT (SELECT count(*) FROM waypoints) AS w, '
+          '(SELECT count(*) FROM tracks WHERE ended IS NOT NULL) AS t',
+        )
+        .first;
+    return (waypoints: r['w'] as int, tracks: r['t'] as int);
+  }
+
   /// A track from another phone without all its points, after a new beginning.
   /// It waits until Cloud has it again. If that never happens, what is here
   /// stays here.
@@ -105,6 +121,13 @@ class SyncStore {
 
   /// Everything stays, here and in Cloud.
   void switchOff() => _db.execute('UPDATE sync_state SET is_on = 0');
+
+  /// The backup was deleted. Both or nothing: otherwise this phone could fill
+  /// a new one with everything. [here]: deleted from this phone.
+  void end({bool here = false}) => _db.together(() {
+    startOver();
+    choice.end(here: here);
+  });
 
   /// Forgets the backup. Everything on this phone counts as new again.
   void startOver() => _db.together(() {

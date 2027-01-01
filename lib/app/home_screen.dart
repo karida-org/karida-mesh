@@ -6,7 +6,10 @@ import '../data/message.dart';
 import '../l10n/app_localizations.dart';
 import '../team/team_link.dart';
 import '../theme/mesh_theme.dart';
+import 'account/account_scope.dart';
+import 'account/account_screen.dart';
 import 'app_controller.dart';
+import 'backup/backup_scope.dart';
 import 'device_line.dart';
 import 'devices_page.dart';
 import 'join_confirm_screen.dart';
@@ -76,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Also when the user comes back to this screen.
     unawaited(_askTrack());
     unawaited(_askReports());
+    unawaited(_askBackup());
   }
 
   @override
@@ -153,6 +157,32 @@ class _HomeScreenState extends State<HomeScreen> {
   void _closeAbove(RoutePredicate until) {
     if (_trackAsking) _trackAsked = false;
     Navigator.of(context).popUntil(until);
+  }
+
+  bool _backupAsking = false;
+
+  /// Somebody who is signed in already has not been asked yet about saving in
+  /// Karida Cloud. Opened by itself only once.
+  Future<void> _askBackup() async {
+    final backup = BackupScope.of(context);
+    final account = AccountScope.of(context);
+    if (backup == null || account == null || !backup.isNew || _backupAsking) {
+      return;
+    }
+    _backupAsking = true;
+    await WidgetsBinding.instance.endOfFrame;
+    _backupAsking = false;
+    if (!mounted ||
+        widget.c.changing ||
+        !backup.isNew ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return;
+    }
+    unawaited(
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => AccountScreen(account))),
+    );
   }
 
   /// A recording was interrupted. Not over another screen or question.

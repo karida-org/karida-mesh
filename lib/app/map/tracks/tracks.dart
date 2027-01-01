@@ -27,7 +27,7 @@ class Tracks extends ChangeNotifier {
 
   List<TrackPoint> points(int id) => _store.points(id);
 
-  /// Reads them again, after a recording.
+  /// Reads them again, after a recording or from another phone.
   void refresh() {
     _all = _store.all();
     notifyListeners();

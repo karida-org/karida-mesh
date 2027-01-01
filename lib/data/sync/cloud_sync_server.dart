@@ -38,6 +38,12 @@ class CloudSyncServer implements SyncServer {
   }
 
   @override
+  Future<void> delete() async {
+    final a = await _call('mobile_backup_delete', const {});
+    if (a['state'] != 'ok') throw BackupProblem(200);
+  }
+
+  @override
   Future<List<Json>> push(Backup b, List<Json> changes) async {
     final a = await _ask('mobile_backup_push', b, {'p_changes': changes});
     final results = a['results'];
@@ -90,7 +96,12 @@ class CloudSyncServer implements SyncServer {
   }
 
   Future<Json> _call(String name, Json values) async {
-    final login = await token();
+    final String? login;
+    try {
+      login = await token();
+    } catch (_) {
+      throw BackupProblem(0); // It had to be renewed, without internet.
+    }
     if (login == null) throw BackupProblem(0, 'not_signed_in');
     final http.Response answer;
     try {

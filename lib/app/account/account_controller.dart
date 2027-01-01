@@ -85,6 +85,17 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
   AccountSetup _setup = AccountSetup.done;
   AccountSetup get setup => _setup;
 
+  /// Who is signed in with a complete account. Only then there is a place for
+  /// this person in Karida Cloud.
+  String? get person =>
+      state == AccountState.signedIn && _setup == AccountSetup.done
+      ? _auth.currentSession?.user.id
+      : null;
+
+  /// For requests to Karida Cloud. Renews the login if needed, and fails if
+  /// that does not work. Never goes into the log.
+  Future<String?> token() async => (await _auth.getSession())?.accessToken;
+
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
     // Without onError, being offline would count as a crash.

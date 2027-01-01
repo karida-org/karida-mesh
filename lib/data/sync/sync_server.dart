@@ -32,6 +32,9 @@ typedef Backup = ({String backup, String restore});
 abstract interface class SyncServer {
   Future<Backup> start();
 
+  /// Deletes the backup of this person with everything in it.
+  Future<void> delete();
+
   /// The answers to [changes], in the same order.
   Future<List<Json>> push(Backup b, List<Json> changes);
 

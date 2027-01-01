@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/mesh_theme.dart';
+import '../backup/backup_scope.dart';
 import 'account_controller.dart';
 import 'account_screen.dart';
 
@@ -27,6 +28,7 @@ class AccountEntry extends StatelessWidget {
     final account = AccountScope.of(context);
     if (account == null) return const SizedBox.shrink();
     final t = L10n.of(context);
+    final asks = BackupScope.of(context)?.asks ?? false;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ListTile(
@@ -38,6 +40,7 @@ class AccountEntry extends StatelessWidget {
         subtitle: switch (account.state) {
           AccountState.loading => null,
           AccountState.signedIn => Text(switch (account.setup) {
+            AccountSetup.done when asks => t.backupAsk,
             AccountSetup.done ||
             AccountSetup.working => account.email ?? t.signedInAs,
             AccountSetup.open || AccountSetup.needsTerms => t.setupShort,

@@ -23,11 +23,20 @@ enum SyncEnd {
 /// A [BackupProblem] ends it. Then nothing is lost: the next run goes on.
 class SyncRun {
   /// [account] is who is signed in at this moment, null for nobody.
-  SyncRun(this._store, this._tracks, this._server, {required this.account});
+  SyncRun(
+    this._store,
+    this._tracks,
+    this._server, {
+    required this.account,
+    this.onArrived,
+  });
   final SyncStore _store;
   final TrackStore _tracks;
   final SyncServer _server;
   final String? Function() account;
+
+  /// Something from another phone is here now.
+  final void Function()? onArrived;
 
   /// Ids that Cloud refused in this run. They are tried again in the next.
   final _refused = <String>{};
@@ -48,7 +57,7 @@ class SyncRun {
         return SyncEnd.done;
       } on BackupGone {
         if (!_isStill(state)) return SyncEnd.changed;
-        _store.startOver();
+        _store.end();
         return SyncEnd.gone;
       } on BackupRestored catch (e) {
         if (!_isStill(state)) return SyncEnd.changed;
@@ -119,6 +128,7 @@ class SyncRun {
       _check(state);
       final items = (a['items']! as List).cast<Json>();
       _store.arrived(items, last: a['last']! as int);
+      if (items.isNotEmpty) onArrived?.call();
       if (a['more'] != true) return;
     }
   }

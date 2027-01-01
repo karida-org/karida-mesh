@@ -8,9 +8,9 @@ import 'track.dart';
 /// The recorded tracks in the database of the phone. What a method has written
 /// is on the disk when it returns.
 class TrackStore {
-  TrackStore(this._db);
+  TrackStore(this._db, this._notes);
   final Database _db;
-  late final _notes = SyncNotes(_db);
+  final SyncNotes _notes;
 
   /// Added when they are missing, whatever version the database has. So it
   /// does not matter which of two new features reaches a phone first.

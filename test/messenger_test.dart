@@ -178,6 +178,7 @@ void main() {
       ..execute('DROP TABLE waypoint_packets')
       ..execute('DROP TABLE sync_items')
       ..execute('DROP TABLE sync_state')
+      ..execute('DROP TABLE backup_choice')
       ..execute('DROP TABLE tracks')
       ..execute('DROP TABLE track_points')
       ..execute('ALTER TABLE messages DROP COLUMN waypoint')
