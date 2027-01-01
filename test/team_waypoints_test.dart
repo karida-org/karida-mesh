@@ -255,7 +255,8 @@ void main() {
   test('icons of other apps', () {
     expect(kindOfEmoji(0), WaypointKind.place);
     expect(kindOfEmoji('🦌'.runes.single), WaypointKind.animal);
-    expect(kindOfEmoji('⛺'.runes.single), WaypointKind.hut);
+    expect(kindOfEmoji('🏕'.runes.single), WaypointKind.camp);
+    expect(kindOfEmoji('🚗'.runes.single), WaypointKind.car);
     for (final k in WaypointKind.values) {
       expect(kindOfEmoji(k.rune), k);
     }

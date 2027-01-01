@@ -12,6 +12,7 @@ import 'package:karida_mesh/data/mesh_store.dart';
 import 'package:karida_mesh/data/waypoint.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
+import 'package:karida_mesh/theme/mesh_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'simple_areas.dart';
@@ -235,6 +236,45 @@ void main() {
       await close(t);
     });
 
+    for (final (width, scale, inRow) in [
+      (360.0, 1.0, 4),
+      (700.0, 1.0, 6),
+      (360.0, 2.0, 2),
+    ]) {
+      testWidgets('twelve icons fill their rows, $width wide, x$scale', (
+        t,
+      ) async {
+        t.view
+          ..physicalSize = Size(width, 1200)
+          ..devicePixelRatio = 1;
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(t.view.reset);
+        addTearDown(t.platformDispatcher.clearAllTestValues);
+        for (final lang in ['en', 'ja']) {
+          await t.pumpWidget(
+            MaterialApp(
+              theme: MeshTheme.light,
+              locale: Locale(lang),
+              localizationsDelegates: L10n.localizationsDelegates,
+              supportedLocales: L10n.supportedLocales,
+              home: Scaffold(
+                body: KindChoice(WaypointKind.camp, onChosen: (_) {}),
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull);
+          final rows = <double, int>{};
+          for (final e in find.byType(InkWell).evaluate()) {
+            final y = t.getTopLeft(find.byWidget(e.widget)).dy;
+            rows[y] = (rows[y] ?? 0) + 1;
+          }
+          expect(rows.values.toSet(), {inRow});
+          expect(rows.length * inRow, 12);
+        }
+      });
+    }
+
     testWidgets('here: at once if the place is good', (t) async {
       await open(t);
       // The search sign turns, so nothing settles.
@@ -248,7 +288,7 @@ void main() {
       // Otherwise nobody knows any more where "here" is.
       expect(SimpleMap.last.showOwn, isTrue);
       await tap(t, find.text('Set a waypoint here'));
-      await tap(t, find.text('Car'));
+      await tap(t, find.text('Parking'));
       await tap(t, find.text('Save'));
       expect(c.store.waypoints.all().single.lat, 35.4);
       expect(find.text('This position is close to you'), findsOneWidget);
@@ -260,7 +300,7 @@ void main() {
       await tap(t, find.text('Records'));
       await tap(t, find.text('Waypoints'));
       expect(find.text('About 1.1 km south of you'), findsOneWidget);
-      await tap(t, find.text('Car'));
+      await tap(t, find.text('Parking'));
       expect(SimpleMap.last.selectedPin, isNotNull);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
