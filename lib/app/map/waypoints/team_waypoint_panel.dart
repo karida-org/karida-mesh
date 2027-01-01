@@ -25,6 +25,13 @@ String untilText(L10n t, DateTime? until) {
             .format(until);
 }
 
+/// Only the time if it was today.
+String momentText(L10n t, DateTime at) =>
+    (DateUtils.isSameDay(at, DateTime.now())
+            ? DateFormat.Hm(t.localeName)
+            : DateFormat.MMMd(t.localeName).add_Hm())
+        .format(at);
+
 /// A waypoint that somebody else in the team has set.
 class TeamWaypointPanel extends StatelessWidget {
   const TeamWaypointPanel(
@@ -49,7 +56,6 @@ class TeamWaypointPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
-    final when = DateFormat.MMMd(t.localeName).add_Hm().format(w.time);
     return MapPanel(
       title: w.kind.title(t, w.name),
       lines: waypointLines(
@@ -63,7 +69,7 @@ class TeamWaypointPanel extends StatelessWidget {
           Text(w.note, style: const TextStyle(fontSize: 16)),
         Column(
           children: [
-            PanelRow(t.waypointBy, '$who, $when'),
+            PanelRow(t.waypointBy, '$who · ${momentText(t, w.time)}'),
             PanelRow(t.waypointUntil, untilText(t, w.until)),
           ],
         ),

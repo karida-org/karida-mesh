@@ -34,6 +34,7 @@ import 'tracks/track_panel.dart';
 import 'tracks/track_phone.dart';
 import 'tracks/tracks.dart';
 import 'waypoints/records_sheet.dart';
+import 'waypoints/send_waypoint.dart';
 import 'waypoints/team_waypoint_panel.dart';
 import 'waypoints/waypoint_flow.dart';
 import 'waypoints/waypoint_panel.dart';
@@ -68,6 +69,7 @@ class _MapPageState extends State<MapPage> {
   late final _areas = SavedAreas(widget.areas);
   late final _waypoints = Waypoints(widget.c.waypoints);
   late final _flow = WaypointFlow(
+    widget.c,
     _waypoints,
     map: widget.map,
     settings: _settings,
@@ -372,7 +374,8 @@ class _MapPageState extends State<MapPage> {
     if (w == null) return;
     _stopWaiting();
     if (_start == null) _first = MapCamera(Spot(w.lat, w.lon), 14);
-    _selectTeam(w);
+    final ours = w.own == null ? null : _waypoints.find(w.own);
+    ours == null ? _selectTeam(w) : _selectPin(ours);
   }
 
   bool _isKept(TeamWaypoint w) => _waypoints.all.any(
@@ -654,7 +657,7 @@ class _MapPageState extends State<MapPage> {
       final pin = _waypoints.find(_pin);
       final team = [
         for (final w in widget.c.teamWaypoints)
-          if (!w.hidden) w,
+          if (!w.hidden && w.own == null) w,
       ];
       final teamPin = team.where((w) => Pin.teamId(w.id) == _pin).firstOrNull;
       final found = _found;
@@ -694,7 +697,8 @@ class _MapPageState extends State<MapPage> {
                     selected: chosen?.num,
                     pins: [
                       // Above the one it is a copy of.
-                      for (final w in _waypoints.all) Pin.of(w),
+                      for (final w in _waypoints.all)
+                        Pin.of(w, team: widget.c.sentToTeam(w) != null),
                       for (final w in team) Pin.ofTeam(w),
                     ],
                     selectedPin: pin == null && teamPin == null ? null : _pin,
@@ -854,6 +858,10 @@ class _MapPageState extends State<MapPage> {
                                   _flow.write(context, pin.spot, old: pin),
                                 ),
                                 onDelete: () => _delete(pin),
+                                c: widget.c,
+                                onSend: () => _overMap(
+                                  () => askToSend(context, widget.c, pin),
+                                ),
                               ),
                       ),
                     ),

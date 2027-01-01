@@ -2167,7 +2167,7 @@ abstract class L10n {
   /// No description provided for @waypointsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Set a waypoint to find a place again, for example your car or a trap. Waypoints are not sent to anybody.'**
+  /// **'Set a waypoint to find a place again, for example your car or a trap. Only you see them, unless you send one to your team.'**
   String get waypointsEmpty;
 
   /// No description provided for @addWaypoint.
@@ -2295,6 +2295,162 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Only me'**
   String get onlyMe;
+
+  /// No description provided for @waypointNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but not sent. Please check the connection and the team.'**
+  String get waypointNotSent;
+
+  /// No description provided for @maybeNotThere.
+  ///
+  /// In en, this message translates to:
+  /// **'The team may not have received this.'**
+  String get maybeNotThere;
+
+  /// No description provided for @sentByOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another of your devices sent this. Connect that one to change it for the team.'**
+  String get sentByOther;
+
+  /// No description provided for @deleteMineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If you delete it only on your map, you cannot delete it for the team later.'**
+  String get deleteMineNote;
+
+  /// No description provided for @stillElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted for this team. Another team still has it, or another of your devices sent it too. So it stays on your map.'**
+  String get stillElsewhere;
+
+  /// No description provided for @endUnheard.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody was heard when \"{name}\" was deleted. The team may still see it.'**
+  String endUnheard(String name);
+
+  /// No description provided for @sendToTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to the team'**
+  String get sendToTeam;
+
+  /// No description provided for @sendToTeamAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it to the team?'**
+  String get sendToTeamAsk;
+
+  /// No description provided for @sendsExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends the exact place by radio to everybody in the team \"{team}\".'**
+  String sendsExact(String team);
+
+  /// No description provided for @theTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team \"{team}\"'**
+  String theTeam(String team);
+
+  /// No description provided for @shortened.
+  ///
+  /// In en, this message translates to:
+  /// **'A radio message has little room. The team sees: {text}'**
+  String shortened(String text);
+
+  /// No description provided for @anotherTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Another of your teams'**
+  String get anotherTeam;
+
+  /// No description provided for @waypointSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get waypointSent;
+
+  /// No description provided for @untilTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get untilTomorrow;
+
+  /// No description provided for @untilDays.
+  ///
+  /// In en, this message translates to:
+  /// **'3 days'**
+  String get untilDays;
+
+  /// No description provided for @oldVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'The team still sees it as it was before your change.'**
+  String get oldVersion;
+
+  /// No description provided for @sendWhenConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'You can send it to the team when your device is connected.'**
+  String get sendWhenConnected;
+
+  /// No description provided for @sendNotPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Waypoints cannot be sent on this public channel. Everybody nearby could read the exact place.'**
+  String get sendNotPublic;
+
+  /// No description provided for @saveAndSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and send to the team'**
+  String get saveAndSend;
+
+  /// No description provided for @changeStays.
+  ///
+  /// In en, this message translates to:
+  /// **'The change is not sent. The team still sees it as it was before.'**
+  String get changeStays;
+
+  /// No description provided for @deleteForTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for the whole team'**
+  String get deleteForTeam;
+
+  /// No description provided for @deleteOnlyMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete only on my map'**
+  String get deleteOnlyMine;
+
+  /// No description provided for @deleteTeamNote.
+  ///
+  /// In en, this message translates to:
+  /// **'It may stay on the map of people the radio does not reach.'**
+  String get deleteTeamNote;
+
+  /// No description provided for @deleteTeamHow.
+  ///
+  /// In en, this message translates to:
+  /// **'To delete it for the team as well, connect the device that sent it.'**
+  String get deleteTeamHow;
+
+  /// No description provided for @deleteTeamFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not deleted for the team. Please check the connection and the team, and try again.'**
+  String get deleteTeamFailed;
+
+  /// No description provided for @otherTeamKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Another of your teams still sees it. If you delete it here, you cannot delete it there later.'**
+  String get otherTeamKeeps;
 
   /// No description provided for @waypointBy.
   ///

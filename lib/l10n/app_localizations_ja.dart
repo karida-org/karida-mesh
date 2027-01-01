@@ -1225,7 +1225,8 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get waypointsEmpty => '車を止めた場所やわななど、また来たい場所に目印を付けられます。目印はほかの人には送りません。';
+  String get waypointsEmpty =>
+      '車を止めた場所やわななど、また来たい場所に目印を付けられます。目印は自分だけに見え、必要なものだけをチームに送れます。';
 
   @override
   String get addWaypoint => '目印を付ける';
@@ -1289,6 +1290,95 @@ class L10nJa extends L10n {
 
   @override
   String get onlyMe => '自分だけ';
+
+  @override
+  String get waypointNotSent => '保存しましたが、送信していません。接続とチームを確認してください。';
+
+  @override
+  String get maybeNotThere => 'チームに届いていない可能性があります。';
+
+  @override
+  String get sentByOther =>
+      'この目印は、自分の別のデバイスから送信しました。チームの地図の目印を変更するには、そのデバイスとつないでください。';
+
+  @override
+  String get deleteMineNote => '自分の地図からだけ削除すると、あとでチームの地図から削除できなくなります。';
+
+  @override
+  String get stillElsewhere =>
+      'このチームの地図から削除しました。別のチームに送ったものや、別のデバイスから送ったものが残っているため、自分の地図には残します。';
+
+  @override
+  String endUnheard(String name) {
+    return '「$name」の削除に、ほかのデバイスから反応がありませんでした。チームの地図に残っている可能性があります。';
+  }
+
+  @override
+  String get sendToTeam => 'チームに送る';
+
+  @override
+  String get sendToTeamAsk => 'チームに送りますか？';
+
+  @override
+  String sendsExact(String team) {
+    return 'チーム「$team」の全員に、正確な位置を無線で送ります。';
+  }
+
+  @override
+  String theTeam(String team) {
+    return 'チーム「$team」';
+  }
+
+  @override
+  String shortened(String text) {
+    return '無線で送れる長さには限りがあります。チームには次のように届きます：$text';
+  }
+
+  @override
+  String get anotherTeam => '別のチーム';
+
+  @override
+  String get waypointSent => '送信状況';
+
+  @override
+  String get untilTomorrow => '明日';
+
+  @override
+  String get untilDays => '3日間';
+
+  @override
+  String get oldVersion => 'チームには、変更前の目印が表示されています。';
+
+  @override
+  String get sendWhenConnected => 'デバイスとつながると、チームに送れます。';
+
+  @override
+  String get sendNotPublic => '公開チャンネルでは目印を送れません。近くの誰もが正確な位置を読めるためです。';
+
+  @override
+  String get saveAndSend => '保存してチームに送る';
+
+  @override
+  String get changeStays => '変更は送信しません。チームには、変更前の目印が表示されたままになります。';
+
+  @override
+  String get deleteForTeam => 'チーム全員の地図から削除';
+
+  @override
+  String get deleteOnlyMine => '自分の地図からだけ削除';
+
+  @override
+  String get deleteTeamNote => '無線が届かなかった人の地図には、残ることがあります。';
+
+  @override
+  String get deleteTeamHow => 'チームの地図からも削除するには、送信したデバイスとつないでください。';
+
+  @override
+  String get deleteTeamFailed => 'チームの地図から削除できませんでした。接続とチームを確認して、もう一度お試しください。';
+
+  @override
+  String get otherTeamKeeps =>
+      '別のチームの地図には残ります。ここで削除すると、あとでそのチームの地図から削除できなくなります。';
 
   @override
   String get waypointBy => '付けた人';

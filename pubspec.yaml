@@ -54,6 +54,7 @@ dependencies:
   gotrue: ^2.27.4
   http: ^1.7.0
   flutter_secure_storage: ^11.2.0
+  characters: ^1.4.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

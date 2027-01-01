@@ -32,15 +32,33 @@ class Mark {
 
 /// A waypoint on the map.
 class Pin {
-  const Pin(this.id, this.at, {required this.name, required this.kind});
-  Pin.of(Waypoint w)
-    : this(w.id, Spot(w.lat, w.lon), name: w.name, kind: w.kind);
-  Pin.ofTeam(TeamWaypoint w)
-    : this(teamId(w.id), Spot(w.lat, w.lon), name: w.name, kind: w.kind);
+  const Pin(
+    this.id,
+    this.at, {
+    required this.name,
+    required this.kind,
+    this.team = false,
+  });
 
-  /// Those of the team are below 0, so that no two pins have the same number.
+  /// One of ours. [team]: it was sent.
+  Pin.of(Waypoint w, {bool team = false})
+    : this(w.id, Spot(w.lat, w.lon), name: w.name, kind: w.kind, team: team);
+
+  /// From somebody else.
+  Pin.ofTeam(TeamWaypoint w)
+    : this(
+        teamId(w.id),
+        Spot(w.lat, w.lon),
+        name: w.name,
+        kind: w.kind,
+        team: true,
+      );
+
+  /// Those from others are below 0, so that no two pins have the same number.
   static int teamId(int id) => -id;
-  bool get team => id < 0;
+
+  /// The team has it too.
+  final bool team;
   final int id;
   final Spot at;
 

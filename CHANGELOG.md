@@ -4,6 +4,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- Send a waypoint to your team, change it, or delete it for everybody. You choose how long the team sees it, first until the end of the day. Without that, a waypoint stays on your phone as before
 - Waypoints from others in the team arrive in the messages, with a notification, and are on the map until they end. Keep a copy for yourself, or hide one. The official Meshtastic apps send the same kind of waypoint
 
 ## 0.3.0 (2027-01-02)

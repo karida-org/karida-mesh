@@ -1,8 +1,12 @@
+import 'dart:convert';
+
+import 'package:characters/characters.dart';
+
 import '../proto/meshtastic/mesh.pb.dart' as mesh;
 import 'waypoint.dart';
 
-/// A waypoint from somebody in the team, as it came over the radio. Never gets
-/// into the log.
+/// A waypoint of the team, as it went over the radio. From somebody else, or
+/// one of ours that we have sent. Never gets into the log.
 class TeamWaypoint {
   const TeamWaypoint({
     required this.talk,
@@ -17,6 +21,7 @@ class TeamWaypoint {
     this.lockedTo = 0,
     this.until,
     this.hidden = false,
+    this.own,
   });
 
   /// The team, see [Talk]. The same number can exist in two teams.
@@ -41,10 +46,72 @@ class TeamWaypoint {
   /// Only on this phone, and only on the map.
   final bool hidden;
 
+  /// Ours: the number of the waypoint on this phone that was sent.
+  final int? own;
+
   bool isOver(DateTime now) => until != null && !until!.isAfter(now);
 
   /// Without a place, for lists of messages and notifications.
   String get text => '${kind.emoji} $name'.trim();
+
+  /// What fits into the message, in bytes. The devices cut off the rest.
+  static const maxName = 29, maxNote = 99;
+
+  /// One of ours for the team. Only [from] may change it later.
+  TeamWaypoint.ours(
+    Waypoint w, {
+    required this.talk,
+    required this.id,
+    required this.from,
+    required this.time,
+    required this.until,
+  }) : own = w.id,
+       lat = _whole(w.lat) / 1e7,
+       lon = _whole(w.lon) / 1e7,
+       name = fitting(w.name, maxName),
+       note = fitting(w.note, maxNote),
+       kind = w.kind,
+       lockedTo = from,
+       hidden = false;
+
+  static int _whole(double degrees) => (degrees * 1e7).round();
+
+  /// The beginning of [text] that fits. Never half a character.
+  static String fitting(String text, int bytes) {
+    final all = text.trim();
+    if (utf8.encode(all).length <= bytes) return all;
+    var left = bytes;
+    return all.characters
+        .takeWhile((c) => (left -= utf8.encode(c).length) >= 0)
+        .string
+        .trim();
+  }
+
+  /// The team sees something else than what is on this phone now.
+  bool differs(Waypoint w) =>
+      _whole(lat) != _whole(w.lat) ||
+      _whole(lon) != _whole(w.lon) ||
+      kind != w.kind ||
+      name != fitting(w.name, maxName) ||
+      note != fitting(w.note, maxNote);
+
+  /// The message for the radio. [over]: delete it for everybody.
+  mesh.Waypoint message({bool over = false}) => mesh.Waypoint(
+    id: id,
+    latitudeI: _whole(lat),
+    longitudeI: _whole(lon),
+    name: name,
+    description: note,
+    icon: kind.rune,
+    lockedTo: lockedTo,
+    // Some devices take 0 for "has ended".
+    expire: over
+        ? 1
+        : until == null
+        ? _never
+        : until!.millisecondsSinceEpoch ~/ 1000,
+  );
+  static const _never = 0x7fffffff;
 
   /// Null if there is no usable place.
   static TeamWaypoint? of(
@@ -72,8 +139,7 @@ class TeamWaypoint {
   }
 
   /// Without an end the apps send nothing, or the largest number there is.
-  static DateTime? endOf(mesh.Waypoint w) =>
-      w.expire == 0 || w.expire >= 0x7fffffff
+  static DateTime? endOf(mesh.Waypoint w) => w.expire == 0 || w.expire >= _never
       ? null
       : DateTime.fromMillisecondsSinceEpoch(w.expire * 1000);
 

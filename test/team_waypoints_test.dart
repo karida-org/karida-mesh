@@ -305,7 +305,7 @@ void main() {
         await tap(find.text(l.showOnMap));
         expect(SimpleMap.last.shown, isTrue);
         expect(SimpleMap.last.selectedPin, pin);
-        expect(find.textContaining('Hana, '), findsOneWidget);
+        expect(find.textContaining('Hana · '), findsOneWidget);
 
         await tap(find.text(l.keepForMe));
         final kept = c.waypoints.all().single;

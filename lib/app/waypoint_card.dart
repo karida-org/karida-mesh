@@ -23,7 +23,7 @@ class WaypointCard extends StatelessWidget {
       color: Theme.of(context).cardTheme.color,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: colors.line),
+        side: BorderSide(color: m.isMine ? s.primary : colors.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: w == null

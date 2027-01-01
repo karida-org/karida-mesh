@@ -14,6 +14,7 @@ import 'page_width.dart';
 import 'safety/block_person.dart';
 import 'safety/chat_rules.dart';
 import 'safety/person_menu.dart';
+import 'team_text.dart';
 import 'waypoint_card.dart';
 import 'widgets.dart';
 
@@ -221,14 +222,10 @@ class _Bubble extends StatelessWidget {
     return today ? clock : '${DateFormat.Md(locale).format(time)} $clock';
   }
 
-  String _state(L10n t) => switch (m.delivery!) {
-    Delivery.sending => t.dSending,
-    Delivery.sent => t.dSent,
-    Delivery.passedOn => t.dPassedOn,
-    Delivery.received => t.dReceived,
-    Delivery.failed =>
-      m.talk.startsWith('c:') ? t.dFailedTeam : t.dFailedPerson,
-  };
+  /// A waypoint that has ended or was deleted is not sent again.
+  bool get _mayRetry =>
+      m.waypoint == null ||
+      app.teamWaypoints.any((w) => w.id == m.waypoint && app.mayEnd(w));
 
   /// Next to the message, because nobody finds a long press.
   Widget _withMenu(Widget text) => Row(
@@ -287,11 +284,11 @@ class _Bubble extends StatelessWidget {
             if (mine) text else _withMenu(text),
             if (mine)
               Text(
-                '${_state(t)} · $when',
+                '${deliveryText(t, m)} · $when',
                 textAlign: TextAlign.end,
                 style: small,
               ),
-            if (failed && onRetry != null)
+            if (failed && onRetry != null && _mayRetry)
               TextButton(
                 onPressed: () => onRetry!(m),
                 child: Text(t.sendAgain),
