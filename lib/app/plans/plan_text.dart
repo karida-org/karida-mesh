@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,18 +67,32 @@ extension PlanWords on Plan {
 
   /// The same with a spot at least every 500 m along lines and edges: a map has
   /// to be there for all of them, not only for the corners.
-  List<Spot> get closeSpots => [
-    for (final p in points) Spot(p.lat, p.lon),
-    for (final s in shapes)
-      for (final (i, x) in s.way.indexed) ...[
-        if (i > 0) ..._between(_spot(s.way[i - 1]), _spot(x)),
-        _spot(x),
-      ],
-  ];
+  List<Spot> get closeSpots => _close[this] ??= _findClose();
 
-  static Iterable<Spot> _between(Spot a, Spot b) sync* {
-    // A plan across the whole country needs no finer look.
-    final parts = (distance(a, b) / 500).ceil().clamp(1, 1000);
+  /// Asked for with each step of a map that is being saved.
+  static final _close = Expando<List<Spot>>();
+
+  List<Spot> _findClose() {
+    // Very long plans get fewer, so that the page stays fast.
+    var all = 0.0;
+    for (final s in shapes) {
+      for (var i = 1; i < s.way.length; i++) {
+        all += distance(_spot(s.way[i - 1]), _spot(s.way[i]));
+      }
+    }
+    final step = max(500.0, all / 5000);
+    return [
+      for (final p in points) Spot(p.lat, p.lon),
+      for (final s in shapes)
+        for (final (i, x) in s.way.indexed) ...[
+          if (i > 0) ..._between(_spot(s.way[i - 1]), _spot(x), step),
+          _spot(x),
+        ],
+    ];
+  }
+
+  static Iterable<Spot> _between(Spot a, Spot b, double step) sync* {
+    final parts = max(1, (distance(a, b) / step).ceil());
     for (var i = 1; i < parts; i++) {
       yield Spot(
         a.lat + (b.lat - a.lat) * i / parts,

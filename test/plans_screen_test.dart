@@ -9,6 +9,7 @@ import 'package:karida_mesh/app/account/cloud_settings.dart';
 import 'package:karida_mesh/app/account/session_store.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/map/map_input.dart';
+import 'package:karida_mesh/app/map/waypoints/waypoint_kinds.dart';
 import 'package:karida_mesh/app/my_device.dart';
 import 'package:karida_mesh/app/plans/plans_controller.dart';
 import 'package:karida_mesh/app/plans/plans_scope.dart';
@@ -301,8 +302,10 @@ void main() {
     expect(map(t).pins.map((p) => (p.name, p.team)), [
       ('Car', false),
       ('Lunch', false),
-      (l.planOldPlaceOf('Lunch'), true),
+      (l.planOldPlace, true),
     ]);
+    // The pin has little room, a screen reader says which one it is.
+    expect(map(t).pins.last.label(l), contains('Lunch'));
     expect(onAir(), hasLength(1));
     await t.binding.handlePopRoute(); // The panel covers the bar.
     await settle(t);
@@ -353,7 +356,7 @@ void main() {
     await settle(t);
 
     // Sent again from the old place, which is then gone.
-    await tapPin(t, l.planOldPlaceOf('Lunch'));
+    await tapPin(t, l.planOldPlace);
     expect(map(t).selectedPin, map(t).pins.last.id);
     await tap(t, l.sendAgain);
     await tap(t, l.send);

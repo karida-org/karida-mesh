@@ -121,7 +121,9 @@ class PlanFlow extends ChangeNotifier {
         Pin(
           Pin.teamId(w.id),
           Spot(w.lat, w.lon),
-          name: w.name.isEmpty ? t.planOldPlace : t.planOldPlaceOf(w.name),
+          // Short, because long names are cut off on the map.
+          name: t.planOldPlace,
+          spoken: w.name.isEmpty ? null : t.planOldPlaceOf(w.name),
           kind: w.kind,
           team: true,
         ),

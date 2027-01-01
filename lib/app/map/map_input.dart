@@ -40,6 +40,7 @@ class Pin {
     required this.kind,
     this.team = false,
     this.plan = false,
+    this.spoken,
   });
 
   /// One of ours. [team]: it was sent.
@@ -78,6 +79,9 @@ class Pin {
 
   /// From a plan of the user.
   final bool plan;
+
+  /// For a screen reader, if the name alone is not enough.
+  final String? spoken;
   final int id;
   final Spot at;
 

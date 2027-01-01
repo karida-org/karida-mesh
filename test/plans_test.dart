@@ -315,6 +315,12 @@ void main() {
     ]);
     final wide = PlanArea(long.closeSpots);
     expect(wide.isLarge, isTrue);
+    expect(long.closeSpots, hasLength(46)); // Every 500 m.
+    expect(identical(long.closeSpots, long.closeSpots), isTrue);
+    final country = plan([
+      PlanCloud.line('1', [(26, 127), (45, 142), (26, 127), (45, 142)]),
+    ]);
+    expect(country.closeSpots.length, lessThan(5100));
     expect(wide.find(areas), isNull);
     Future<void> save(double lat, double km) async {
       areas.save(

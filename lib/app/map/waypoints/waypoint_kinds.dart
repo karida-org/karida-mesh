@@ -60,7 +60,7 @@ extension PinWords on Pin {
   /// Read aloud, no word twice. The colour tells whether the team has it.
   String label(L10n t) => {
     kind.word(t),
-    ?title(t),
+    ?(spoken ?? title(t)),
     if (plan) t.plan,
     if (team) t.tabTeam,
   }.join(', ');
