@@ -138,6 +138,7 @@ class _MapPageState extends State<MapPage> {
       // From now on it matters.
       if (!_wasOnline) unawaited(_areas.refresh());
     });
+    widget.c.showOnMap.addListener(_onShow);
     if (widget.visible) _look();
   }
 
@@ -146,6 +147,26 @@ class _MapPageState extends State<MapPage> {
     unawaited(_checkOwn());
     unawaited(_areas.refresh());
     if (_toTrack) _revealTrack();
+    _onShow();
+  }
+
+  /// Another page sends the user here, to one person or to several.
+  void _onShow() {
+    final nums = widget.c.showOnMap.value;
+    if (nums == null || !widget.visible) return;
+    // Not while this page is being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.c.showOnMap.value != nums) return;
+      widget.c.showOnMap.value = null;
+      final people = _people.where((p) => nums.contains(p.num)).toList();
+      if (people.isEmpty) return;
+      _stopWaiting();
+      _close();
+      if (people.length == 1) return _select(people.single);
+      _placed = true;
+      _mover.go(_everybody(people));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
@@ -159,6 +180,7 @@ class _MapPageState extends State<MapPage> {
 
   @override
   void dispose() {
+    widget.c.showOnMap.removeListener(_onShow);
     _clock.cancel();
     _net.cancel();
     _areas

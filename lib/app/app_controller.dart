@@ -16,6 +16,7 @@ import '../proto/meshtastic/mesh.pbenum.dart';
 import '../radio/ble_mesh_link.dart';
 import '../radio/device_settings.dart';
 import '../radio/mesh_link.dart';
+import '../radio/place_requests.dart';
 import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
 import '../radio/settings_writer.dart';
@@ -24,6 +25,7 @@ import '../report/error_reports.dart';
 import 'map/gpx/share_gpx.dart';
 import 'map/tracks/track_recorder.dart';
 import 'my_device.dart';
+import 'own/own_trackers.dart';
 import 'phone.dart';
 
 /// Holds the current device and connects to it again after the system closed
@@ -63,6 +65,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// Kept, also when the user agreed in the demo.
   RulesStore get rules => _kept.rules;
   final AppLog log;
+
+  /// Devices of the user that are reached by radio only.
+  late final trackers = OwnTrackers(folder)..addListener(notifyListeners);
+  final requests = PlaceRequests();
+
+  /// People and devices to show on the map, after a tap on another page.
+  final showOnMap = ValueNotifier<List<int>?>(null);
+
   final MeshLink Function(String id) _makeLink;
 
   final devices = <MyDevice>[];
@@ -171,6 +181,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         ..editing = _editing.contains(d.id);
       session = s;
       messenger = Messenger(s, store, notifyListeners, onReceived: _onReceived);
+      requests.use(s);
       s.addListener(_onSession);
     }
     if (devices.any((x) => x.id == d.id)) {
@@ -208,6 +219,13 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (mine != _choice || _disposed) return;
     log.add('demo_start');
     _demo = MeshStore.inMemory();
+    trackers.startDemo(
+      const Tracker(
+        SimulatedLink.pochi,
+        SimulatedLink.pochiName,
+        TrackerKind.animal,
+      ),
+    );
     await connect(const MyDevice(SimulatedLink.demoId, 'Demo'));
   }
 
@@ -231,6 +249,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _wanted = false;
     _demo!.close();
     _demo = null;
+    trackers.endDemo();
     notifyListeners(); // First, also if the phone has no space to save.
     _save();
   }
@@ -239,6 +258,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     final old = session;
     messenger?.dispose();
     messenger = null;
+    requests.use(null);
     session = null;
     _lastState = null;
     if (old == null) return;
@@ -358,7 +378,10 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     final list = store.unseen(talk);
     if (list.isEmpty) return;
     if (isDemo) _demoNotes.add(talk);
-    String name(int num) => data!.nodes[num]?.label ?? RadioSnapshot.idOf(num);
+    String name(int num) =>
+        trackers.of(num)?.name ??
+        data!.nodes[num]?.label ??
+        RadioSnapshot.idOf(num);
     unawaited(
       _quietly(
         () => notifier.show(
@@ -401,9 +424,23 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Map<int, Peer>? _peers;
   Map<int, Peer> get peers => _peers ??= _findPeers();
 
+  /// The name the radio of this person tells, not the one the user has chosen.
+  /// Empty if it has not told any.
+  String radioName(int num) => _heardPeers()[num]?.name ?? '';
+
   Map<int, Peer> _findPeers() {
+    final all = _heardPeers();
+    if (current == null) return all;
+    // The user knows them by the name they have chosen.
+    for (final d in trackers.all) {
+      all[d.num] = (all[d.num] ?? Peer(d.num)).with_(name: d.name);
+    }
+    return all;
+  }
+
+  Map<int, Peer> _heardPeers() {
     final own = current?.num;
-    if (own == null) return const {};
+    if (own == null) return {};
     final known = store.peers(own);
     return {
       // The device forgets people. Their messages must stay reachable, but
@@ -477,9 +514,16 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       // An invitation may wait for this. Later, so that the page that asked
       // for the change shows its result first.
       Timer.run(() {
-        if (!_disposed) notifyListeners();
+        if (_disposed) return;
+        notifyListeners();
+        requests.wake();
       });
     }
+  }
+
+  void removeTracker(int num) {
+    trackers.remove(num);
+    requests.stop(num);
   }
 
   Future<void> send(String text, {Peer? to}) => to == null
@@ -548,6 +592,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     messenger?.dispose();
+    requests.dispose();
+    trackers.dispose();
+    showOnMap.dispose();
     session?.dispose();
     openTalk.dispose();
     recorder.dispose();

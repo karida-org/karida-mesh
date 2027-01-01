@@ -219,6 +219,7 @@ class _MapCreditState extends State<MapCredit> {
     };
     return Align(
       alignment: Alignment.centerLeft,
+      heightFactor: 1,
       child: Semantics(
         button: true,
         label: widget.full ? null : t.mapSources,

@@ -74,7 +74,7 @@ class DeviceSettings {
       a.role == b.role &&
       (a.role == Channel_Role.DISABLED ||
           (idOf(a.settings) == idOf(b.settings) &&
-              _sentPrecision(a.settings) == _sentPrecision(b.settings) &&
+              sentPrecision(a.settings) == sentPrecision(b.settings) &&
               a.settings.uplinkEnabled == b.settings.uplinkEnabled &&
               a.settings.downlinkEnabled == b.settings.downlinkEnabled));
 
@@ -103,7 +103,7 @@ class DeviceSettings {
 
   /// Firmware 2.8 does not send a more exact position to a public channel.
   static const publicPrecision = 15;
-  static int _sentPrecision(ChannelSettings s) =>
+  static int sentPrecision(ChannelSettings s) =>
       isPublic(s) ? min(precisionOf(s), publicPrecision) : precisionOf(s);
 
   /// Without a key, or with one of the keys everybody knows: the short form,

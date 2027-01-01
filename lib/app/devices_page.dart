@@ -7,12 +7,15 @@ import 'about_screen.dart';
 import 'account/account_scope.dart';
 import 'app_controller.dart';
 import 'find_screen.dart';
+import 'map/map_input.dart';
 import 'my_device.dart';
+import 'own/own_list.dart';
 import 'widgets.dart';
 
 class DevicesPage extends StatelessWidget {
-  const DevicesPage(this.c, {super.key});
+  const DevicesPage(this.c, {required this.map, super.key});
   final AppController c;
+  final MapBuilder map;
 
   Future<void> _find(BuildContext context) async {
     final d = await Navigator.of(context)
@@ -47,6 +50,7 @@ class DevicesPage extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _DeviceCard(c, d),
                 ),
+              if (c.devices.isNotEmpty) OwnList(c, map: map),
               const SizedBox(height: 12),
               const AccountEntry(),
               const SizedBox(height: 12),

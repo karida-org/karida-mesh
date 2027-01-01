@@ -62,7 +62,11 @@ void main() {
     final c = await demo();
     expect(c.isDemo, isTrue);
     expect(c.mayChange, isTrue);
-    expect(c.others.map((p) => p.label), ['Hana (Demo)', 'Tanaka (Demo)']);
+    expect(c.others.map((p) => p.label), [
+      'Hana (Demo)',
+      'Tanaka (Demo)',
+      'Pochi (Demo)',
+    ]);
     expect(c.current!.name, 'T1000-E (Demo)');
     c.dispose();
   });
@@ -384,7 +388,7 @@ void main() {
       await frames();
       final went = <MapCamera>[];
       SimpleMap.last.mover.onGo = went.add;
-      expect(SimpleMap.last.marks, hasLength(2));
+      expect(SimpleMap.last.marks, hasLength(3));
       SimpleMap.last.onMoved(const MapCamera(Spot(35.45, 139.15), 14));
       final saved = map.existsSync() ? map.readAsStringSync() : '';
       expect(saved, isNot(contains('camera')));

@@ -100,6 +100,11 @@ class RadioSnapshot {
   int hopLimit = 3;
   final channels = <int, ChannelInfo>{};
   final nodes = <int, Peer>{};
+
+  /// The channel our device uses for a message to one person.
+  /// It keeps this number when the channels change, until it hears the name of
+  /// the person again. So the app must not correct it.
+  final channelOf = <int, int>{};
   int messages = 0;
 
   /// How often the device looks for its place and sends it.
@@ -182,6 +187,7 @@ class RadioSnapshot {
   void _addNode(NodeInfo n) {
     final hasBattery =
         n.hasDeviceMetrics() && n.deviceMetrics.hasBatteryLevel();
+    channelOf[n.num] = n.channel;
     nodes[n.num] = Peer(
       n.num,
       name: n.user.longName,
@@ -220,6 +226,7 @@ class RadioSnapshot {
           peer = peer.with_(place: Place.newer(peer.place, place));
         case PortNum.NODEINFO_APP:
           final u = User.fromBuffer(p.decoded.payload);
+          channelOf[p.from] = p.channel; // As the firmware does.
           peer = peer.with_(
             name: u.longName.isEmpty ? null : u.longName,
             hasKey: u.publicKey.length == 32 ? true : null,

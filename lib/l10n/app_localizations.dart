@@ -2949,6 +2949,288 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The file could not be made. Is there free space on the phone?'**
   String get shareFailed;
+
+  /// No description provided for @ownByRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached by radio'**
+  String get ownByRadio;
+
+  /// No description provided for @ownByRadioNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Is a device on your dog, your bag or your car? Add it here to see when it was last heard, and ask where it is.'**
+  String get ownByRadioNote;
+
+  /// No description provided for @ownAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a device heard by radio'**
+  String get ownAdd;
+
+  /// No description provided for @ownAllOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'All on the map'**
+  String get ownAllOnMap;
+
+  /// No description provided for @ownChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Which device is yours?'**
+  String get ownChoose;
+
+  /// No description provided for @ownChooseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only devices your own device has heard are in this list. Choose only those of you or your family. This is saved on this phone, and nothing is sent.'**
+  String get ownChooseNote;
+
+  /// No description provided for @ownNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'No other device heard yet. Turn it on, and check that it is in the same team.'**
+  String get ownNobody;
+
+  /// No description provided for @ownName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, for example of your dog'**
+  String get ownName;
+
+  /// No description provided for @ownKind.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it for?'**
+  String get ownKind;
+
+  /// No description provided for @ownPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get ownPerson;
+
+  /// No description provided for @ownAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal'**
+  String get ownAnimal;
+
+  /// No description provided for @ownThing.
+  ///
+  /// In en, this message translates to:
+  /// **'Thing'**
+  String get ownThing;
+
+  /// No description provided for @ownRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay'**
+  String get ownRelay;
+
+  /// No description provided for @ownEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and kind'**
+  String get ownEdit;
+
+  /// No description provided for @ownRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from my devices'**
+  String get ownRemove;
+
+  /// No description provided for @ownRemoveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays in the team, and its settings do not change. You can add it again at any time.'**
+  String get ownRemoveNote;
+
+  /// No description provided for @ownSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This could not be saved. Is there free space on the phone?'**
+  String get ownSaveFailed;
+
+  /// No description provided for @ownNoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'No position received yet'**
+  String get ownNoPlace;
+
+  /// No description provided for @where.
+  ///
+  /// In en, this message translates to:
+  /// **'Where is it now?'**
+  String get where;
+
+  /// No description provided for @whereConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your device to ask.'**
+  String get whereConnect;
+
+  /// No description provided for @whereTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where is {name} now?'**
+  String whereTitle(String name);
+
+  /// No description provided for @whereRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking where it is'**
+  String get whereRunning;
+
+  /// No description provided for @whereAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked at {time}'**
+  String whereAsked(String time);
+
+  /// No description provided for @whereWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the answer'**
+  String get whereWaiting;
+
+  /// No description provided for @whereMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'This can take about a minute.'**
+  String get whereMinute;
+
+  /// No description provided for @whereReached.
+  ///
+  /// In en, this message translates to:
+  /// **'The question arrived, but no position has come back yet.'**
+  String get whereReached;
+
+  /// No description provided for @whereRests.
+  ///
+  /// In en, this message translates to:
+  /// **'The question arrived, but there was no position. A device answers only once in 3 minutes, so it may have answered a short time ago.'**
+  String get whereRests;
+
+  /// No description provided for @whereUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The question arrived, but the device sends no position. Maybe it sees no satellites, for example indoors, or its position is not shared with the team.'**
+  String get whereUnknown;
+
+  /// No description provided for @whereNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet.'**
+  String get whereNothing;
+
+  /// No description provided for @whereNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device could not send the question.'**
+  String get whereNotSent;
+
+  /// No description provided for @whereNext.
+  ///
+  /// In en, this message translates to:
+  /// **'The app asks again at {time}.'**
+  String whereNext(String time);
+
+  /// No description provided for @whereFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'It was asked a short time ago, and answers only once in 3 minutes. The app asks at {time}.'**
+  String whereFirst(String time);
+
+  /// No description provided for @whereOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device is not connected. The app asks when it is back.'**
+  String get whereOffline;
+
+  /// No description provided for @whereStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop asking'**
+  String get whereStop;
+
+  /// No description provided for @whereNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get whereNone;
+
+  /// No description provided for @whereNonePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'No position'**
+  String get whereNonePlace;
+
+  /// No description provided for @whereTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked {n, plural, one{once} other{{n} times}}: {times}'**
+  String whereTimes(int n, String times);
+
+  /// No description provided for @whereValley.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio does not reach into every valley. It often helps to go higher up.'**
+  String get whereValley;
+
+  /// No description provided for @whereToLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the last position'**
+  String get whereToLast;
+
+  /// No description provided for @whereAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep asking'**
+  String get whereAgain;
+
+  /// No description provided for @whereAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer received'**
+  String get whereAnswer;
+
+  /// No description provided for @whereInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer came over the internet.'**
+  String get whereInternet;
+
+  /// No description provided for @whereOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last position the device knows. Without a view of the sky, for example indoors, it can be older.'**
+  String get whereOld;
+
+  /// No description provided for @ownPlaceSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Position sent {age}'**
+  String ownPlaceSent(String age);
+
+  /// No description provided for @ownRemoveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{name}\" from your devices?'**
+  String ownRemoveQuestion(String name);
+
+  /// No description provided for @ownRemoveYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get ownRemoveYes;
+
+  /// No description provided for @whereSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'The app asks in a moment.'**
+  String get whereSoon;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

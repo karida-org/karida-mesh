@@ -21,6 +21,7 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Waypoints of the user, with name, icon and note, on the map and in a list. The app sends them to nobody, but all of them can be shared as a GPX file. On an iPhone they are part of the user's own backup, like the messages
 - Tracks of the own way, only on Android so far: record, pause, finish, name, see on the map, share as a GPX file. Kept on the phone, not sent to anybody. Works without a device, an account or a signal
 - Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything yet, and nothing is uploaded
+- Own devices on a dog, a bag or a car: last heard, battery, last position, and "Where is it now?" to ask for a new one
 - A demo for people without a device: "Try without a device" on the "Devices" tab, also in the released app. Made-up people, marked as a demo everywhere, and nothing is sent by radio. Reviewers of the app stores use it too
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, remove one, undo, and invite others. Standard Meshtastic links, only radio settings for Japan.
 - Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device.
@@ -36,6 +37,7 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 - `lib/app/`: screens, and connecting again after the system closed the app
 - `lib/app/safety/`: blocking and reporting people, and the rules for messages. The app itself sends nothing. If the rules change, raise `RulesStore.version`
 - `lib/app/account/`: signing in to the Karida account, see below
+- `lib/app/own/`: the user's own devices that are reached by radio, for example on a dog. Which ones they are is saved in `trackers.json` on the phone. `lib/radio/place_requests.dart` asks them for their position
 - `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
 - `lib/app/map/waypoints/`: setting, changing and listing waypoints. `waypoint_flow.dart` puts the pages in order
 - `lib/app/map/tracks/`: recording and showing tracks. `track_recorder.dart` is the recording itself, `track_line.dart` decides which positions count, `track_phone.dart` talks to the phone
@@ -120,6 +122,7 @@ An invitation is the standard data of Meshtastic behind our address: `https://ka
 - Settings are changed only by `SettingsWriter`. Before a restart the device reports values it has not saved, so equal values alone are no proof. Only removing a team works without a restart: each channel is then saved at once. Transmit power is never changed.
 - Keys from the device never reach the log or the disk. They are only in memory (`DeviceSettings`) and leave the app only as an invitation, when the user opens it. The log holds no message texts, no places, no waypoints, no search words, and nothing of the account: no address, code or login key.
 - "Received" only when the person's own device confirmed it. Never "read".
+- "Where is it now?" sends only after a tap, and only to a device the user has added. At most 3 requests in about 7 minutes, because a device does not answer again for 3 minutes. The request holds the last position of the user's own device, because everybody who hears it takes it as the newest one. It is never more exact than what the channel of the request gets, and left out if that channel gets none. This comes from reading the firmware (2.7.15) and was not measured with real devices yet.
 - Error reports (`lib/report/`) only from Karida's own builds, and only after the user agreed. The report is written field by field and never holds the text of an error, because that can hold a name or a place. There is no Sentry package in the app: those collect more by themselves. Crashes of the Android or iPhone part itself are not in these reports.
 - Without a person's key the app does not send them a private message, because the firmware would then use the channel key.
 

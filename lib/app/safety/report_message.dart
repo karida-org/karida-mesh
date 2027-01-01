@@ -40,7 +40,8 @@ Future<void> reportPerson(
   final t = L10n.of(context);
   final locale = Localizations.localeOf(context).toLanguageTag();
   // Not `label`: without a name that is the number of the device.
-  final known = c.peers[num]?.name ?? '';
+  // And not the name the user has given to an own device.
+  final known = c.radioName(num);
   final name = known.isEmpty ? t.reportNoName : known;
   final demo = c.isDemo;
   final go = await showDialog<bool>(

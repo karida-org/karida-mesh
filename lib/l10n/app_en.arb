@@ -1067,5 +1067,92 @@
   "shareWaypointsAsk": "Share all waypoints?",
   "shareWaypointsNote": "The file contains the exact place, name and note of every waypoint.",
   "chooseApp": "Choose an app",
-  "shareFailed": "The file could not be made. Is there free space on the phone?"
+  "shareFailed": "The file could not be made. Is there free space on the phone?",
+  "ownByRadio": "Reached by radio",
+  "ownByRadioNote": "Is a device on your dog, your bag or your car? Add it here to see when it was last heard, and ask where it is.",
+  "ownAdd": "Add a device heard by radio",
+  "ownAllOnMap": "All on the map",
+  "ownChoose": "Which device is yours?",
+  "ownChooseNote": "Only devices your own device has heard are in this list. Choose only those of you or your family. This is saved on this phone, and nothing is sent.",
+  "ownNobody": "No other device heard yet. Turn it on, and check that it is in the same team.",
+  "ownName": "Name, for example of your dog",
+  "ownKind": "What is it for?",
+  "ownPerson": "Person",
+  "ownAnimal": "Animal",
+  "ownThing": "Thing",
+  "ownRelay": "Relay",
+  "ownEdit": "Name and kind",
+  "ownRemove": "Remove from my devices",
+  "ownRemoveNote": "It stays in the team, and its settings do not change. You can add it again at any time.",
+  "ownSaveFailed": "This could not be saved. Is there free space on the phone?",
+  "ownNoPlace": "No position received yet",
+  "where": "Where is it now?",
+  "whereConnect": "Connect your device to ask.",
+  "whereTitle": "Where is {name} now?",
+  "@whereTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whereRunning": "Asking where it is",
+  "whereAsked": "Asked at {time}",
+  "@whereAsked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "whereWaiting": "Waiting for the answer",
+  "whereMinute": "This can take about a minute.",
+  "whereReached": "The question arrived, but no position has come back yet.",
+  "whereRests": "The question arrived, but there was no position. A device answers only once in 3 minutes, so it may have answered a short time ago.",
+  "whereUnknown": "The question arrived, but the device sends no position. Maybe it sees no satellites, for example indoors, or its position is not shared with the team.",
+  "whereNothing": "No answer yet.",
+  "whereNotSent": "Your device could not send the question.",
+  "whereNext": "The app asks again at {time}.",
+  "@whereNext": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "whereFirst": "It was asked a short time ago, and answers only once in 3 minutes. The app asks at {time}.",
+  "@whereFirst": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "whereOffline": "Your device is not connected. The app asks when it is back.",
+  "whereStop": "Stop asking",
+  "whereNone": "No answer",
+  "whereNonePlace": "No position",
+  "whereTimes": "Asked {n, plural, one{once} other{{n} times}}: {times}",
+  "@whereTimes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "whereValley": "Radio does not reach into every valley. It often helps to go higher up.",
+  "whereToLast": "Go to the last position",
+  "whereAgain": "Keep asking",
+  "whereAnswer": "Answer received",
+  "whereInternet": "The answer came over the internet.",
+  "whereOld": "This is the last position the device knows. Without a view of the sky, for example indoors, it can be older.",
+  "ownPlaceSent": "Position sent {age}",
+  "@ownPlaceSent": {"placeholders": {"age": {"type": "String"}}},
+  "ownRemoveQuestion": "Remove \"{name}\" from your devices?",
+  "@ownRemoveQuestion": {"placeholders": {"name": {"type": "String"}}},
+  "ownRemoveYes": "Remove",
+  "whereSoon": "The app asks in a moment."
 }
