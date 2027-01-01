@@ -4,7 +4,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
-- Repaired: when you came back to the app during a recording, it first showed the time and distance from when you left it. On Android 13 and newer, the list of open apps therefore shows no picture of the app while you record
+- Repaired: when you came back to the app during a recording, it first showed the time and distance from when you left it. On Android 13 and newer, the list of open apps therefore shows no picture of the app during a recording, also while it is paused
 - Repaired: in rare cases on a busy phone, the app said it could not confirm a change on your device, although the change was saved
 
 ## 0.2.0 (2027-01-01)

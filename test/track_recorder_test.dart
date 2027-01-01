@@ -497,7 +497,7 @@ void main() {
       expect(db.tracks.open()!.paused, isTrue);
       phone.calls.clear();
       expect(await r.resume(), isNull);
-      // The notification is gone too, so it has to come back.
+      // The notification can be gone too, so it is asked for again.
       expect(phone.names, containsAllInOrder(['begin', 'listen']));
       expect(r.state, TrackState.recording);
     });

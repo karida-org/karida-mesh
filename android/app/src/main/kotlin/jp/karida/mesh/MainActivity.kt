@@ -32,7 +32,9 @@ class MainActivity : FlutterActivity() {
         keepsPicture = keep
         setRecentsScreenshotEnabled(keep)
     }
-    private var keepsPicture = true
+
+    /** Not known at first: Android can still have the answer of a screen it closed. */
+    private var keepsPicture: Boolean? = null
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
