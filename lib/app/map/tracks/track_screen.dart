@@ -41,10 +41,13 @@ class _TrackScreenState extends State<TrackScreen> {
 
   /// Stays while the page of a deleted track goes away.
   late Track _track = widget.tracks.find(widget.id)!;
-  late final TrackShape _shape = widget.tracks.shape(widget.id);
+  late TrackShape _shape;
+  bool _deleting = false;
 
   Future<void> _delete() async {
+    _deleting = true;
     final gone = await deleteTrack(context, widget.tracks, _track);
+    _deleting = gone;
     if (gone && mounted) Navigator.pop(context);
   }
 
@@ -66,7 +69,22 @@ class _TrackScreenState extends State<TrackScreen> {
     return ListenableBuilder(
       listenable: widget.tracks,
       builder: (context, _) {
-        _track = widget.tracks.find(widget.id) ?? _track;
+        final now = widget.tracks.find(widget.id);
+        // Deleted on another phone.
+        if (now == null && !_deleting) {
+          return Scaffold(
+            appBar: AppBar(title: Text(_track.title(t))),
+            body: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(t.trackGone),
+            ),
+          );
+        }
+        if (now != null) {
+          _track = now;
+          // More points may have come.
+          _shape = widget.tracks.shape(widget.id);
+        }
         return Scaffold(
           appBar: AppBar(
             title: Text(_track.title(t)),

@@ -57,7 +57,7 @@ class SyncRun {
         return SyncEnd.done;
       } on BackupGone {
         if (!_isStill(state)) return SyncEnd.changed;
-        _store.end();
+        _store.end(state.account);
         return SyncEnd.gone;
       } on BackupRestored catch (e) {
         if (!_isStill(state)) return SyncEnd.changed;

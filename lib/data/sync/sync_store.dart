@@ -100,7 +100,9 @@ class SyncStore {
       '(SELECT 1 FROM tracks t WHERE t.id = s.local AND t.loading > 0))';
 
   /// Everything from other phones is here too.
-  bool get isComplete => waiting == 0 && points.nextLoading() == null;
+  bool get isComplete =>
+      waiting == 0 &&
+      _db.select('SELECT 1 FROM tracks WHERE loading > 0 LIMIT 1').isEmpty;
 
   /// The person switched it on. Another account or a new backup starts from
   /// the beginning, the same one goes on.
@@ -122,11 +124,12 @@ class SyncStore {
   /// Everything stays, here and in Cloud.
   void switchOff() => _db.execute('UPDATE sync_state SET is_on = 0');
 
-  /// The backup was deleted. Both or nothing: otherwise this phone could fill
-  /// a new one with everything. [here]: deleted from this phone.
-  void end({bool here = false}) => _db.together(() {
-    startOver();
-    choice.end(here: here);
+  /// The backup of [account] was deleted. Both or nothing: otherwise this phone
+  /// could fill a new one with everything. [here]: deleted from this phone.
+  /// What is noted for somebody else stays.
+  void end(String account, {bool here = false}) => _db.together(() {
+    if (state?.account == account) startOver();
+    if (choice.now?.account == account) choice.end(here: here);
   });
 
   /// Forgets the backup. Everything on this phone counts as new again.

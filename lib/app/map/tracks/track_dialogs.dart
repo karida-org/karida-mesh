@@ -38,13 +38,13 @@ Future<bool> deleteTrack(
   Track track,
 ) async {
   final t = L10n.of(context);
-  final saves = BackupScope.isOn(context);
+  final note = BackupScope.deleteNote(context);
   final yes = await showDialog<bool>(
     context: context,
     builder: (x) => AlertDialog(
       scrollable: true,
       title: Text(t.deleteAreaAsk(track.title(t))),
-      content: Text(saves ? t.backupDeletesAll : t.deleteWaypointNote),
+      content: Text([?note, t.deleteWaypointNote].join('\n\n')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(x), child: Text(t.cancel)),
         TextButton(

@@ -104,6 +104,13 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
   /// The points of some tracks from another phone are still missing.
   bool get isLoading => waiting == 0 && !_store.sync.isComplete;
 
+  /// What is deleted on this phone now goes in Karida Cloud too, but only when
+  /// saving goes on: it is off, or nobody is signed in.
+  bool get deletesLater =>
+      !isOn &&
+      _choice != null &&
+      _store.sync.state?.account == _choice!.account;
+
   // What the person does.
 
   void shown() {
@@ -113,13 +120,21 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// The answer to the question, or the switch later. Everything stays where
-  /// it is: switched off, this phone only stops.
-  void choose({required bool on}) {
-    if (!isReady || _deleting) return;
-    _write(on: on);
+  /// it is: switched off, this phone only stops. False if the phone could not
+  /// store it, for example because it is full.
+  bool choose({required bool on}) {
+    if (!isReady || _deleting) return false;
+    try {
+      _write(on: on);
+    } catch (e) {
+      _logProblem('backup_not_switched', e);
+      _read();
+      return false;
+    }
     _log.add('backup_switched', {'on': on});
     _read();
     on ? unawaited(_run()) : _next?.cancel();
+    return true;
   }
 
   void _write({required bool on}) {
@@ -145,8 +160,9 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
       await _running;
       if (_disposed || person() != who) return false;
       await _server.delete();
-      if (_disposed || person() != who) return false;
-      _store.sync.end(here: true);
+      if (_disposed) return true;
+      // Also if the person has signed out meanwhile.
+      _store.sync.end(who, here: true);
       _log.add('backup_deleted');
       return true;
     } catch (e) {
@@ -199,7 +215,7 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
         _front = false;
         _next?.cancel();
         // People set a waypoint and put the phone away.
-        if (_changed) unawaited(_run());
+        if (_changed || _failed) unawaited(_run());
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
     }
@@ -225,7 +241,9 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     _pause = firstPause;
-    if (_changed) _soon(afterChange);
+    if (!_changed) return;
+    // Left while it ran: no later moment comes.
+    _front ? _soon(afterChange) : unawaited(_run());
   }
 
   Future<void> _exchange(String who) async {
@@ -237,6 +255,13 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
         // Switched off, or somebody else is here now.
         if (person() != who || !isOn) {
           _changed = true;
+          return;
+        }
+        if (state?.account == who && state!.ids.backup != ids.backup) {
+          // Deleted from another phone while it was off here. The new one is
+          // empty, and only the person may fill it.
+          _store.sync.end(who);
+          _log.add('backup_gone');
           return;
         }
         _store.sync.switchOn(who, ids);

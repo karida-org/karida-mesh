@@ -52,7 +52,8 @@ class _BackupCardState extends State<BackupCard> {
       );
       if (!yes) return;
     }
-    _b.choose(on: on);
+    if (_b.choose(on: on) || !mounted) return;
+    _tell(ScaffoldMessenger.of(context), L10n.of(context).accountProblem);
   }
 
   Future<void> _delete() async {
@@ -65,12 +66,20 @@ class _BackupCardState extends State<BackupCard> {
     if (!yes) return;
     final messenger = mounted ? ScaffoldMessenger.of(context) : null;
     final done = await _b.delete();
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(done ? t.backupGone : t.backupDeleteFailed)),
-      );
+    if (messenger == null) return;
+    _tell(
+      messenger,
+      done
+          ? t.backupGone
+          : _b.isOn
+          ? t.accountProblem
+          : t.backupDeleteFailed,
+    );
   }
+
+  void _tell(ScaffoldMessengerState messenger, String text) => messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
 
   Future<bool> _ask({
     required String title,

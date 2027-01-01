@@ -86,6 +86,29 @@ void main() {
     );
   });
 
+  test('deletes the backup, and says it only if Cloud did it', () async {
+    await server({'state': 'ok'}).delete();
+    expect(asked.url.path, '/rest/v1/rpc/mobile_backup_delete');
+    expect(jsonDecode(asked.body), isEmpty);
+    await expectLater(
+      server('<html>Welcome</html>').delete(),
+      throwsA(isA<BackupProblem>()),
+    );
+  });
+
+  test('a login that cannot be renewed counts as no internet', () async {
+    final s = CloudSyncServer(
+      url: 'https://cloud.example',
+      key: 'public',
+      token: () async => throw Exception('a@example.com'),
+      client: MockClient((_) => fail('Sent')),
+    );
+    await expectLater(
+      s.start(),
+      throwsA(isA<BackupProblem>().having((e) => '$e', 'text', contains('0'))),
+    );
+  });
+
   test('without a login nothing is sent', () async {
     final s = CloudSyncServer(
       url: 'https://cloud.example',

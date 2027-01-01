@@ -62,6 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.c.addListener(_openLink);
     widget.c.reports.addListener(_askReports);
     widget.c.addListener(_askReports);
+    widget.c.addListener(_askBackup);
     widget.c.recorder.addListener(_askTrack);
     // The tap may have started the app.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -91,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.c.removeListener(_openLink);
     widget.c.reports.removeListener(_askReports);
     widget.c.removeListener(_askReports);
+    widget.c.removeListener(_askBackup);
     widget.c.recorder.removeListener(_askTrack);
     super.dispose();
   }
@@ -164,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Somebody who is signed in already has not been asked yet about saving in
   /// Karida Cloud. Opened by itself only once.
   Future<void> _askBackup() async {
+    if (!mounted) return;
     final backup = BackupScope.of(context);
     final account = AccountScope.of(context);
     if (backup == null || account == null || !backup.isNew || _backupAsking) {
@@ -173,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await WidgetsBinding.instance.endOfFrame;
     _backupAsking = false;
     if (!mounted ||
-        widget.c.changing ||
+        widget.c.changing || // Asks again when that ends.
         !backup.isNew ||
         !(ModalRoute.of(context)?.isCurrent ?? true)) {
       return;

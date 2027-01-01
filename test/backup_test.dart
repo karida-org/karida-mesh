@@ -361,6 +361,120 @@ void main() {
     expect(cloud.rows, hasLength(2));
   });
 
+  phoneTest('deleted elsewhere while it was off here: not filled again', (
+    t,
+    cloud,
+    p,
+  ) async {
+    p.phone.set('Car');
+    await on(t, p);
+    p.backup.choose(on: false);
+    cloud.deleteBackup();
+    p.backup.choose(on: true);
+    await wait(t);
+    expect(p.backup.isOn, isFalse);
+    expect(p.backup.wasDeleted, isTrue);
+    expect(cloud.rows, isEmpty);
+
+    p.backup.choose(on: true);
+    await wait(t);
+    expect(cloud.rows, hasLength(1));
+    expect(p.names, ['Car']);
+  });
+
+  phoneTest('signed out while it is deleted: it is deleted', (
+    t,
+    cloud,
+    p,
+  ) async {
+    p.phone.set('Car');
+    await on(t, p);
+    p.phone.line.after = (name) {
+      if (name == 'delete') p.who.value = null;
+    };
+    final done = p.backup.delete();
+    await wait(t);
+    expect(await done, isTrue);
+    p.who.value = 'a';
+    await wait(t, const Duration(minutes: 1));
+    expect(p.backup.isOn, isFalse);
+    expect(cloud.ids, isNull);
+  });
+
+  phoneTest('deleting does not touch the notes of somebody else', (
+    t,
+    cloud,
+    p,
+  ) async {
+    p.phone.set('Car');
+    await on(t, p);
+    p.who.value = null;
+    expect(p.backup.deletesLater, isTrue);
+    p.phone.drop('Car');
+    p.who.value = 'b';
+    expect(p.backup.deletesLater, isFalse);
+    p.backup.choose(on: false);
+    final done = p.backup.delete();
+    await wait(t);
+    await done;
+    expect(p.db.sync.state!.account, 'a');
+    expect(p.db.sync.waiting, 1);
+  });
+
+  phoneTest('left while it ran, or after a try that failed', (
+    t,
+    cloud,
+    p,
+  ) async {
+    await on(t, p);
+    p.phone.line.before = (name) {
+      if (name != 'pull') return;
+      p.phone.line.before = null;
+      p.phone.set('Hut');
+      away(t);
+    };
+    p.phone.set('Car');
+    await wait(t, BackupController.afterChange);
+    expect(cloud.rows, hasLength(2));
+
+    back(t);
+    await wait(t);
+    p.phone.line.before = (_) => throw BackupProblem(0);
+    p.phone.set('Trap');
+    await wait(t, BackupController.afterChange);
+    expect(p.backup.failed, isTrue);
+    p.phone.line.before = null;
+    away(t);
+    await wait(t);
+    expect(cloud.rows, hasLength(3));
+  });
+
+  phoneTest('a track that is not complete here: not all is saved', (
+    t,
+    cloud,
+    p,
+  ) async {
+    final b = Phone(cloud);
+    b.record('Walk', 2500);
+    await b.on();
+    await b.sync();
+    p.phone.line.before = (name) {
+      if (name == 'points' && p.asked.where((n) => n == name).length == 2) {
+        throw BackupProblem(0);
+      }
+    };
+    await on(t, p);
+    expect(p.backup.isLoading, isTrue);
+    p.phone.line.before = null;
+    final done = p.backup.delete();
+    await wait(t);
+    expect(await done, isTrue);
+    p.backup.choose(on: true);
+    await wait(t);
+    expect(p.backup.isLoading, isTrue);
+    expect(p.backup.savedAt, isNull);
+  });
+
   phoneTest('what Cloud does not take is counted', (t, cloud, p) async {
     cloud.mostWaypoints = 1;
     p.phone.set('Car');

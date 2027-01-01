@@ -2245,7 +2245,7 @@ abstract class L10n {
   /// No description provided for @onlyThisPhone.
   ///
   /// In en, this message translates to:
-  /// **'Only you can see it. It is not sent to anybody.'**
+  /// **'Only you can see it. It is not sent to other people.'**
   String get onlyThisPhone;
 
   /// No description provided for @saveWaypoint.
@@ -3175,7 +3175,7 @@ abstract class L10n {
   /// No description provided for @backupNewPhone.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is lost with a new phone'**
+  /// **'Still there with a new phone'**
   String get backupNewPhone;
 
   /// No description provided for @backupOnlyYou.
@@ -3367,7 +3367,7 @@ abstract class L10n {
   /// No description provided for @backupBefore.
   ///
   /// In en, this message translates to:
-  /// **'After signing in, you choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.'**
+  /// **'You choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.'**
   String get backupBefore;
 
   /// No description provided for @backupSignOut.
@@ -3382,11 +3382,23 @@ abstract class L10n {
   /// **'This also deletes your waypoints and tracks in Karida Cloud. Those on your phones stay.'**
   String get backupWithAccount;
 
-  /// No description provided for @backupDeletesAll.
+  /// No description provided for @backupIntro.
   ///
   /// In en, this message translates to:
-  /// **'It is also deleted in Karida Cloud and on your other phones. This cannot be undone.'**
-  String get backupDeletesAll;
+  /// **'This is the same account as in Karida Cloud. You need it only to save in Karida Cloud. Everything else in this app works without it.'**
+  String get backupIntro;
+
+  /// No description provided for @backupDeletesLater.
+  ///
+  /// In en, this message translates to:
+  /// **'If you save in Karida Cloud again later, it is also deleted there and on your other phones.'**
+  String get backupDeletesLater;
+
+  /// No description provided for @trackGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This track was deleted on another phone.'**
+  String get trackGone;
 
   /// No description provided for @backupDeletesToo.
   ///

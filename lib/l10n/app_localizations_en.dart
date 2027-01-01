@@ -1363,7 +1363,8 @@ class L10nEn extends L10n {
   String get waypointNote => 'Note (optional)';
 
   @override
-  String get onlyThisPhone => 'Only you can see it. It is not sent to anybody.';
+  String get onlyThisPhone =>
+      'Only you can see it. It is not sent to other people.';
 
   @override
   String get saveWaypoint => 'Save';
@@ -1952,7 +1953,7 @@ class L10nEn extends L10n {
   String get backupQuestion => 'Save your waypoints and tracks in Karida Cloud';
 
   @override
-  String get backupNewPhone => 'Nothing is lost with a new phone';
+  String get backupNewPhone => 'Still there with a new phone';
 
   @override
   String get backupOnlyYou => 'Shown only to you';
@@ -2101,7 +2102,7 @@ class L10nEn extends L10n {
 
   @override
   String get backupBefore =>
-      'After signing in, you choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.';
+      'You choose whether your waypoints and tracks are saved in Karida Cloud. Messages, teams and positions of others are not.';
 
   @override
   String get backupSignOut =>
@@ -2112,8 +2113,15 @@ class L10nEn extends L10n {
       'This also deletes your waypoints and tracks in Karida Cloud. Those on your phones stay.';
 
   @override
-  String get backupDeletesAll =>
-      'It is also deleted in Karida Cloud and on your other phones. This cannot be undone.';
+  String get backupIntro =>
+      'This is the same account as in Karida Cloud. You need it only to save in Karida Cloud. Everything else in this app works without it.';
+
+  @override
+  String get backupDeletesLater =>
+      'If you save in Karida Cloud again later, it is also deleted there and on your other phones.';
+
+  @override
+  String get trackGone => 'This track was deleted on another phone.';
 
   @override
   String get backupDeletesToo =>

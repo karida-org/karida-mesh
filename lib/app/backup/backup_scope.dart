@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'backup_controller.dart';
 
 /// Gives the backup to the screens. Builds without it have none, and then the
@@ -19,4 +20,15 @@ class BackupScope extends InheritedNotifier<BackupController> {
   static bool isOn(BuildContext context) =>
       context.getInheritedWidgetOfExactType<BackupScope>()?.notifier?.isOn ??
       false;
+
+  /// What deleting something here does to what is saved. Null: nothing.
+  static String? deleteNote(BuildContext context) {
+    final backup = context
+        .getInheritedWidgetOfExactType<BackupScope>()
+        ?.notifier;
+    final t = L10n.of(context);
+    if (backup == null) return null;
+    if (backup.isOn) return t.backupDeletesToo;
+    return backup.deletesLater ? t.backupDeletesLater : null;
+  }
 }

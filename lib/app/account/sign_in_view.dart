@@ -80,7 +80,13 @@ class _EmailStepState extends State<_EmailStep> {
     final again = widget.account.signInAgain;
     return Parts([
       if (again) Heading(t.accountAgain),
-      Text(again ? t.accountEnded : t.accountIntro),
+      Text(
+        again
+            ? t.accountEnded
+            : BackupScope.of(context) == null
+            ? t.accountIntro
+            : t.backupIntro,
+      ),
       Text(BackupScope.of(context) == null ? t.accountNoSync : t.backupBefore),
       TextField(
         controller: _text,

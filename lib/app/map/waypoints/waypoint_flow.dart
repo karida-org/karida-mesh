@@ -105,21 +105,19 @@ class WaypointFlow {
   Future<void> delete(BuildContext context, Waypoint w) async {
     final t = L10n.of(context);
     final sent = c.sentToTeam(w);
-    final saves = BackupScope.isOn(context);
+    final note = BackupScope.deleteNote(context);
     final choice = await showDialog<_Delete>(
       context: context,
       builder: (x) => sent == null
           ? AlertDialog(
+              scrollable: true,
               title: Text(t.deleteAreaAsk(w.title(t))),
               content: Text(
-                c.sentTo(w).isEmpty
-                    ? saves
-                          ? t.backupDeletesAll
-                          : t.deleteWaypointNote
-                    : [
-                        t.otherTeamKeeps,
-                        if (saves) t.backupDeletesToo,
-                      ].join('\n\n'),
+                [
+                  if (c.sentTo(w).isNotEmpty) t.otherTeamKeeps,
+                  ?note,
+                  if (c.sentTo(w).isEmpty) t.deleteWaypointNote,
+                ].join('\n\n'),
               ),
               actions: [
                 TextButton(
@@ -132,7 +130,7 @@ class WaypointFlow {
                 ),
               ],
             )
-          : _askTeam(x, t, w, mayEnd: c.mayEnd(sent), saves: saves),
+          : _askTeam(x, t, w, mayEnd: c.mayEnd(sent), note: note),
     );
     if (choice == null) return;
     final ended = choice == _Delete.here || await c.endWaypoint(sent!);
@@ -163,7 +161,7 @@ class WaypointFlow {
     L10n t,
     Waypoint w, {
     required bool mayEnd,
-    required bool saves,
+    required String? note,
   }) => AlertDialog(
     scrollable: true,
     title: Text(t.deleteAreaAsk(w.title(t))),
@@ -173,7 +171,7 @@ class WaypointFlow {
       children: [
         Text(mayEnd ? t.deleteTeamNote : t.deleteTeamHow),
         Text(t.deleteMineNote),
-        if (saves) Text(t.backupDeletesToo),
+        if (note != null) Text(note),
         OutlinedButton(
           onPressed: mayEnd ? () => Navigator.pop(x, _Delete.team) : null,
           child: Text(t.deleteForTeam, textAlign: TextAlign.center),

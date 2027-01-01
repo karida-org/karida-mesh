@@ -9,7 +9,9 @@ import 'package:karida_mesh/app/account/session_store.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/backup/backup_controller.dart';
 import 'package:karida_mesh/app/backup/backup_scope.dart';
+import 'package:karida_mesh/app/map/map_settings.dart';
 import 'package:karida_mesh/app/map/tracks/track_dialogs.dart';
+import 'package:karida_mesh/app/map/tracks/track_screen.dart';
 import 'package:karida_mesh/app/map/tracks/tracks.dart';
 import 'package:karida_mesh/data/sync/sync_server.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
@@ -180,7 +182,7 @@ void main() {
       await t.tap(find.byType(BackButton));
       await settle();
       await tap('delete');
-      expect(find.text(l.backupDeletesAll), findsOneWidget);
+      expect(find.textContaining(l.backupDeletesToo), findsOneWidget);
       await tap(l.cancel);
       await tap(l.account);
 
@@ -298,6 +300,36 @@ void main() {
     backup.dispose();
     account.dispose();
     c.dispose();
+  });
+
+  testWidgets('a track that is deleted on another phone while it is open', (
+    t,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync();
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final phone = Phone(FakeSyncCloud());
+    final id = phone.record('Walk', 10);
+    final tracks = Tracks(phone.db.tracks);
+    final l = lookupL10n(const Locale('en'));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: MeshTheme.light,
+        localizationsDelegates: L10n.localizationsDelegates,
+        home: TrackScreen(
+          tracks,
+          id,
+          map: SimpleMap.new,
+          settings: MapSettings(folder),
+        ),
+      ),
+    );
+    expect(find.text(l.shareGpx), findsOneWidget);
+    phone.db.tracks.delete(id);
+    tracks.refresh();
+    await t.pump();
+    expect(find.text(l.trackGone), findsOneWidget);
+    expect(find.text(l.shareGpx), findsNothing);
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
   });
 
   testWidgets('a build without it says nothing about it', (t) async {

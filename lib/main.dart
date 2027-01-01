@@ -58,6 +58,12 @@ Future<void> main() async {
           person: () => account.person,
           onArrived: c.onArrived,
         );
+  if (account != null && backup == null) {
+    // For a later version that saves: whose waypoints and tracks these may be.
+    account.addListener(() {
+      if (account.person case final who?) c.kept.sync.choice.meet(who);
+    });
+  }
   runApp(
     AccountScope(
       account,

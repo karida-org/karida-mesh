@@ -1819,7 +1819,7 @@ class L10nJa extends L10n {
   String get backupQuestion => '目印と軌跡を\nKarida Cloudに保存';
 
   @override
-  String get backupNewPhone => '機種変更しても、なくなりません';
+  String get backupNewPhone => '機種変更しても、目印と軌跡は残ります';
 
   @override
   String get backupOnlyYou => '見られるのは、あなただけです';
@@ -1936,7 +1936,7 @@ class L10nJa extends L10n {
 
   @override
   String get backupBefore =>
-      'ログインしたあと、目印と軌跡をKarida Cloudに保存するかどうかを選べます。メッセージやチームの情報、ほかの人の位置は保存しません。';
+      '目印と軌跡をKarida Cloudに保存するかどうかは、自分で選べます。メッセージやチームの情報、ほかの人の位置は保存しません。';
 
   @override
   String get backupSignOut => 'もう一度ログインするまで、Karida Cloudへの保存は止まります。';
@@ -1946,8 +1946,15 @@ class L10nJa extends L10n {
       'Karida Cloudに保存した目印と軌跡も削除されます。スマートフォンの目印と軌跡は残ります。';
 
   @override
-  String get backupDeletesAll =>
-      'Karida Cloudと、ほかのスマートフォンからも削除されます。削除すると元に戻せません。';
+  String get backupIntro =>
+      'Karida Cloudと同じアカウントです。必要なのは、Karida Cloudに保存するときだけです。ほかの機能は、アカウントがなくても使えます。';
+
+  @override
+  String get backupDeletesLater =>
+      'Karida Cloudへの保存をもう一度オンにすると、Karida Cloudと、ほかのスマートフォンからも削除されます。';
+
+  @override
+  String get trackGone => 'この軌跡は、別のスマートフォンで削除されました。';
 
   @override
   String get backupDeletesToo => 'Karida Cloudと、ほかのスマートフォンからも削除されます。';
