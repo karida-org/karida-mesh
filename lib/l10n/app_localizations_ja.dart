@@ -1026,11 +1026,11 @@ class L10nJa extends L10n {
 
   @override
   String get accountIntro =>
-      'Karida Cloudと同じアカウントです。アカウントがなくても、このアプリの機能はすべて使えます。';
+      'Karida Cloudと同じアカウントです。必要なのは、計画をこのアプリで見るときだけです。ほかの機能は、アカウントがなくても使えます。';
 
   @override
   String get accountNoSync =>
-      '今のところ、できるのはログインだけです。このアプリがメッセージや位置、チームの情報をKarida Cloudに送ったり、同期したりすることはありません。';
+      'ログインすると、Karida Cloudの計画を読み込み、このスマートフォンに保存します。メッセージや位置、チームの情報をKarida Cloudに送ることはありません。';
 
   @override
   String get accountEnded =>
@@ -2003,4 +2003,149 @@ class L10nJa extends L10n {
   @override
   String get backupTrackMore =>
       'このスマートフォンに保存し、終了後にKarida Cloudにも保存します。見られるのは、あなただけです。';
+
+  @override
+  String get recordsAndPlans => '記録と計画';
+
+  @override
+  String get plans => '計画';
+
+  @override
+  String get plan => '計画';
+
+  @override
+  String planNext(String day, String name) {
+    return '次は$day「$name」';
+  }
+
+  @override
+  String get plansSignIn => 'ログインすると見られます';
+
+  @override
+  String get plansComing => 'これから';
+
+  @override
+  String get plansOther => '日付なし・終わった計画';
+
+  @override
+  String get planNoDay => '日付なし';
+
+  @override
+  String planPoints(int n) {
+    return '目印$n件';
+  }
+
+  @override
+  String planLines(int n) {
+    return '線$n本';
+  }
+
+  @override
+  String planAreas(int n) {
+    return '範囲$nつ';
+  }
+
+  @override
+  String planAnd(String a, String b) {
+    return '$a・$b';
+  }
+
+  @override
+  String planLength(String distance) {
+    return '約$distance';
+  }
+
+  @override
+  String get planEmpty => 'まだ何も描かれていません';
+
+  @override
+  String plansHere(String when) {
+    return 'すべてこのスマートフォンに保存済みで、圏外でも開けます。最後の確認：$when';
+  }
+
+  @override
+  String plansToday(String time) {
+    return '今日 $time';
+  }
+
+  @override
+  String get plansLoading => '計画を読み込んでいます…';
+
+  @override
+  String get plansNotLoaded => '計画をすべては読み込めませんでした。インターネット接続を確認してください。';
+
+  @override
+  String get plansWhere => '計画の作成と変更は、Karida Cloudで行います。パソコンなどの大きな画面が便利です。';
+
+  @override
+  String get plansNone => '計画はまだありません';
+
+  @override
+  String get plansIntro => '家で計画、山で確認';
+
+  @override
+  String get plansIntroMore =>
+      'Karida Cloudで描いた計画を、このスマートフォンの地図で見られます。圏外でも使えます。';
+
+  @override
+  String get plansWithout => 'ほかの機能は、ログインしなくても使えます。';
+
+  @override
+  String get planShow => '地図に表示';
+
+  @override
+  String get planHere => '計画は保存済み';
+
+  @override
+  String get planMapHere => 'この場所の地図も保存済み';
+
+  @override
+  String get planMapMissing => 'この場所の地図は未保存';
+
+  @override
+  String get planMapPartly => 'この場所の地図は、まだ保存が終わっていません';
+
+  @override
+  String get planMapWhy => '圏外では、背景の地図が表示されません。';
+
+  @override
+  String planMapSave(int mb) {
+    return '地図を保存（約$mb MB）';
+  }
+
+  @override
+  String get planMapLarge => '計画の範囲が、一度に保存できる広さを超えています。何回かに分けて保存してください。';
+
+  @override
+  String get planGone => 'この計画は、Karida Cloudから削除されました。';
+
+  @override
+  String planAsOf(String when) {
+    return '計画・$when の内容';
+  }
+
+  @override
+  String get planNotSent => 'まだ送っていません';
+
+  @override
+  String get planSendRest => '計画のほかの部分は送りません。';
+
+  @override
+  String get planOldPlace => '前の位置';
+
+  @override
+  String get planMoved => '計画で場所が変わりました。チームには前の位置が表示されています。';
+
+  @override
+  String get planPointGone => 'この目印は計画から削除されました。チームの地図には残っています。';
+
+  @override
+  String get planSentChanged => '計画で目印が変わりました。チームには変更前の目印が表示されています。';
+
+  @override
+  String get planEndHow => 'チームの地図から削除するには、送信したデバイスとつないでください。';
+
+  @override
+  String get planSignOut =>
+      '計画はこのスマートフォンから削除されますが、Karida Cloudには残ります。保存した地図は、このスマートフォンに残ります。';
 }

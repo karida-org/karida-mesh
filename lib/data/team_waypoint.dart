@@ -46,7 +46,8 @@ class TeamWaypoint {
   /// Only on this phone, and only on the map.
   final bool hidden;
 
-  /// Ours: the number of the waypoint on this phone that was sent.
+  /// Ours: the number of the waypoint on this phone that was sent. Below 0: a
+  /// point of a plan, see `PlanStore`.
   final int? own;
 
   bool isOver(DateTime now) => until != null && !until!.isAfter(now);
@@ -87,10 +88,15 @@ class TeamWaypoint {
         .trim();
   }
 
+  bool get isOfPlan => own != null && own! < 0;
+
+  /// The team sees it at another place than [w].
+  bool isElsewhere(Waypoint w) =>
+      _whole(lat) != _whole(w.lat) || _whole(lon) != _whole(w.lon);
+
   /// The team sees something else than what is on this phone now.
   bool differs(Waypoint w) =>
-      _whole(lat) != _whole(w.lat) ||
-      _whole(lon) != _whole(w.lon) ||
+      isElsewhere(w) ||
       kind != w.kind ||
       name != fitting(w.name, maxName) ||
       note != fitting(w.note, maxNote);

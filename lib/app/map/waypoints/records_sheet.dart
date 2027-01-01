@@ -5,7 +5,7 @@ import '../../../theme/mesh_theme.dart';
 import '../sheet_title.dart';
 import '../tracks/track_phone.dart';
 
-enum RecordsChoice { setHere, recordTrack, waypoints, tracks }
+enum RecordsChoice { setHere, recordTrack, waypoints, tracks, plans }
 
 /// What the user can keep, and what is there already.
 Future<RecordsChoice?> showRecords(
@@ -13,20 +13,30 @@ Future<RecordsChoice?> showRecords(
   required int waypoints,
   required int tracks,
   required bool mayRecord,
+  String? plans,
 }) => showModalBottomSheet<RecordsChoice>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   backgroundColor: Theme.of(context).cardTheme.color,
-  builder: (context) => _Records(waypoints, tracks, mayRecord: mayRecord),
+  builder: (context) =>
+      _Records(waypoints, tracks, mayRecord: mayRecord, plans: plans),
 );
 
 class _Records extends StatelessWidget {
-  const _Records(this.waypoints, this.tracks, {required this.mayRecord});
+  const _Records(
+    this.waypoints,
+    this.tracks, {
+    required this.mayRecord,
+    required this.plans,
+  });
   final int waypoints, tracks;
 
   /// Not while a track is being recorded.
   final bool mayRecord;
+
+  /// What to say about the plans. Null: this build has none.
+  final String? plans;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +50,7 @@ class _Records extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            SheetTitle(t.records),
+            SheetTitle(plans == null ? t.records : t.recordsAndPlans),
             FilledButton.icon(
               onPressed: () => Navigator.pop(context, RecordsChoice.setHere),
               icon: const Icon(Icons.add_location_alt_outlined),
@@ -63,7 +73,7 @@ class _Records extends StatelessWidget {
               context,
               Icons.place_outlined,
               t.waypoints,
-              waypoints,
+              t.waypointCount(waypoints),
               RecordsChoice.waypoints,
             ),
             // Without a way to record one, an empty list helps nobody.
@@ -72,8 +82,16 @@ class _Records extends StatelessWidget {
                 context,
                 Icons.route_rounded,
                 t.tracks,
-                tracks,
+                t.waypointCount(tracks),
                 RecordsChoice.tracks,
+              ),
+            if (plans case final plans?)
+              _list(
+                context,
+                Icons.map_outlined,
+                t.plans,
+                plans,
+                RecordsChoice.plans,
               ),
           ],
         ),
@@ -85,13 +103,13 @@ class _Records extends StatelessWidget {
     BuildContext context,
     IconData icon,
     String name,
-    int count,
+    String about,
     RecordsChoice choice,
   ) => ListTile(
     contentPadding: EdgeInsets.zero,
     leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
     title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-    subtitle: Text(L10n.of(context).waypointCount(count)),
+    subtitle: Text(about),
     trailing: const Icon(Icons.chevron_right_rounded),
     onTap: () => Navigator.pop(context, choice),
   );

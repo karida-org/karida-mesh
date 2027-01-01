@@ -82,6 +82,10 @@ class AccountController extends ChangeNotifier with WidgetsBindingObserver {
       state == AccountState.signedOut && _endedEmail != null;
   String? _endedEmail;
 
+  /// For sure: not if the phone could not read the login.
+  bool get isSignedOut =>
+      state == AccountState.signedOut && !signInAgain && !_unread;
+
   AccountSetup _setup = AccountSetup.done;
   AccountSetup get setup => _setup;
 

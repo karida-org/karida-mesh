@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../backup/backup_card.dart';
 import '../backup/backup_question.dart';
 import '../backup/backup_scope.dart';
+import '../plans/plans_scope.dart';
 import 'account_controller.dart';
 import 'account_parts.dart';
 import 'delete_account.dart';
@@ -43,12 +44,20 @@ class _SignedIn extends StatelessWidget {
   Future<void> _signOut(BuildContext context) async {
     final t = L10n.of(context);
     final saves = BackupScope.isOn(context);
+    final plans =
+        context.getInheritedWidgetOfExactType<PlansScope>()?.notifier != null;
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(t.signOutQuestion),
         scrollable: true,
-        content: Text([t.signOutNote, if (saves) t.backupSignOut].join('\n\n')),
+        content: Text(
+          [
+            t.signOutNote,
+            if (plans) t.planSignOut,
+            if (saves) t.backupSignOut,
+          ].join('\n\n'),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

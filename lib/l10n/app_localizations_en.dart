@@ -1119,11 +1119,11 @@ class L10nEn extends L10n {
 
   @override
   String get accountIntro =>
-      'This is the same account as in Karida Cloud. You do not need one: everything in this app works without it.';
+      'This is the same account as in Karida Cloud. You only need one to see your plans here: everything else in this app works without it.';
 
   @override
   String get accountNoSync =>
-      'For now, the app only signs you in. It does not upload or sync anything: no messages, no positions, no teams.';
+      'If you are signed in, the app loads your plans from Karida Cloud and keeps them on this phone. It does not upload anything: no messages, no positions, no teams.';
 
   @override
   String get accountEnded =>
@@ -2180,4 +2180,175 @@ class L10nEn extends L10n {
   @override
   String get backupTrackMore =>
       'Saved on this phone, and when finished also in Karida Cloud. It is shown only to you.';
+
+  @override
+  String get recordsAndPlans => 'Records and plans';
+
+  @override
+  String get plans => 'Plans';
+
+  @override
+  String get plan => 'Plan';
+
+  @override
+  String planNext(String day, String name) {
+    return 'Next: $day, $name';
+  }
+
+  @override
+  String get plansSignIn => 'Sign in to see them here';
+
+  @override
+  String get plansComing => 'Coming up';
+
+  @override
+  String get plansOther => 'No date, or over';
+
+  @override
+  String get planNoDay => 'No date';
+
+  @override
+  String planPoints(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n points',
+      one: '1 point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planLines(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n lines',
+      one: '1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planAreas(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n areas',
+      one: '1 area',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planAnd(String a, String b) {
+    return '$a, $b';
+  }
+
+  @override
+  String planLength(String distance) {
+    return 'About $distance';
+  }
+
+  @override
+  String get planEmpty => 'Nothing is drawn yet';
+
+  @override
+  String plansHere(String when) {
+    return 'All are on this phone and open without a signal. Last checked: $when';
+  }
+
+  @override
+  String plansToday(String time) {
+    return 'today, $time';
+  }
+
+  @override
+  String get plansLoading => 'Loading your plans…';
+
+  @override
+  String get plansNotLoaded =>
+      'Your plans could not be loaded completely. This needs the internet.';
+
+  @override
+  String get plansWhere =>
+      'You make and change plans in Karida Cloud, best on a big screen.';
+
+  @override
+  String get plansNone => 'No plans yet';
+
+  @override
+  String get plansIntro => 'Plan at home, look outdoors';
+
+  @override
+  String get plansIntroMore =>
+      'A plan you draw in Karida Cloud appears on the map of this phone, also without a signal.';
+
+  @override
+  String get plansWithout => 'Everything else works without signing in.';
+
+  @override
+  String get planShow => 'Show on the map';
+
+  @override
+  String get planHere => 'The plan is on this phone';
+
+  @override
+  String get planMapHere => 'The map of this area is too';
+
+  @override
+  String get planMapMissing => 'The map of this area is not';
+
+  @override
+  String get planMapPartly => 'The map of this area is not complete yet';
+
+  @override
+  String get planMapWhy =>
+      'Without a signal, the map behind the plan stays empty.';
+
+  @override
+  String planMapSave(int mb) {
+    return 'Save the map (about $mb MB)';
+  }
+
+  @override
+  String get planMapLarge =>
+      'The plan is larger than one saved map. Save its parts one by one.';
+
+  @override
+  String get planGone => 'This plan is no longer in Karida Cloud.';
+
+  @override
+  String planAsOf(String when) {
+    return 'Plan, as of $when';
+  }
+
+  @override
+  String get planNotSent => 'Not sent yet';
+
+  @override
+  String get planSendRest => 'The rest of the plan is not sent.';
+
+  @override
+  String get planOldPlace => 'Old place';
+
+  @override
+  String get planMoved =>
+      'The place was changed in the plan. The team still sees the old one.';
+
+  @override
+  String get planPointGone =>
+      'This point is no longer in the plan. The team still sees it.';
+
+  @override
+  String get planSentChanged =>
+      'The point was changed in the plan. The team still sees it as it was before.';
+
+  @override
+  String get planEndHow =>
+      'To delete it for the team, connect the device that sent it.';
+
+  @override
+  String get planSignOut =>
+      'Your plans are removed from this phone. They stay in Karida Cloud. Maps you have saved stay on this phone.';
 }

@@ -493,19 +493,23 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Where a waypoint of this phone was sent to and has not ended. The current
   /// team comes first, and there the one that this device may change.
-  List<TeamWaypoint> sentTo(Waypoint w) {
+  List<TeamWaypoint> sentTo(Waypoint w) => _sentTo(w.id);
+  List<TeamWaypoint> _sentTo(int own) {
     final now = DateTime.now();
     int rank(TeamWaypoint x) =>
         (x.talk == teamTalk ? 0 : 2) + (x.from == current?.num ? 0 : 1);
     return (_sent ??= store.teamWaypoints.sent())
-        .where((x) => x.own == w.id && !x.isOver(now))
+        .where((x) => x.own == own && !x.isOver(now))
         .toList()
       ..sort((a, b) => rank(a).compareTo(rank(b)));
   }
 
   /// The same, only for the current team.
-  TeamWaypoint? sentToTeam(Waypoint w) =>
-      sentTo(w).where((x) => x.talk == teamTalk).firstOrNull;
+  TeamWaypoint? sentToTeam(Waypoint w) => sentToTeamAs(w.id);
+
+  /// The same for its number, see [TeamWaypoint.own].
+  TeamWaypoint? sentToTeamAs(int own) =>
+      _sentTo(own).where((x) => x.talk == teamTalk).firstOrNull;
 
   Map<int, Message>? _sentMessages;
 

@@ -1825,13 +1825,13 @@ abstract class L10n {
   /// No description provided for @accountIntro.
   ///
   /// In en, this message translates to:
-  /// **'This is the same account as in Karida Cloud. You do not need one: everything in this app works without it.'**
+  /// **'This is the same account as in Karida Cloud. You only need one to see your plans here: everything else in this app works without it.'**
   String get accountIntro;
 
   /// No description provided for @accountNoSync.
   ///
   /// In en, this message translates to:
-  /// **'For now, the app only signs you in. It does not upload or sync anything: no messages, no positions, no teams.'**
+  /// **'If you are signed in, the app loads your plans from Karida Cloud and keeps them on this phone. It does not upload anything: no messages, no positions, no teams.'**
   String get accountNoSync;
 
   /// No description provided for @accountEnded.
@@ -3483,6 +3483,252 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Saved on this phone, and when finished also in Karida Cloud. It is shown only to you.'**
   String get backupTrackMore;
+
+  /// No description provided for @recordsAndPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Records and plans'**
+  String get recordsAndPlans;
+
+  /// No description provided for @plans.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get plans;
+
+  /// No description provided for @plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get plan;
+
+  /// No description provided for @planNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {day}, {name}'**
+  String planNext(String day, String name);
+
+  /// No description provided for @plansSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to see them here'**
+  String get plansSignIn;
+
+  /// No description provided for @plansComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get plansComing;
+
+  /// No description provided for @plansOther.
+  ///
+  /// In en, this message translates to:
+  /// **'No date, or over'**
+  String get plansOther;
+
+  /// No description provided for @planNoDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get planNoDay;
+
+  /// No description provided for @planPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 point} other{{n} points}}'**
+  String planPoints(int n);
+
+  /// No description provided for @planLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 line} other{{n} lines}}'**
+  String planLines(int n);
+
+  /// No description provided for @planAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 area} other{{n} areas}}'**
+  String planAreas(int n);
+
+  /// No description provided for @planAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{a}, {b}'**
+  String planAnd(String a, String b);
+
+  /// No description provided for @planLength.
+  ///
+  /// In en, this message translates to:
+  /// **'About {distance}'**
+  String planLength(String distance);
+
+  /// No description provided for @planEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is drawn yet'**
+  String get planEmpty;
+
+  /// No description provided for @plansHere.
+  ///
+  /// In en, this message translates to:
+  /// **'All are on this phone and open without a signal. Last checked: {when}'**
+  String plansHere(String when);
+
+  /// No description provided for @plansToday.
+  ///
+  /// In en, this message translates to:
+  /// **'today, {time}'**
+  String plansToday(String time);
+
+  /// No description provided for @plansLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your plans…'**
+  String get plansLoading;
+
+  /// No description provided for @plansNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plans could not be loaded completely. This needs the internet.'**
+  String get plansNotLoaded;
+
+  /// No description provided for @plansWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'You make and change plans in Karida Cloud, best on a big screen.'**
+  String get plansWhere;
+
+  /// No description provided for @plansNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans yet'**
+  String get plansNone;
+
+  /// No description provided for @plansIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan at home, look outdoors'**
+  String get plansIntro;
+
+  /// No description provided for @plansIntroMore.
+  ///
+  /// In en, this message translates to:
+  /// **'A plan you draw in Karida Cloud appears on the map of this phone, also without a signal.'**
+  String get plansIntroMore;
+
+  /// No description provided for @plansWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything else works without signing in.'**
+  String get plansWithout;
+
+  /// No description provided for @planShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the map'**
+  String get planShow;
+
+  /// No description provided for @planHere.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan is on this phone'**
+  String get planHere;
+
+  /// No description provided for @planMapHere.
+  ///
+  /// In en, this message translates to:
+  /// **'The map of this area is too'**
+  String get planMapHere;
+
+  /// No description provided for @planMapMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The map of this area is not'**
+  String get planMapMissing;
+
+  /// No description provided for @planMapPartly.
+  ///
+  /// In en, this message translates to:
+  /// **'The map of this area is not complete yet'**
+  String get planMapPartly;
+
+  /// No description provided for @planMapWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a signal, the map behind the plan stays empty.'**
+  String get planMapWhy;
+
+  /// No description provided for @planMapSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the map (about {mb} MB)'**
+  String planMapSave(int mb);
+
+  /// No description provided for @planMapLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan is larger than one saved map. Save its parts one by one.'**
+  String get planMapLarge;
+
+  /// No description provided for @planGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan is no longer in Karida Cloud.'**
+  String get planGone;
+
+  /// No description provided for @planAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan, as of {when}'**
+  String planAsOf(String when);
+
+  /// No description provided for @planNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent yet'**
+  String get planNotSent;
+
+  /// No description provided for @planSendRest.
+  ///
+  /// In en, this message translates to:
+  /// **'The rest of the plan is not sent.'**
+  String get planSendRest;
+
+  /// No description provided for @planOldPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Old place'**
+  String get planOldPlace;
+
+  /// No description provided for @planMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'The place was changed in the plan. The team still sees the old one.'**
+  String get planMoved;
+
+  /// No description provided for @planPointGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This point is no longer in the plan. The team still sees it.'**
+  String get planPointGone;
+
+  /// No description provided for @planSentChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The point was changed in the plan. The team still sees it as it was before.'**
+  String get planSentChanged;
+
+  /// No description provided for @planEndHow.
+  ///
+  /// In en, this message translates to:
+  /// **'To delete it for the team, connect the device that sent it.'**
+  String get planEndHow;
+
+  /// No description provided for @planSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plans are removed from this phone. They stay in Karida Cloud. Maps you have saved stay on this phone.'**
+  String get planSignOut;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
