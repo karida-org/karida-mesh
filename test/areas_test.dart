@@ -645,6 +645,14 @@ void main() {
           pointsFor(10000, 35.45, to!.zoom),
           lessThan(min(map.width, map.height)),
         );
+
+        // On an upright tablet the form stays below while somebody writes.
+        t.view.physicalSize = const Size(744, 1133);
+        for (final height in [0.0, 400.0]) {
+          t.view.viewInsets = FakeViewPadding(bottom: height);
+          await t.pump();
+          expect(t.getSize(find.byType(SimpleMap).last).width, 744);
+        }
         await close(t);
       });
     });

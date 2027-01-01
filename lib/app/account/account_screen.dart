@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../backup/backup_card.dart';
 import '../backup/backup_question.dart';
 import '../backup/backup_scope.dart';
+import '../page_width.dart';
 import '../plans/plans_scope.dart';
 import 'account_controller.dart';
 import 'account_parts.dart';
@@ -19,7 +20,7 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(L10n.of(context).account)),
-    body: SafeArea(
+    body: PageArea(
       child: ListenableBuilder(
         listenable: account,
         builder: (context, _) => ListView(
