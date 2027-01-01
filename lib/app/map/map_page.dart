@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/team_waypoint.dart';
 import '../../data/track.dart';
 import '../../data/waypoint.dart';
 import '../../l10n/app_localizations.dart';
@@ -33,6 +34,7 @@ import 'tracks/track_panel.dart';
 import 'tracks/track_phone.dart';
 import 'tracks/tracks.dart';
 import 'waypoints/records_sheet.dart';
+import 'waypoints/team_waypoint_panel.dart';
 import 'waypoints/waypoint_flow.dart';
 import 'waypoints/waypoint_panel.dart';
 import 'waypoints/waypoints.dart';
@@ -89,7 +91,7 @@ class _MapPageState extends State<MapPage> {
   int? _selected;
   late bool _demo = widget.c.isDemo;
 
-  /// The waypoint with the open panel. Never together with a person or a track.
+  /// The [Pin] with the open panel. Never together with a person or a track.
   int? _pin;
 
   /// The place somebody searched for. Never together with the other two.
@@ -123,6 +125,7 @@ class _MapPageState extends State<MapPage> {
     });
     _areas.addListener(_redraw);
     _waypoints.addListener(_redraw);
+    widget.c.openWaypoint.addListener(_openWaypoint);
     _tracks = TrackFlow(
       widget.c.recorder,
       Tracks(widget.c.tracks),
@@ -165,6 +168,7 @@ class _MapPageState extends State<MapPage> {
       ..removeListener(_redraw)
       ..dispose();
     _waypoints.dispose();
+    widget.c.openWaypoint.removeListener(_openWaypoint);
     _tracks.dispose();
     _life.dispose();
     _searching?.cancel();
@@ -183,6 +187,9 @@ class _MapPageState extends State<MapPage> {
         if (x == null || y == null) return x == y ? 0 : (x == null ? 1 : -1);
         return y.compareTo(x);
       });
+
+  String _name(int num) =>
+      widget.c.peers[num]?.label ?? RadioSnapshot.idOf(num);
 
   static Spot _spot(Peer p) => Spot(p.place!.lat, p.place!.lon);
 
@@ -338,14 +345,61 @@ class _MapPageState extends State<MapPage> {
 
   // Waypoints.
 
-  void _selectPin(Waypoint w) {
+  void _selectPin(Waypoint w) => _selectAt(w.id, w.spot);
+
+  void _selectTeam(TeamWaypoint w) =>
+      _selectAt(Pin.teamId(w.id), Spot(w.lat, w.lon));
+
+  void _selectAt(int pin, Spot at) {
     _tracks.close();
     setState(() {
       _selected = null;
-      _pin = w.id;
+      _pin = pin;
       _found = null;
     });
-    _reveal(w.spot);
+    _reveal(at);
+  }
+
+  /// The user wants to go there, also if the map was never open before.
+  MapCamera? _first;
+
+  /// Somebody tapped a waypoint in the messages.
+  void _openWaypoint() {
+    final id = widget.c.openWaypoint.value;
+    if (id == null) return;
+    widget.c.openWaypoint.value = null;
+    final w = widget.c.teamWaypoints.where((w) => w.id == id).firstOrNull;
+    if (w == null) return;
+    _stopWaiting();
+    if (_start == null) _first = MapCamera(Spot(w.lat, w.lon), 14);
+    _selectTeam(w);
+  }
+
+  bool _isKept(TeamWaypoint w) => _waypoints.all.any(
+    (x) => (x.lat, x.lon, x.name, x.kind) == (w.lat, w.lon, w.name, w.kind),
+  );
+
+  void _keep(TeamWaypoint w) {
+    final t = L10n.of(context);
+    final kept = _waypoints.save(
+      Waypoint(
+        lat: w.lat,
+        lon: w.lon,
+        name: w.name,
+        kind: w.kind,
+        note: w.note,
+        made: DateTime.now(),
+      ),
+    );
+    // The note covers the buttons, and one copy is enough.
+    if (kept != null) _close();
+    _say((_) => kept == null ? t.waypointFailed : t.keptForMe);
+  }
+
+  void _hide(TeamWaypoint w) {
+    _close();
+    widget.c.hideWaypoint(w);
+    _say((t) => t.hiddenWaypoint);
   }
 
   Future<void> _openRecords() async {
@@ -581,7 +635,7 @@ class _MapPageState extends State<MapPage> {
       final t = L10n.of(context);
       final people = _people;
       if (_start == null) {
-        final before = _demo ? null : _settings.camera;
+        final before = _first ?? (_demo ? null : _settings.camera);
         _start =
             before ?? (people.isEmpty ? MapCamera.japan : _everybody(people));
         _camera = _settings.threeD
@@ -598,10 +652,19 @@ class _MapPageState extends State<MapPage> {
       _online = _areas.online;
       final chosen = people.where((p) => p.num == _selected).firstOrNull;
       final pin = _waypoints.find(_pin);
+      final team = [
+        for (final w in widget.c.teamWaypoints)
+          if (!w.hidden) w,
+      ];
+      final teamPin = team.where((w) => Pin.teamId(w.id) == _pin).firstOrNull;
       final found = _found;
       final track = _tracks.chosen;
       final panel =
-          chosen != null || pin != null || found != null || track != null;
+          chosen != null ||
+          pin != null ||
+          teamPin != null ||
+          found != null ||
+          track != null;
       final radius = chosen?.place!.radius;
       final threeD = _settings.threeD && !_failed;
       final shown = widget.visible || _sheet;
@@ -629,12 +692,22 @@ class _MapPageState extends State<MapPage> {
                     start: _start!,
                     marks: [for (final p in people) _mark(t, p)],
                     selected: chosen?.num,
-                    pins: [for (final w in _waypoints.all) Pin.of(w)],
-                    selectedPin: pin?.id,
+                    pins: [
+                      // Above the one it is a copy of.
+                      for (final w in _waypoints.all) Pin.of(w),
+                      for (final w in team) Pin.ofTeam(w),
+                    ],
+                    selectedPin: pin == null && teamPin == null ? null : _pin,
                     found: found == null ? null : (found.at, found.title(t)),
                     onPin: (id) {
-                      final w = _waypoints.find(id);
-                      if (w != null) _selectPin(w);
+                      if (_waypoints.find(id) case final w?) {
+                        _selectPin(w);
+                      } else if (team
+                              .where((w) => Pin.teamId(w.id) == id)
+                              .firstOrNull
+                          case final w?) {
+                        _selectTeam(w);
+                      }
                     },
                     onHold: _onHold,
                     area: radius == null
@@ -760,6 +833,18 @@ class _MapPageState extends State<MapPage> {
                                     name: found.title(t),
                                   ),
                                 ),
+                              )
+                            : teamPin != null
+                            ? TeamWaypointPanel(
+                                teamPin,
+                                who: _name(teamPin.from),
+                                own: _allowed ? _own : null,
+                                onClose: _close,
+                                // Nothing made up stays on the phone.
+                                onKeep: _demo || _isKept(teamPin)
+                                    ? null
+                                    : () => _keep(teamPin),
+                                onHide: () => _hide(teamPin),
                               )
                             : WaypointPanel(
                                 pin!,

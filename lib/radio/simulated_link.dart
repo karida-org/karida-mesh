@@ -187,6 +187,29 @@ class SimulatedLink implements MeshLink {
         ),
       );
 
+  /// A waypoint from [from], or its end, with a time in the past.
+  void receiveWaypoint(
+    Waypoint w, {
+    int id = 0,
+    int from = hana,
+    int channel = 0,
+    int to = 0xffffffff,
+  }) => receive(
+    FromRadio(
+      packet: MeshPacket(
+        id: id,
+        from: from,
+        to: to,
+        channel: channel,
+        rxTime: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        decoded: Data(
+          portnum: PortNum.WAYPOINT_APP,
+          payload: w.writeToBuffer(),
+        ),
+      ),
+    ),
+  );
+
   void receiveBattery(int level) => receive(
     FromRadio(
       packet: MeshPacket(

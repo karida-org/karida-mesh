@@ -234,7 +234,9 @@ void main() {
     a.dispose();
     sqlite3.open('${folder.path}/mesh.db')
       ..execute(
-        'DROP TABLE blocked; DROP TABLE rules; PRAGMA user_version = 4;',
+        'DROP TABLE blocked; DROP TABLE rules; DROP TABLE team_waypoints; '
+        'DROP TABLE waypoint_packets; '
+        'ALTER TABLE messages DROP COLUMN waypoint; PRAGMA user_version = 4;',
       )
       ..close();
     final b = await ready();

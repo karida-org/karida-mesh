@@ -82,14 +82,14 @@ void main() {
   test('also when another new feature came first', () {
     sqlite3.open(path)
       ..execute(_released)
-      ..execute('CREATE TABLE other (id INTEGER); PRAGMA user_version = 6;')
+      ..execute('CREATE TABLE other (id INTEGER); PRAGMA user_version = 7;')
       ..close();
     final db = MeshStore(path);
     record(db);
     expect(db.tracks.all(), hasLength(1));
     db.close();
     final raw = sqlite3.open(path);
-    expect(raw.userVersion, 6);
+    expect(raw.userVersion, 7);
     raw.close();
   });
 

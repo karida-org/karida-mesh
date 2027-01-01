@@ -1392,6 +1392,35 @@ class L10nEn extends L10n {
   String get onlyMe => 'Only me';
 
   @override
+  String get waypointBy => 'Set by';
+
+  @override
+  String get waypointUntil => 'Shown until';
+
+  @override
+  String get untilToday => 'Today';
+
+  @override
+  String get untilNone => 'No end';
+
+  @override
+  String get keepForMe => 'Keep for me';
+
+  @override
+  String get hideWaypoint => 'Hide';
+
+  @override
+  String get waypointOver => 'No longer on the map';
+
+  @override
+  String get keptForMe =>
+      'Kept. Only you can see this copy, and it does not end.';
+
+  @override
+  String get hiddenWaypoint =>
+      'Hidden. To see it again, tap it in the messages.';
+
+  @override
   String get kindPlace => 'Place';
 
   @override

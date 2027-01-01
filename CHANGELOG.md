@@ -4,6 +4,8 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- Waypoints from others in the team arrive in the messages, with a notification, and are on the map until they end. Keep a copy for yourself, or hide one. The official Meshtastic apps send the same kind of waypoint
+
 ## 0.3.0 (2027-01-02)
 
 - On wide screens, such as an Android tablet or a phone held sideways, text, lists and buttons stay in the middle and the main map fills the screen

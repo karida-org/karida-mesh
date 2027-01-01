@@ -54,6 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     widget.c.openTalk.addListener(_openTalk);
     widget.c.openLink.addListener(_openLink);
+    widget.c.openWaypoint.addListener(_openWaypoint);
     widget.c.addListener(_openLink);
     widget.c.reports.addListener(_askReports);
     widget.c.addListener(_askReports);
@@ -79,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     widget.c.openTalk.removeListener(_openTalk);
     widget.c.openLink.removeListener(_openLink);
+    widget.c.openWaypoint.removeListener(_openWaypoint);
     widget.c.removeListener(_openLink);
     widget.c.reports.removeListener(_askReports);
     widget.c.removeListener(_askReports);
@@ -103,6 +105,13 @@ class _HomeScreenState extends State<HomeScreen> {
       if (here) _team = !person;
     });
     if (person) openPerson(context, c, peer);
+  }
+
+  /// The map takes it from there.
+  void _openWaypoint() {
+    if (widget.c.openWaypoint.value == null || !mounted) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _page = _map);
   }
 
   /// Asked by itself only once. Later the bar brings it back.

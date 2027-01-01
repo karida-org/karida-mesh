@@ -5,18 +5,21 @@ import '../../../theme/karida_colors.dart';
 import 'waypoint_kinds.dart';
 
 /// A waypoint on the map: a white pin with a green edge. Its tip is [height]
-/// points below the upper edge, with the name under it. [PinView.found] is
-/// green all over: a place somebody searched for, which is not kept.
+/// points below the upper edge, with the name under it. One that the team has
+/// too is green all over, and so is [PinView.found]: a place somebody searched
+/// for, which is not kept.
 class PinView extends StatelessWidget {
   const PinView(
     WaypointKind this.kind, {
     this.name,
     this.large = false,
+    this.team = false,
     super.key,
   });
   const PinView.found({required String this.name, super.key})
     : kind = null,
-      large = true;
+      large = true,
+      team = false;
 
   /// Null: a place somebody searched for.
   final WaypointKind? kind;
@@ -24,6 +27,10 @@ class PinView extends StatelessWidget {
   /// Null: only the pin.
   final String? name;
   final bool large;
+
+  /// The team has it too.
+  final bool team;
+  bool get _full => team || kind == null;
 
   static double height({required bool large}) => large ? 58 : 46;
 
@@ -40,7 +47,7 @@ class PinView extends StatelessWidget {
       children: [
         CustomPaint(
           painter: _Pin(
-            kind == null ? KaridaLightColors.action : KaridaLightColors.surface,
+            _full ? KaridaLightColors.action : KaridaLightColors.surface,
           ),
           child: SizedBox(
             width: wide,
@@ -52,7 +59,7 @@ class PinView extends StatelessWidget {
                 child: Icon(
                   kind?.icon ?? Icons.search_rounded,
                   size: wide * 0.58,
-                  color: kind == null
+                  color: _full
                       ? KaridaLightColors.onAction
                       : KaridaLightColors.action,
                 ),

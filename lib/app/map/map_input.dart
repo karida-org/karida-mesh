@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../data/team_waypoint.dart';
 import '../../data/waypoint.dart';
 import 'geo.dart';
 import 'map_kind.dart';
@@ -34,6 +35,12 @@ class Pin {
   const Pin(this.id, this.at, {required this.name, required this.kind});
   Pin.of(Waypoint w)
     : this(w.id, Spot(w.lat, w.lon), name: w.name, kind: w.kind);
+  Pin.ofTeam(TeamWaypoint w)
+    : this(teamId(w.id), Spot(w.lat, w.lon), name: w.name, kind: w.kind);
+
+  /// Those of the team are below 0, so that no two pins have the same number.
+  static int teamId(int id) => -id;
+  bool get team => id < 0;
   final int id;
   final Spot at;
 
