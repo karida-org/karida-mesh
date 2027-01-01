@@ -1817,4 +1817,159 @@ class L10nEn extends L10n {
   @override
   String get shareFailed =>
       'The file could not be made. Is there free space on the phone?';
+
+  @override
+  String get ownByRadio => 'Reached by radio';
+
+  @override
+  String get ownByRadioNote =>
+      'Is a device on your dog, your bag or your car? Add it here to see when it was last heard, and ask where it is.';
+
+  @override
+  String get ownAdd => 'Add by radio';
+
+  @override
+  String get ownAllOnMap => 'All on the map';
+
+  @override
+  String get ownChoose => 'Which device is yours?';
+
+  @override
+  String get ownChooseNote =>
+      'Only devices your own device has heard are in this list. Choose only those of you or your family. This is saved on this phone, and nothing is sent.';
+
+  @override
+  String get ownNobody =>
+      'No other device heard yet. Turn it on, and check that it is in the same team.';
+
+  @override
+  String get ownName => 'Name, for example of your dog';
+
+  @override
+  String get ownKind => 'What is it on?';
+
+  @override
+  String get ownPerson => 'Person';
+
+  @override
+  String get ownAnimal => 'Animal';
+
+  @override
+  String get ownThing => 'Thing';
+
+  @override
+  String get ownRelay => 'Relay';
+
+  @override
+  String get ownEdit => 'Name and kind';
+
+  @override
+  String get ownRemove => 'Remove from my devices';
+
+  @override
+  String get ownRemoveNote =>
+      'It stays in the team, and its settings do not change. You can add it again at any time.';
+
+  @override
+  String get ownSaveFailed =>
+      'This could not be saved. Is there free space on the phone?';
+
+  @override
+  String get ownNoPlace => 'No position received yet';
+
+  @override
+  String get where => 'Where is it now?';
+
+  @override
+  String get whereConnect => 'Connect your device to ask.';
+
+  @override
+  String whereTitle(String name) {
+    return 'Where is $name now?';
+  }
+
+  @override
+  String get whereRunning => 'Asking where it is';
+
+  @override
+  String whereAsked(String time) {
+    return 'Asked at $time';
+  }
+
+  @override
+  String get whereWaiting => 'Waiting for the answer';
+
+  @override
+  String get whereMinute => 'This can take about a minute.';
+
+  @override
+  String get whereReached => 'It was reached, but has sent no position yet.';
+
+  @override
+  String get whereRests =>
+      'It was reached, but does not answer yet: a device answers only once in 3 minutes.';
+
+  @override
+  String get whereUnknown =>
+      'It was reached, but sends no position. Maybe it sees no satellites, for example indoors, or its position is not shared with the team.';
+
+  @override
+  String get whereNothing => 'No answer yet.';
+
+  @override
+  String get whereNotSent => 'Your device could not send the question.';
+
+  @override
+  String whereNext(String time) {
+    return 'The app asks again at $time.';
+  }
+
+  @override
+  String whereFirst(String time) {
+    return 'It was asked a short time ago, and answers only once in 3 minutes. The app asks at $time.';
+  }
+
+  @override
+  String get whereOffline =>
+      'Your device is not connected. The app asks when it is back.';
+
+  @override
+  String get whereStop => 'Stop asking';
+
+  @override
+  String get whereNone => 'No answer';
+
+  @override
+  String get whereNonePlace => 'No position';
+
+  @override
+  String whereTimes(int n, String times) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n times',
+      one: 'once',
+    );
+    return 'Asked $_temp0: $times';
+  }
+
+  @override
+  String get whereValley =>
+      'Radio does not reach into every valley. It often helps to go higher up.';
+
+  @override
+  String get whereToLast => 'Go to the last position';
+
+  @override
+  String get whereAgain => 'Keep asking';
+
+  @override
+  String get whereAnswer => 'Answer received';
+
+  @override
+  String get whereInternet => 'The answer came over the internet.';
+
+  @override
+  String get whereOld =>
+      'The position is older than the answer. Maybe the device sees no satellites at the moment.';
 }

@@ -53,6 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     widget.c.openTalk.addListener(_openTalk);
     widget.c.openLink.addListener(_openLink);
+    widget.c.showOnMap.addListener(_toMap);
     widget.c.addListener(_openLink);
     widget.c.reports.addListener(_askReports);
     widget.c.addListener(_askReports);
@@ -78,11 +79,19 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     widget.c.openTalk.removeListener(_openTalk);
     widget.c.openLink.removeListener(_openLink);
+    widget.c.showOnMap.removeListener(_toMap);
     widget.c.removeListener(_openLink);
     widget.c.reports.removeListener(_askReports);
     widget.c.removeListener(_askReports);
     widget.c.recorder.removeListener(_askTrack);
     super.dispose();
+  }
+
+  /// The map takes it from there.
+  void _toMap() {
+    if (widget.c.showOnMap.value == null || !mounted) return;
+    _closeAbove((r) => r.isFirst);
+    setState(() => _page = _map);
   }
 
   void _openTalk() {
@@ -286,7 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTeam: (v) => setState(() => _team = v),
                     ),
                     TeamPage(c),
-                    DevicesPage(c),
+                    DevicesPage(c, map: widget.map),
                   ],
                 ),
               ),

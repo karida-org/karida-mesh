@@ -1694,4 +1694,146 @@ class L10nJa extends L10n {
 
   @override
   String get shareFailed => 'ファイルを作れませんでした。スマートフォンの空き容量を確認してください。';
+
+  @override
+  String get ownByRadio => '無線でつながるデバイス';
+
+  @override
+  String get ownByRadioNote =>
+      '愛犬や荷物、車などに付けたデバイスを追加すると、最後に受信した時刻を確認したり、今どこにいるかをたずねたりできます。';
+
+  @override
+  String get ownAdd => '無線のデバイスを追加';
+
+  @override
+  String get ownAllOnMap => '地図ですべて見る';
+
+  @override
+  String get ownChoose => 'どれが自分のデバイスですか？';
+
+  @override
+  String get ownChooseNote =>
+      'お使いのデバイスが電波を受信した相手だけを表示しています。自分や家族のデバイスだけを選んでください。この設定はスマートフォンに保存され、送信されません。';
+
+  @override
+  String get ownNobody => 'ほかのデバイスはまだ受信していません。電源が入っていて、同じチームに入っているか確認してください。';
+
+  @override
+  String get ownName => '名前（愛犬の名前など）';
+
+  @override
+  String get ownKind => 'だれ（何）が持っていますか？';
+
+  @override
+  String get ownPerson => '人';
+
+  @override
+  String get ownAnimal => '動物';
+
+  @override
+  String get ownThing => '物';
+
+  @override
+  String get ownRelay => '中継機';
+
+  @override
+  String get ownEdit => '名前と種類';
+
+  @override
+  String get ownRemove => '自分のデバイスから外す';
+
+  @override
+  String get ownRemoveNote => 'チームには残り、デバイスの設定も変わりません。いつでもまた追加できます。';
+
+  @override
+  String get ownSaveFailed => '保存できませんでした。スマートフォンの空き容量を確認してください。';
+
+  @override
+  String get ownNoPlace => '位置はまだ受信していません';
+
+  @override
+  String get where => '今どこ？';
+
+  @override
+  String get whereConnect => 'たずねるには、デバイスとつないでください。';
+
+  @override
+  String whereTitle(String name) {
+    return '$nameは今どこ？';
+  }
+
+  @override
+  String get whereRunning => '位置をたずねています';
+
+  @override
+  String whereAsked(String time) {
+    return '$timeにたずねました';
+  }
+
+  @override
+  String get whereWaiting => '返事を待っています';
+
+  @override
+  String get whereMinute => '1分ほどかかることがあります。';
+
+  @override
+  String get whereReached => '電波は届きましたが、位置はまだ送られてきていません。';
+
+  @override
+  String get whereRests => '電波は届きましたが、まだ答えられません。デバイスが答えるのは3分に1回までです。';
+
+  @override
+  String get whereUnknown =>
+      '電波は届きましたが、位置が送られてきません。屋内などで衛星の電波が届いていないか、チームに位置を共有しない設定になっている可能性があります。';
+
+  @override
+  String get whereNothing => 'まだ返事がありません。';
+
+  @override
+  String get whereNotSent => 'デバイスから送信できませんでした。';
+
+  @override
+  String whereNext(String time) {
+    return '$timeにもう一度たずねます。';
+  }
+
+  @override
+  String whereFirst(String time) {
+    return '少し前にたずねたばかりです。デバイスが答えるのは3分に1回までなので、$timeにたずねます。';
+  }
+
+  @override
+  String get whereOffline => 'デバイスとつながっていません。つながりしだい、たずねます。';
+
+  @override
+  String get whereStop => 'やめる';
+
+  @override
+  String get whereNone => '返事がありません';
+
+  @override
+  String get whereNonePlace => '位置がわかりません';
+
+  @override
+  String whereTimes(int n, String times) {
+    return '$n回たずねました：$times';
+  }
+
+  @override
+  String get whereValley => '谷や建物のかげには電波が届きにくくなります。高い所へ行くと届くことがあります。';
+
+  @override
+  String get whereToLast => '最後の位置を見る';
+
+  @override
+  String get whereAgain => 'たずね続ける';
+
+  @override
+  String get whereAnswer => '返事が届きました';
+
+  @override
+  String get whereInternet => 'インターネット経由で届きました。';
+
+  @override
+  String get whereOld => '返事は届きましたが、位置は少し前のものです。いまは衛星の電波が届いていない可能性があります。';
 }

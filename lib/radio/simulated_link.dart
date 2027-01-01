@@ -13,6 +13,9 @@ import '../proto/meshtastic/telemetry.pb.dart';
 import 'device_settings.dart';
 import 'mesh_link.dart';
 
+/// How a device reacts to the question where it is.
+enum PlaceAnswer { place, rests, unknown, silent }
+
 /// A made-up radio without Bluetooth. It answers like the firmware does, so
 /// the app can be tried and tested without a device.
 class SimulatedLink implements MeshLink {
@@ -34,7 +37,9 @@ class SimulatedLink implements MeshLink {
        model = HardwareModel.TRACKER_T1000_E,
        _teamName = 'Demo',
        _teamKey = _newKey(),
-       _mark = ' (Demo)';
+       _mark = ' (Demo)' {
+    placeAfter = const Duration(seconds: 6);
+  }
 
   // The invitation shows the key. Never one that is written in this file:
   // somebody could use it with a real device.
@@ -167,25 +172,32 @@ class SimulatedLink implements MeshLink {
     ),
   );
 
-  void receivePlace(double lat, double lon, {int from = hana, int? time}) =>
-      receive(
-        FromRadio(
-          packet: MeshPacket(
-            from: from,
-            to: 0xffffffff,
-            rxTime: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-            decoded: Data(
-              portnum: PortNum.POSITION_APP,
-              payload: Position(
-                latitudeI: (lat * 1e7).round(),
-                longitudeI: (lon * 1e7).round(),
-                time: time,
-                precisionBits: 32,
-              ).writeToBuffer(),
-            ),
-          ),
+  void receivePlace(
+    double lat,
+    double lon, {
+    int from = hana,
+    int? time,
+    int? answers,
+  }) => receive(
+    FromRadio(
+      packet: MeshPacket(
+        from: from,
+        to: answers == null ? 0xffffffff : own,
+        rxTime: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        viaMqtt: overInternet,
+        decoded: Data(
+          portnum: PortNum.POSITION_APP,
+          requestId: answers,
+          payload: Position(
+            latitudeI: (lat * 1e7).round(),
+            longitudeI: (lon * 1e7).round(),
+            time: time,
+            precisionBits: 32,
+          ).writeToBuffer(),
         ),
-      );
+      ),
+    ),
+  );
 
   void receiveBattery(int level) => receive(
     FromRadio(
@@ -408,10 +420,46 @@ class SimulatedLink implements MeshLink {
       return;
     }
     receive(FromRadio(queueStatus: QueueStatus(meshPacketId: p.id)));
+    if (p.decoded.portnum == PortNum.POSITION_APP) return _tellPlace(p);
     _answerLater(p);
     if (silent) return;
     Timer(delay * 20, () {
       if (!_events.isClosed) report(p.id, from: _isTeam(p) ? own : p.to);
+    });
+  }
+
+  PlaceAnswer placeAnswer = PlaceAnswer.place;
+
+  /// How long a device takes to answer, and then does not answer again.
+  Duration placeAfter = const Duration(milliseconds: 20);
+  Duration placeRest = const Duration(minutes: 3);
+  bool overInternet = false;
+  DateTime? _placeTold;
+  int _places = 0;
+
+  void _tellPlace(MeshPacket p) {
+    final told = _placeTold;
+    final rests =
+        placeAnswer == PlaceAnswer.rests ||
+        (told != null && DateTime.now().difference(told) < placeRest);
+    if (placeAnswer == PlaceAnswer.silent) return;
+    Timer(placeAfter, () {
+      if (_events.isClosed) return;
+      if (rests) return report(p.id, from: p.to);
+      if (placeAnswer == PlaceAnswer.unknown) {
+        return report(p.id, from: p.to, error: Routing_Error.NO_RESPONSE);
+      }
+      final now = DateTime.now();
+      _placeTold = now;
+      // It walks a little.
+      final steps = ++_places;
+      receivePlace(
+        35.4581 + steps * 0.0006,
+        139.1612 - steps * 0.0008,
+        from: p.to,
+        time: now.millisecondsSinceEpoch ~/ 1000,
+        answers: p.id,
+      );
     });
   }
 
@@ -433,19 +481,24 @@ class SimulatedLink implements MeshLink {
   static const hana = 0x91c4;
   static const tanaka = 0x77aa;
 
-  void report(int packetId, {required int from}) => receive(
-    FromRadio(
-      packet: MeshPacket(
-        from: from,
-        to: own,
-        decoded: Data(
-          portnum: PortNum.ROUTING_APP,
-          requestId: packetId,
-          payload: Routing(errorReason: result).writeToBuffer(),
+  /// Only in the demo: a device of the user, on a dog.
+  static const pochi = 0x5b10;
+  static const pochiName = 'Pochi (Demo)';
+
+  void report(int packetId, {required int from, Routing_Error? error}) =>
+      receive(
+        FromRadio(
+          packet: MeshPacket(
+            from: from,
+            to: own,
+            decoded: Data(
+              portnum: PortNum.ROUTING_APP,
+              requestId: packetId,
+              payload: Routing(errorReason: error ?? result).writeToBuffer(),
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 
   /// Secrets a real device sends too. Tests check that they appear nowhere.
   static const secretBytes = [83, 69, 67, 82, 69, 84, 75, 69, 89, 33];
@@ -514,6 +567,20 @@ class SimulatedLink implements MeshLink {
           ),
         ),
       ),
+      if (deviceId == demoId)
+        FromRadio(
+          nodeInfo: NodeInfo(
+            num: pochi,
+            user: User(longName: pochiName),
+            lastHeard: now - 9 * 60,
+            deviceMetrics: DeviceMetrics(batteryLevel: 71),
+            position: Position(
+              latitudeI: 354581230,
+              longitudeI: 1391612340,
+              time: now - 9 * 60,
+            ),
+          ),
+        ),
       FromRadio(configCompleteId: number),
       ...waiting,
     ]);

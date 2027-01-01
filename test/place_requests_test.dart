@@ -1,0 +1,255 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:karida_mesh/log/app_log.dart';
+import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
+import 'package:karida_mesh/proto/meshtastic/config.pb.dart';
+import 'package:karida_mesh/proto/meshtastic/mesh.pb.dart';
+import 'package:karida_mesh/proto/meshtastic/portnums.pbenum.dart';
+import 'package:karida_mesh/radio/place_requests.dart';
+import 'package:karida_mesh/radio/radio_session.dart';
+import 'package:karida_mesh/radio/radio_snapshot.dart';
+import 'package:karida_mesh/radio/simulated_link.dart';
+
+void main() {
+  late Directory folder;
+  late SimulatedLink link;
+  late RadioSession session;
+  late PlaceRequests r;
+  const dog = SimulatedLink.hana, bag = SimulatedLink.tanaka;
+  const ms = Duration(milliseconds: 1);
+
+  Future<void> until(bool Function() ok) async {
+    for (var i = 0; i < 1500 && !ok(); i++) {
+      await Future<void>.delayed(ms * 2);
+    }
+    expect(ok(), isTrue, reason: 'too slow');
+  }
+
+  List<MeshPacket> sent() => [
+    for (final m in link.sent)
+      if (m.hasPacket() && m.packet.decoded.portnum == PortNum.POSITION_APP)
+        m.packet,
+  ];
+
+  void make({
+    Duration patience = const Duration(milliseconds: 120),
+    Duration rest = const Duration(milliseconds: 200),
+    Duration space = const Duration(milliseconds: 1),
+  }) =>
+      r = PlaceRequests(patience: patience, rest: rest, space: space)
+        ..use(session);
+
+  setUp(() async {
+    folder = Directory.systemTemp.createTempSync();
+    link = SimulatedLink(delay: ms)..placeRest = Duration.zero;
+    session = RadioSession(link, AppLog(File('${folder.path}/log.jsonl')))
+      ..start();
+    await until(() => session.state == RadioState.ready);
+  });
+  tearDown(() {
+    r.dispose();
+    session.dispose();
+    folder.deleteSync(recursive: true);
+  });
+
+  test('asks once, and takes the answer', () async {
+    make();
+    expect(sent(), isEmpty);
+    r.ask(dog);
+    await until(() => r.of(dog)!.over);
+    final a = r.of(dog)!;
+    expect(a.result, AskResult.answered);
+    expect(a.place!.lat, closeTo(35.4587, 0.0001));
+    expect(a.viaInternet, isFalse);
+    final p = sent().single;
+    expect((p.to, p.wantAck, p.decoded.wantResponse), (dog, true, true));
+    // Nothing more goes out after that.
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(sent(), hasLength(1));
+    final log = File('${folder.path}/log.jsonl').readAsStringSync();
+    expect(log, contains('POSITION_APP'));
+    expect(log, isNot(contains('35.4')));
+  });
+
+  test('tells when the answer came over the internet', () async {
+    link.overInternet = true;
+    make();
+    r.ask(dog);
+    await until(() => r.of(dog)!.over);
+    expect(r.of(dog)!.viaInternet, isTrue);
+  });
+
+  test('asks 3 times, then it is over. Another round is possible', () async {
+    link.placeAnswer = PlaceAnswer.silent;
+    make();
+    r.ask(dog);
+    await until(() => r.of(dog)!.over);
+    final a = r.of(dog)!;
+    expect(a.result, AskResult.nothing);
+    expect(a.asks, hasLength(3));
+    expect(sent().map((p) => p.id).toSet(), hasLength(3));
+    for (var i = 1; i < 3; i++) {
+      expect(a.asks[i].difference(a.asks[i - 1]), greaterThanOrEqualTo(r.rest));
+    }
+    link.placeAnswer = PlaceAnswer.place;
+    r.ask(dog);
+    // Not before it may answer again.
+    expect(sent(), hasLength(3));
+    await until(() => r.of(dog)!.over);
+    expect(r.of(dog)!.result, AskResult.answered);
+  });
+
+  test('tells a device that was reached from one that was not', () async {
+    link.placeAnswer = PlaceAnswer.rests;
+    make();
+    r.ask(dog);
+    await until(() => r.of(dog)!.result == AskResult.resting);
+    expect(r.of(dog)!.waits, isTrue); // The answer can come after that.
+    link.placeAnswer = PlaceAnswer.unknown;
+    await until(() => r.of(dog)!.result == AskResult.noPlace);
+    link.placeAnswer = PlaceAnswer.place;
+    await until(() => r.of(dog)!.over);
+    expect(r.of(dog)!.result, AskResult.answered);
+  });
+
+  test('a confirmation of the own device says nothing', () async {
+    link.placeAnswer = PlaceAnswer.silent;
+    make();
+    r.ask(dog);
+    await until(() => sent().isNotEmpty);
+    link
+      ..report(sent().single.id, from: SimulatedLink.own)
+      ..report(
+        sent().single.id,
+        from: SimulatedLink.own,
+        error: Routing_Error.MAX_RETRANSMIT,
+      );
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(r.of(dog)!.result, AskResult.nothing);
+    link.report(
+      sent().single.id,
+      from: SimulatedLink.own,
+      error: Routing_Error.DUTY_CYCLE_LIMIT,
+    );
+    await until(() => r.of(dog)!.result == AskResult.notSent);
+  });
+
+  test('takes a position it sends by itself, but no old one', () async {
+    link.placeAnswer = PlaceAnswer.silent;
+    make(patience: const Duration(seconds: 3));
+    r.ask(dog);
+    await until(() => sent().isNotEmpty);
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    link
+      ..receivePlace(35.1, 139.1, from: dog, time: now - 600)
+      ..receivePlace(35.2, 139.2, from: bag, time: now + 2);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(r.of(dog)!.over, isFalse);
+    link.receivePlace(35.3, 139.3, from: dog, time: now + 2);
+    await until(() => r.of(dog)!.over);
+    expect(r.of(dog)!.place!.lat, closeTo(35.3, 0.0001));
+  });
+
+  test('leaves time between two devices', () async {
+    make(space: const Duration(milliseconds: 150));
+    r
+      ..ask(dog)
+      ..ask(bag);
+    await until(() => r.of(dog)!.over && r.of(bag)!.over);
+    expect(
+      r.of(bag)!.asks.single.difference(r.of(dog)!.asks.single),
+      greaterThanOrEqualTo(const Duration(milliseconds: 150)),
+    );
+  });
+
+  test('waits for the connection, and "stop" ends it', () async {
+    make();
+    link.leave();
+    await until(() => session.state != RadioState.ready);
+    r.ask(dog);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(sent(), isEmpty);
+    expect(r.of(dog)!.over, isFalse);
+    link.comeBack();
+    await until(() => r.of(dog)!.over);
+    expect(r.of(dog)!.result, AskResult.answered);
+
+    link.placeAnswer = PlaceAnswer.silent;
+    r.ask(dog);
+    await until(() => sent().length == 2);
+    r.stop(dog);
+    expect(r.of(dog), isNull);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(sent(), hasLength(2));
+    // It may have answered. So the next round still waits.
+    r.ask(dog);
+    r.use(null);
+    expect(r.of(dog), isNull);
+  });
+
+  group('the own position in the request', () {
+    setUp(make);
+    RadioSnapshot data(List<int?> precisions, {bool place = true}) {
+      final s = RadioSnapshot()
+        ..add(FromRadio(myInfo: MyNodeInfo(myNodeNum: 1)))
+        ..add(
+          FromRadio(
+            nodeInfo: NodeInfo(
+              num: 1,
+              position: place
+                  ? Position(
+                      latitudeI: 354581231,
+                      longitudeI: 1391612343,
+                      time: 1780000000,
+                    )
+                  : null,
+            ),
+          ),
+        );
+      for (final (i, bits) in precisions.indexed) {
+        s.add(
+          FromRadio(
+            channel: Channel(
+              index: i,
+              role: i == 0 ? Channel_Role.PRIMARY : Channel_Role.SECONDARY,
+              settings: ChannelSettings(
+                name: 'Team $i',
+                psk: List.filled(32, i + 7),
+                moduleSettings: bits == null
+                    ? null
+                    : ModuleSettings(positionPrecision: bits),
+              ),
+            ),
+          ),
+        );
+      }
+      return s..add(FromRadio(config: Config(lora: Config_LoRaConfig())));
+    }
+
+    test('is what the team gets anyway', () {
+      final p = PlaceRequests.ownPlace(data([32]));
+      expect((p.latitudeI, p.longitudeI), (354581231, 1391612343));
+      // The clock of others must not follow an old position.
+      expect((p.hasTime(), p.timestamp), (false, 1780000000));
+    });
+
+    test('is as rough as the roughest team', () {
+      final p = PlaceRequests.ownPlace(data([32, 15]));
+      expect(p.precisionBits, 15);
+      expect(p.latitudeI, (354581231 >> 17 << 17) + (1 << 16));
+    });
+
+    test('is not there if a team does not get it, or nobody knows it', () {
+      for (final d in [
+        data([32, 0]),
+        data([null]),
+        data([]),
+        data([32], place: false),
+      ]) {
+        final p = PlaceRequests.ownPlace(d);
+        expect(p.hasLatitudeI() || p.hasLongitudeI(), isFalse);
+      }
+    });
+  });
+}

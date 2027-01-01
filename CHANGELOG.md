@@ -4,6 +4,8 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- Your own devices on a dog, a bag or a car: add them in the "Devices" tab, give them a name, and see when each one was last heard, its battery and its last position. "All on the map" shows them together. The list stays on your phone
+- "Where is it now?" asks one of these devices for its position. If no answer comes, the app asks again by itself, up to 3 times in about 7 minutes, and says whether the device was reached. Answers also count when they come over the internet through other devices of the team
 - Repaired: when you came back to the app during a recording, it first showed the time and distance from when you left it. On Android 13 and newer, the list of open apps therefore shows no picture of the app during a recording, also while it is paused
 - Repaired: in rare cases on a busy phone, the app said it could not confirm a change on your device, although the change was saved
 
