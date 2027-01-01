@@ -100,7 +100,7 @@ flutter run --dart-define-from-file=cloud.json   # git ignores this file
 
 ## Saving in Karida Cloud
 
-Only with `"CLOUD_BACKUP": "true"` next to the three settings of the account. Before a build with it goes to anybody, also to testers, the server needs its functions, and the privacy policy, the store texts, the data safety form and the declaration about the location have to say it.
+Only with `"CLOUD_BACKUP": "true"` next to the three settings of the account. Before a build with it goes to anybody, also to testers, the server needs its functions, the website its pages for what is saved (the app points to them), and the privacy policy, the store texts, the data safety form and the declaration about the location have to say it.
 
 - Nothing is sent before the person has answered the question after the sign-in. It has two buttons, and no switch that is on already, because exact places need a clear yes. If somebody else was signed in on this phone before, "Not now" is the large one. The answer is in the table `backup_choice`.
 - `BackupController` decides when it runs: when the app comes to the front, 3 seconds after a change, and when the app is left with a change that is not saved yet. After an error it waits longer each time, from 5 seconds to 30 minutes, or to one minute if there was no answer, for example without internet.

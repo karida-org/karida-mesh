@@ -2137,11 +2137,15 @@ class L10nEn extends L10n {
       'The way of this track has not arrived on this phone yet.';
 
   @override
+  String get trackPart =>
+      'Only a part of this track has arrived on this phone.';
+
+  @override
   String get trackGone => 'This track was deleted on another phone.';
 
   @override
   String get backupDeletesOther =>
-      'Somebody else saved in Karida Cloud from this phone before. If that person does it again, it is also deleted in their Karida Cloud.';
+      'Somebody else saved this in their Karida Cloud. It may stay there, and that person can delete it on the website.';
 
   @override
   String backupPartial(int n, String when) {

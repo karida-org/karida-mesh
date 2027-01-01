@@ -453,6 +453,19 @@ void main() {
   ) async {
     await on(t, p);
     p.phone.set('Car');
+    // Before the first connection too.
+    p.who.value = 'b';
+    final before = p.asked.length;
+    p.phone.line.before = (_) => throw BackupStopped();
+    p.backup.choose(on: true);
+    await wait(t);
+    expect(p.asked.skip(before), ['start']);
+    expect(p.backup.failed, isFalse);
+    p.phone.line.before = null;
+    await wait(t, BackupController.afterChange);
+    expect(p.backup.waiting, 0);
+
+    p.phone.set('Hut');
     var stops = 2;
     p.phone.line.before = (_) {
       if (stops-- > 0) throw BackupStopped();

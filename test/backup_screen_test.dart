@@ -366,7 +366,7 @@ void main() {
     final folder = Directory.systemTemp.createTempSync();
     addTearDown(() => folder.deleteSync(recursive: true));
     final cloud = FakeSyncCloud();
-    final first = Phone(cloud)..record('Walk', 10);
+    final first = Phone(cloud)..record('Walk', 1200);
     await first.on();
     await first.sync();
     final phone = Phone(cloud);
@@ -397,10 +397,29 @@ void main() {
     expect(button(l.showOnMap).onPressed, isNull);
     expect(button(l.shareGpx).onPressed, isNull);
 
-    await phone.sync();
+    // Only the first piece, and the file says so.
+    var pieces = 1;
+    phone.line.before = (name) {
+      if (name == 'points' && pieces-- == 0) throw BackupProblem(0);
+    };
+    await expectLater(phone.sync(), throwsA(isA<BackupProblem>()));
+    phone.line.before = null;
     tracks.refresh();
     await t.pump();
     expect(find.text(l.trackNotHere), findsNothing);
+    expect(find.text(l.trackPart), findsOneWidget);
+    await t.ensureVisible(find.text(l.shareGpx));
+    await t.pump();
+    await t.tap(find.text(l.shareGpx));
+    await t.pumpAndSettle();
+    expect(find.textContaining('${l.trackPart}\n\n'), findsOneWidget);
+    await t.tap(find.text(l.cancel));
+    await t.pumpAndSettle();
+
+    await phone.sync();
+    tracks.refresh();
+    await t.pump();
+    expect(find.text(l.trackPart), findsNothing);
     expect(button(l.showOnMap).onPressed, isNotNull);
   });
 

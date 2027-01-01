@@ -1968,11 +1968,14 @@ class L10nJa extends L10n {
   String get trackNotHere => 'この軌跡のルートは、まだこのスマートフォンに届いていません。';
 
   @override
+  String get trackPart => 'この軌跡は、まだ一部しかこのスマートフォンに届いていません。';
+
+  @override
   String get trackGone => 'この軌跡は、別のスマートフォンで削除されました。';
 
   @override
   String get backupDeletesOther =>
-      '以前にこのスマートフォンから別の人がKarida Cloudに保存しています。その人がまた保存すると、その人のKarida Cloudからも削除されます。';
+      '別の人が、自分のKarida Cloudに保存しています。そこには残ることがあります。その人は、ウェブサイトで削除できます。';
 
   @override
   String backupPartial(int n, String when) {

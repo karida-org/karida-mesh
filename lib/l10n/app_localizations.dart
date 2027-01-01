@@ -3418,6 +3418,12 @@ abstract class L10n {
   /// **'The way of this track has not arrived on this phone yet.'**
   String get trackNotHere;
 
+  /// No description provided for @trackPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a part of this track has arrived on this phone.'**
+  String get trackPart;
+
   /// No description provided for @trackGone.
   ///
   /// In en, this message translates to:
@@ -3427,7 +3433,7 @@ abstract class L10n {
   /// No description provided for @backupDeletesOther.
   ///
   /// In en, this message translates to:
-  /// **'Somebody else saved in Karida Cloud from this phone before. If that person does it again, it is also deleted in their Karida Cloud.'**
+  /// **'Somebody else saved this in their Karida Cloud. It may stay there, and that person can delete it on the website.'**
   String get backupDeletesOther;
 
   /// No description provided for @backupPartial.

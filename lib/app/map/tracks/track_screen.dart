@@ -58,7 +58,7 @@ class _TrackScreenState extends State<TrackScreen> {
     await shareGpx(
       button,
       title: t.shareTrackAsk,
-      note: t.shareTrackNote,
+      note: [if (_track.loading) t.trackPart, t.shareTrackNote].join('\n\n'),
       name: _track.title(t),
       content: () =>
           gpxOfTrack(_track.title(t), widget.tracks.points(_track.id)),
@@ -133,6 +133,7 @@ class _TrackScreenState extends State<TrackScreen> {
                       children: [
                         Text(trackSpan(t, _track)),
                         TrackFigures(_track.time, _track.metres),
+                        if (_track.loading && !empty) Text(t.trackPart),
                         OutlinedButton.icon(
                           onPressed: empty
                               ? null
