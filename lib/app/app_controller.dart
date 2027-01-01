@@ -424,11 +424,25 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Map<int, Peer>? _peers;
   Map<int, Peer> get peers => _peers ??= _findPeers();
 
+  /// The name the radio of this person tells, not the one the user has chosen.
+  /// Empty if it has not told any.
+  String radioName(int num) => _heardPeers()[num]?.name ?? '';
+
   Map<int, Peer> _findPeers() {
+    final all = _heardPeers();
+    if (current == null) return all;
+    // The user knows them by the name they have chosen.
+    for (final d in trackers.all) {
+      all[d.num] = (all[d.num] ?? Peer(d.num)).with_(name: d.name);
+    }
+    return all;
+  }
+
+  Map<int, Peer> _heardPeers() {
     final own = current?.num;
-    if (own == null) return const {};
+    if (own == null) return {};
     final known = store.peers(own);
-    final all = {
+    return {
       // The device forgets people. Their messages must stay reachable, but
       // without a key nobody can write to them.
       for (final num in store.partners(own)) num: Peer(num),
@@ -436,11 +450,6 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       if (isReady)
         for (final p in data!.nodes.values) p.num: p.after(known[p.num]),
     };
-    // The user knows them by the name they have chosen.
-    for (final d in trackers.all) {
-      all[d.num] = (all[d.num] ?? Peer(d.num)).with_(name: d.name);
-    }
-    return all;
   }
 
   /// Everybody except the own device, last heard first.

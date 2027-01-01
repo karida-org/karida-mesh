@@ -155,9 +155,17 @@ class RadioSnapshot {
 
   /// All channels, read again later.
   void takeChannels(List<Channel> all) {
+    final before = {for (final c in channels.values) c.index: c.id};
     _channels.clear();
     channels.clear();
     all.forEach(_addChannel);
+    // A team can have another number now.
+    final now = {for (final c in channels.values) c.id: c.index};
+    final moved = channelOf.map((who, i) => MapEntry(who, now[before[i]]));
+    channelOf.clear();
+    moved.forEach((who, i) {
+      if (i != null) channelOf[who] = i;
+    });
   }
 
   void _addChannel(Channel c) {

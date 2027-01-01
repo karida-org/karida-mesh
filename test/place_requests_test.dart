@@ -6,6 +6,7 @@ import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/config.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/mesh.pb.dart';
 import 'package:karida_mesh/proto/meshtastic/portnums.pbenum.dart';
+import 'package:karida_mesh/radio/place.dart';
 import 'package:karida_mesh/radio/place_requests.dart';
 import 'package:karida_mesh/radio/radio_session.dart';
 import 'package:karida_mesh/radio/radio_snapshot.dart';
@@ -173,6 +174,60 @@ void main() {
     await until(() => r.of(dog)!.result == AskResult.answered);
   });
 
+  test('remembers that an earlier request arrived', () async {
+    link.placeAnswer = PlaceAnswer.rests;
+    make();
+    r.ask(dog);
+    await until(() => r.of(dog)!.result == AskResult.resting);
+    link.placeAnswer = PlaceAnswer.silent;
+    await until(() => r.of(dog)!.over);
+    expect(r.of(dog)!.asks, hasLength(3));
+    expect(r.of(dog)!.result, AskResult.resting);
+  });
+
+  test('does not call a time of sending a time of the satellites', () {
+    make();
+    Position own({required bool seen}) {
+      final data = RadioSnapshot()
+        ..nodeNum = 1
+        ..takeChannels([
+          Channel(
+            index: 0,
+            role: Channel_Role.PRIMARY,
+            settings: ChannelSettings(
+              psk: [1],
+              moduleSettings: ModuleSettings(positionPrecision: 32),
+            ),
+          ),
+        ]);
+      data.nodes[1] = Peer(
+        1,
+        place: Place(35, 139, time: DateTime(2027), isSeen: seen),
+      );
+      return PlaceRequests.ownPlace(data, 0);
+    }
+
+    expect(own(seen: true).hasTimestamp(), isTrue);
+    expect(own(seen: true).hasTime(), isFalse);
+    expect(own(seen: false).hasTimestamp(), isFalse);
+    expect(own(seen: false).hasTime(), isTrue);
+    expect(own(seen: false).hasLocationSource(), isFalse);
+  });
+
+  test('follows a team that gets another number', () {
+    make();
+    Channel team(int index, int key) => Channel(
+      index: index,
+      role: index == 0 ? Channel_Role.PRIMARY : Channel_Role.SECONDARY,
+      settings: ChannelSettings(name: 'T$key', psk: List.filled(32, key)),
+    );
+    final data = RadioSnapshot()
+      ..takeChannels([team(0, 1), team(1, 2), team(2, 3)]);
+    data.channelOf.addAll({7: 1, 8: 2});
+    data.takeChannels([team(0, 1), team(1, 3)]);
+    expect(data.channelOf, {8: 1});
+  });
+
   test('never asks the own device', () {
     make();
     r.ask(SimulatedLink.own);
@@ -270,8 +325,10 @@ void main() {
     test('is what the team gets anyway', () {
       final p = PlaceRequests.ownPlace(data([32, 0]), 0);
       expect((p.latitudeI, p.longitudeI), (354581231, 1391612343));
-      // The clock of others must not follow an old position.
-      expect((p.hasTime(), p.timestamp), (false, 1780000000));
+      // Only the time of sending is known. Others do not set their clock to
+      // it, because there is no location source.
+      expect((p.time, p.hasTimestamp()), (1780000000, false));
+      expect(p.hasLocationSource(), isFalse);
     });
 
     test('is as rough as in the channel that is used', () {

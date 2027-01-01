@@ -40,7 +40,7 @@ class PlaceAsk {
   /// end.
   DateTime? next;
 
-  /// What came back last.
+  /// The best that came back in this round.
   AskResult result = AskResult.nothing;
 
   /// All tries are over, or the answer is there.
@@ -54,6 +54,7 @@ class PlaceAsk {
 
   bool get waits => !over && next == null;
   final _ids = <int>{};
+  int _failed = 0;
   DateTime? _until;
 }
 
@@ -233,7 +234,7 @@ class PlaceRequests extends ChangeNotifier {
       .._ids.add(id)
       ..asks.add(now)
       ..next = null
-      ..result = AskResult.nothing
+      ..result = a.result == AskResult.notSent ? AskResult.nothing : a.result
       .._until = now.add(patience);
     notifyListeners();
     try {
@@ -257,6 +258,13 @@ class PlaceRequests extends ChangeNotifier {
         ..asks.remove(now)
         ..next = now
         .._until = null;
+      // But not without end: it may have reached the device all the same.
+      if (++a._failed >= tries) {
+        a
+          ..over = true
+          ..next = null
+          ..result = AskResult.notSent;
+      }
     } finally {
       _sending = false;
       _changed();
@@ -264,9 +272,9 @@ class PlaceRequests extends ChangeNotifier {
   }
 
   /// Everybody who hears the request takes the position in it as the newest of
-  /// our device. An empty one would delete what they know. So it is the
-  /// position the device has already sent to this channel, as exact as there.
-  /// Empty if the channel does not get it. Others cannot read the request.
+  /// our device. An empty one would delete what they know. So it is the last
+  /// position of the device, as exact as this channel may have it. Empty if
+  /// the channel does not get any. Others cannot read the request.
   @visibleForTesting
   static Position ownPlace(RadioSnapshot data, int channel) {
     final place = data.self?.place;
@@ -274,14 +282,17 @@ class PlaceRequests extends ChangeNotifier {
       data.settings.channels[channel].settings,
     );
     if (place == null || bits <= 0) return Position();
+    final time = switch (place.time) {
+      final time? => time.millisecondsSinceEpoch ~/ 1000,
+      null => null,
+    };
     return Position(
       latitudeI: _rough((place.lat * 1e7).round(), bits),
       longitudeI: _rough((place.lon * 1e7).round(), bits),
-      // Not [Position.time]: others could set their clock to it.
-      timestamp: switch (place.time) {
-        final time? => time.millisecondsSinceEpoch ~/ 1000,
-        null => null,
-      },
+      // Only a time from the satellites is a timestamp. Others do not set
+      // their clock to the other one, because it has no location source.
+      timestamp: place.isSeen ? time : null,
+      time: place.isSeen ? null : time,
       precisionBits: bits,
     );
   }
@@ -354,7 +365,7 @@ class PlaceRequests extends ChangeNotifier {
     // From the own device: somebody has passed it on, or nobody has. Neither
     // tells anything about the one we asked.
     if (p.from != a.num) {
-      if (_refusals.contains(error)) _report(a, AskResult.notSent);
+      if (_refusals.contains(error)) _notSent(a);
       return;
     }
     if (error == Routing_Error.NONE) {
@@ -375,7 +386,12 @@ class PlaceRequests extends ChangeNotifier {
   void _onQueue(QueueStatus q) {
     if (q.res == 0) return;
     final a = _asks.values.where((a) => a._ids.contains(q.meshPacketId));
-    if (a.isNotEmpty && !a.first.over) _report(a.first, AskResult.notSent);
+    if (a.isNotEmpty && !a.first.over) _notSent(a.first);
+  }
+
+  /// Does not hide that an earlier one has arrived.
+  void _notSent(PlaceAsk a) {
+    if (a.result == AskResult.nothing) _report(a, AskResult.notSent);
   }
 
   void _report(PlaceAsk a, AskResult r) {
