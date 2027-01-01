@@ -1819,7 +1819,7 @@ class L10nJa extends L10n {
   String get backupQuestion => '目印と軌跡を\nKarida Cloudに保存';
 
   @override
-  String get backupNewPhone => '機種変更しても、目印と軌跡は残ります';
+  String get backupNewPhone => '機種変更しても残ります';
 
   @override
   String get backupOnlyYou => '見られるのは、あなただけです';
