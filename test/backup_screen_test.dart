@@ -324,9 +324,13 @@ void main() {
       ),
     );
     expect(find.text(l.shareGpx), findsOneWidget);
+    await t.tap(find.byIcon(Icons.delete_outline_rounded));
+    await t.pumpAndSettle();
     phone.db.tracks.delete(id);
     tracks.refresh();
     await t.pump();
+    await t.tap(find.text(l.cancel));
+    await t.pumpAndSettle();
     expect(find.text(l.trackGone), findsOneWidget);
     expect(find.text(l.shareGpx), findsNothing);
     expect(find.byIcon(Icons.edit_outlined), findsNothing);

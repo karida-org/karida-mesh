@@ -413,6 +413,7 @@ void main() {
     p.phone.drop('Car');
     p.who.value = 'b';
     expect(p.backup.deletesLater, isFalse);
+    expect(p.backup.deletesForOther, isTrue);
     p.backup.choose(on: false);
     final done = p.backup.delete();
     await wait(t);
@@ -471,8 +472,18 @@ void main() {
     expect(await done, isTrue);
     p.backup.choose(on: true);
     await wait(t);
-    expect(p.backup.isLoading, isTrue);
-    expect(p.backup.savedAt, isNull);
+    // Nobody may ever send the rest. The page says so, and it ends when the
+    // track is deleted here or comes back.
+    expect(p.backup.isLoading, isFalse);
+    expect(p.backup.partial, 1);
+    expect(p.backup.savedAt, isNotNull);
+    b.db.sync.end('a');
+    await b.on();
+    await b.sync();
+    p.phone.set('Car');
+    await wait(t, BackupController.afterChange);
+    expect(p.backup.partial, 0);
+    expect(p.phone.pointsOf('Walk'), hasLength(2500));
   });
 
   phoneTest('what Cloud does not take is counted', (t, cloud, p) async {

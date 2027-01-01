@@ -100,9 +100,15 @@ class SyncStore {
       '(SELECT 1 FROM tracks t WHERE t.id = s.local AND t.loading > 0))';
 
   /// Everything from other phones is here too.
-  bool get isComplete =>
-      waiting == 0 &&
-      _db.select('SELECT 1 FROM tracks WHERE loading > 0 LIMIT 1').isEmpty;
+  bool get isComplete => waiting == 0 && points.nextLoading() == null;
+
+  /// Tracks that have only a part of their points here, and Cloud does not have
+  /// them (any more). That can stay like this.
+  int get partial =>
+      _db
+              .select('SELECT count(*) AS n FROM sync_items s WHERE $_rests')
+              .first['n']
+          as int;
 
   /// The person switched it on. Another account or a new backup starts from
   /// the beginning, the same one goes on.

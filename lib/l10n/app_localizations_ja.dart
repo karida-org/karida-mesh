@@ -1951,10 +1951,19 @@ class L10nJa extends L10n {
 
   @override
   String get backupDeletesLater =>
-      'Karida Cloudへの保存をもう一度オンにすると、Karida Cloudと、ほかのスマートフォンからも削除されます。';
+      '次にKarida Cloudに保存するとき、Karida Cloudと、ほかのスマートフォンからも削除されます。';
 
   @override
   String get trackGone => 'この軌跡は、別のスマートフォンで削除されました。';
+
+  @override
+  String get backupDeletesOther =>
+      '以前にこのスマートフォンから別の人がKarida Cloudに保存しています。その人がまた保存すると、その人のKarida Cloudからも削除されます。';
+
+  @override
+  String backupPartial(int n, String when) {
+    return '保存済み・$when。軌跡$n件は、このスマートフォンに一部しかありません。';
+  }
 
   @override
   String get backupDeletesToo => 'Karida Cloudと、ほかのスマートフォンからも削除されます。';

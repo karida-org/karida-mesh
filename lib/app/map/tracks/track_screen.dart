@@ -47,8 +47,10 @@ class _TrackScreenState extends State<TrackScreen> {
   Future<void> _delete() async {
     _deleting = true;
     final gone = await deleteTrack(context, widget.tracks, _track);
-    _deleting = gone;
-    if (gone && mounted) Navigator.pop(context);
+    if (!mounted) return;
+    if (gone) return Navigator.pop(context);
+    // It may have been deleted on another phone meanwhile.
+    setState(() => _deleting = false);
   }
 
   Future<void> _share(BuildContext button) async {

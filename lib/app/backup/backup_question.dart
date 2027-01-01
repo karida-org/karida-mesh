@@ -27,6 +27,13 @@ class _BackupQuestionState extends State<BackupQuestion> {
     });
   }
 
+  void _answer() {
+    if (widget.backup.choose(on: _on)) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(L10n.of(context).accountProblem)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
@@ -80,10 +87,7 @@ class _BackupQuestionState extends State<BackupQuestion> {
           ),
         ),
       ),
-      FilledButton(
-        onPressed: () => b.choose(on: _on),
-        child: Text(t.backupContinue),
-      ),
+      FilledButton(onPressed: _answer, child: Text(t.backupContinue)),
       Center(child: Muted(t.backupLater)),
     ]);
   }

@@ -118,7 +118,9 @@ class _BackupCardState extends State<BackupCard> {
       return _b.failed ? t.backupWaitsNet(waiting) : t.backupWaits(waiting);
     }
     if (_b.isLoading) return t.backupLoading;
-    return saved == null ? t.backupSoon : t.backupSaved(ageText(t, saved));
+    if (saved == null) return t.backupSoon;
+    final age = ageText(t, saved), partial = _b.partial;
+    return partial > 0 ? t.backupPartial(partial, age) : t.backupSaved(age);
   }
 
   @override

@@ -2124,6 +2124,21 @@ class L10nEn extends L10n {
   String get trackGone => 'This track was deleted on another phone.';
 
   @override
+  String get backupDeletesOther =>
+      'Somebody else saved in Karida Cloud from this phone before. If that person does it again, it is also deleted in their Karida Cloud.';
+
+  @override
+  String backupPartial(int n, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n tracks are not complete on this phone.',
+      one: '1 track is not complete on this phone.',
+    );
+    return 'Saved, $when. $_temp0';
+  }
+
+  @override
   String get backupDeletesToo =>
       'It is also deleted in Karida Cloud and on your other phones.';
 

@@ -3400,6 +3400,18 @@ abstract class L10n {
   /// **'This track was deleted on another phone.'**
   String get trackGone;
 
+  /// No description provided for @backupDeletesOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Somebody else saved in Karida Cloud from this phone before. If that person does it again, it is also deleted in their Karida Cloud.'**
+  String get backupDeletesOther;
+
+  /// No description provided for @backupPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, {when}. {n, plural, one{1 track is not complete on this phone.} other{{n} tracks are not complete on this phone.}}'**
+  String backupPartial(int n, String when);
+
   /// No description provided for @backupDeletesToo.
   ///
   /// In en, this message translates to:

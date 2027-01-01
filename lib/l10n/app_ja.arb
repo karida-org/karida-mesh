@@ -549,8 +549,10 @@
   "backupSignOut": "もう一度ログインするまで、Karida Cloudへの保存は止まります。",
   "backupWithAccount": "Karida Cloudに保存した目印と軌跡も削除されます。スマートフォンの目印と軌跡は残ります。",
   "backupIntro": "Karida Cloudと同じアカウントです。必要なのは、Karida Cloudに保存するときだけです。ほかの機能は、アカウントがなくても使えます。",
-  "backupDeletesLater": "Karida Cloudへの保存をもう一度オンにすると、Karida Cloudと、ほかのスマートフォンからも削除されます。",
+  "backupDeletesLater": "次にKarida Cloudに保存するとき、Karida Cloudと、ほかのスマートフォンからも削除されます。",
   "trackGone": "この軌跡は、別のスマートフォンで削除されました。",
+  "backupDeletesOther": "以前にこのスマートフォンから別の人がKarida Cloudに保存しています。その人がまた保存すると、その人のKarida Cloudからも削除されます。",
+  "backupPartial": "保存済み・{when}。軌跡{n}件は、このスマートフォンに一部しかありません。",
   "backupDeletesToo": "Karida Cloudと、ほかのスマートフォンからも削除されます。",
   "backupTrack": "自分だけの記録",
   "backupTrackMore": "このスマートフォンに保存し、終了後にKarida Cloudにも保存します。ほかの人には見えません。"

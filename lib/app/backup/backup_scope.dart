@@ -29,6 +29,7 @@ class BackupScope extends InheritedNotifier<BackupController> {
     final t = L10n.of(context);
     if (backup == null) return null;
     if (backup.isOn) return t.backupDeletesToo;
+    if (backup.deletesForOther) return t.backupDeletesOther;
     return backup.deletesLater ? t.backupDeletesLater : null;
   }
 }

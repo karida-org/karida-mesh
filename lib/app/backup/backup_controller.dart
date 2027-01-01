@@ -82,7 +82,11 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
   bool get asks => isReady && !_choice!.decided;
 
   /// The question was never on the screen.
-  bool get isNew => asks && !_choice!.shown;
+  bool get isNew => asks && !_choice!.shown && _shownTo != _choice!.account;
+
+  /// Also if the phone could not store it: otherwise it would come back again
+  /// and again.
+  String? _shownTo;
 
   /// Somebody else was signed in here before.
   bool get other => isReady && _choice!.other;
@@ -104,6 +108,13 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
   /// The points of some tracks from another phone are still missing.
   bool get isLoading => waiting == 0 && !_store.sync.isComplete;
 
+  int get partial => _store.sync.partial;
+
+  /// The same for somebody else, who saved on this phone before.
+  bool get deletesForOther =>
+      _choice != null &&
+      (_store.sync.state?.account ?? _choice!.account) != _choice!.account;
+
   /// What is deleted on this phone now goes in Karida Cloud too, but only when
   /// saving goes on: it is off, or nobody is signed in.
   bool get deletesLater =>
@@ -115,7 +126,12 @@ class BackupController extends ChangeNotifier with WidgetsBindingObserver {
 
   void shown() {
     if (!isNew) return;
-    _store.sync.choice.show();
+    _shownTo = _choice!.account;
+    try {
+      _store.sync.choice.show();
+    } catch (e) {
+      _logProblem('backup_not_stored', e);
+    }
     _read();
   }
 
