@@ -12,12 +12,14 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.location.LocationManagerCompat
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.lang.ref.WeakReference
 
 /**
@@ -25,28 +27,51 @@ import java.lang.ref.WeakReference
  * on when Android closes the screen, and starts again together with the service.
  */
 class MeshApp : Application() {
+    lateinit var track: TrackSource
+
     override fun onCreate() {
         super.onCreate()
+        // [TrackReminder] needs nothing of all this.
+        if (isReminder()) return
         val engine = FlutterEngine(this)
-        MethodChannel(engine.dartExecutor.binaryMessenger, "mesh/phone").setMethodCallHandler { call, result ->
+        val phone = MethodChannel(engine.dartExecutor.binaryMessenger, "mesh/phone")
+        linkArrived = { phone.invokeMethod("linkArrived", null) }
+        phone.setMethodCallHandler { call, result ->
             when (call.method) {
+                "takeLink" -> {
+                    result.success(link)
+                    link = null
+                }
                 "isNewScreen" -> {
                     result.success(isNewScreen)
                     isNewScreen = false
                 }
                 "info" -> result.success(info())
+                "camera" -> CameraQuestion.answer(this, call.arguments as Boolean, result)
                 "location" -> location(call.arguments as Boolean, result)
                 "openSettings" -> {
                     openSettings()
                     result.success(null)
                 }
+                // The app has no backup at all on Android.
+                "keepMapsOutOfBackup" -> result.success(null)
                 "keepAlive" -> result.success(keepAlive(call.arguments as Boolean))
                 else -> result.notImplemented()
             }
         }
         EventChannel(engine.dartExecutor.binaryMessenger, "mesh/place").setStreamHandler(PlaceStream(this))
+        track = TrackSource(this, engine.dartExecutor.binaryMessenger)
         engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
         FlutterEngineCache.getInstance().put(ENGINE, engine)
+    }
+
+    private fun isReminder(): Boolean {
+        val process = if (Build.VERSION.SDK_INT >= 28) {
+            getProcessName()
+        } else {
+            File("/proc/self/cmdline").readText().substringBefore('\u0000')
+        }
+        return process.endsWith(":reminder")
     }
 
     private fun info(): Map<String, Any?> {
@@ -59,6 +84,7 @@ class MeshApp : Application() {
             "charging" to ((battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0),
             "lowPower" to power.isPowerSaveMode,
             "model" to "${Build.MANUFACTURER} ${Build.MODEL}",
+            "version" to packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${PackageInfoCompat.getLongVersionCode(it)})" },
             "system" to "Android ${Build.VERSION.RELEASE}",
             "unrestricted" to power.isIgnoringBatteryOptimizations(packageName),
         )
@@ -89,32 +115,32 @@ class MeshApp : Application() {
 
     /** Returns null if it worked, otherwise the reason. */
     private fun keepAlive(on: Boolean): String? {
-        return try {
-            val service = Intent(this, KeepAliveService::class.java)
-            if (on && Build.VERSION.SDK_INT >= 31 &&
-                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-            ) {
-                // Android would refuse the notification and then close the app.
-                return "Bluetooth is not allowed"
-            }
-            if (on) {
-                if (Build.VERSION.SDK_INT >= 33) {
-                    screen?.get()?.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
-                }
-                if (Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
-            } else {
-                stopService(service)
-            }
-            null
-        } catch (e: RuntimeException) {
-            e.javaClass.simpleName
+        if (on && Build.VERSION.SDK_INT >= 31 &&
+            checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) {
+            // Android would refuse the notification and then close the app.
+            return "Bluetooth is not allowed"
         }
+        if (on && Build.VERSION.SDK_INT >= 33) {
+            screen?.get()?.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+        KeepAliveService.setDevice(this, on)
+        return KeepAliveService.update(this)
     }
 
     companion object {
         const val ENGINE = "main"
         var screen: WeakReference<Activity>? = null
         var isNewScreen = false
+
+        /** A tapped invitation, until the Dart code asks for it. Only in memory: it holds a key. */
+        private var link: String? = null
+        private var linkArrived: (() -> Unit)? = null
+
+        fun openLink(address: String) {
+            link = address
+            linkArrived?.invoke()
+        }
 
         /** Android 12 and later want both together. */
         private val LOCATION = arrayOf(

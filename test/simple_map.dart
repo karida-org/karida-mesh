@@ -1,7 +1,8 @@
 import 'package:karida_mesh/app/map/map_input.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Stands for the real map in tests: the people are buttons with their text.
+/// Stands for the real map in tests: people and waypoints are buttons
+/// with their text.
 class SimpleMap extends StatelessWidget {
   const SimpleMap(this.input, {super.key});
   final MapInput input;
@@ -16,6 +17,9 @@ class SimpleMap extends StatelessWidget {
       children: [
         for (final m in input.marks)
           TextButton(onPressed: () => input.onMark(m.num), child: Text(m.text)),
+        for (final p in input.pins)
+          if (input.onPin case final onPin?)
+            TextButton(onPressed: () => onPin(p.id), child: Text(p.name ?? '')),
       ],
     );
   }

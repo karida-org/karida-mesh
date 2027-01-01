@@ -23,6 +23,7 @@ import 'package:karida_mesh/radio/radio_snapshot.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'simple_areas.dart';
 import 'simple_map.dart';
 
 void main() {
@@ -81,6 +82,24 @@ void main() {
       expect(Place.newer(a, null), same(a));
       expect(Place.newer(a, const Place(1, 1)), same(a));
       expect('$a', 'Place');
+    });
+
+    test('the newest time counts, not the one the device saved', () {
+      final old = now.subtract(const Duration(days: 192));
+      final late = DateTime.now().add(const Duration(days: 1));
+      DateTime? heard(DateTime? known, DateTime? told) =>
+          Peer(2, lastHeard: told).after(Peer(2, lastHeard: known)).lastHeard;
+      expect(heard(now, old), now);
+      expect(heard(old, now), now);
+      expect(heard(now, null), now);
+      expect(heard(null, old), old);
+      expect(heard(late, now), now, reason: 'a wrong clock');
+
+      final db = MeshStore('${folder.path}/mesh.db')
+        ..savePeers(1, [Peer(2, name: 'Hana', lastHeard: now)])
+        ..savePeers(1, [Peer(2, name: 'Hana', lastHeard: old)]);
+      expect(db.peers(1)[2]!.lastHeard, now);
+      db.close();
     });
 
     test('is kept when the device forgets it', () {
@@ -167,6 +186,7 @@ void main() {
       ..kind = MapKind.photo
       ..names = false
       ..threeD = true
+      ..seeSources(MapKind.photo)
       ..camera = const MapCamera(Spot(35, 139), 12);
     final s = MapSettings(folder);
     expect(
@@ -174,8 +194,14 @@ void main() {
       (MapKind.photo, false, true, false),
     );
     expect(s.camera!.zoom, 12);
+    expect(s.sourcesSeen(MapKind.photo), isTrue);
+    expect(s.sourcesSeen(MapKind.karida), isFalse);
     File('${folder.path}/map.json').writeAsStringSync('{"kind":');
     expect(MapSettings(folder).kind, MapKind.karida);
+    // One damaged value does not cost the others.
+    File('${folder.path}/map.json')
+        .writeAsStringSync('{"sources":1,"camera":[35,139,12]}');
+    expect(MapSettings(folder).camera!.zoom, 12);
   });
 
   testWidgets('a mark is in the middle of its letter', (t) async {
@@ -319,7 +345,12 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 2));
       }
       await t.pumpWidget(
-        KaridaMesh(c, locale: Locale(lang), map: SimpleMap.new),
+        KaridaMesh(
+          c,
+          locale: Locale(lang),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
       );
       await t.pump();
     }
@@ -329,6 +360,97 @@ void main() {
       await t.pumpWidget(const SizedBox());
       c.dispose();
     }
+
+    testWidgets('the sources are written out only the first time', (t) async {
+      await t.runAsync(() => open(t, 'en'));
+      // Once more, with the clock of the test.
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(
+        KaridaMesh(
+          c,
+          locale: const Locale('en'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
+      );
+      await t.pump();
+      final line = find.textContaining('OpenStreetMap');
+      Future<void> toMap() async {
+        await t.tap(find.text('Map').last);
+        await t.pump();
+      }
+
+      // Not while nobody looks at the map, and not without a map.
+      await toMap();
+      await t.tap(find.text('Messages').last);
+      await t.pump();
+      await t.pump(const Duration(seconds: 9));
+      await toMap();
+      expect(line, findsOneWidget);
+      SimpleMap.last.onFailed();
+      await t.pump();
+      expect(line, findsNothing);
+      await t.pump(const Duration(seconds: 9));
+      SimpleMap.last.onAgain();
+      await t.pump();
+      expect(line, findsOneWidget);
+      await t.pump(const Duration(seconds: 7));
+      expect(line, findsOneWidget);
+      // The time in the background does not count.
+      void life(List<AppLifecycleState> states) =>
+          states.forEach(t.binding.handleAppLifecycleStateChanged);
+      life([
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      await t.pump(const Duration(seconds: 9));
+      life([
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      await t.pump();
+      expect(line, findsOneWidget);
+      await t.pump(const Duration(seconds: 7));
+      expect(line, findsOneWidget);
+      await t.pump(const Duration(seconds: 2));
+      expect(line, findsNothing);
+
+      // The photo has others.
+      final photo = find.textContaining('GSI Tiles,');
+      await t.tap(find.byTooltip('Map type'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Aerial photo'));
+      await t.pump();
+      await t.tap(find.byTooltip('Close'));
+      await t.pumpAndSettle();
+      expect(photo, findsOneWidget);
+      await t.pump(const Duration(seconds: 9));
+      expect(photo, findsNothing);
+
+      // The button has a name and opens the whole list.
+      expect(find.bySemanticsLabel('Map sources'), findsOneWidget);
+      await t.tap(find.byIcon(Icons.info_outline_rounded).last);
+      await t.pumpAndSettle();
+      expect(find.text('Map sources'), findsOneWidget);
+      expect(line, findsOneWidget);
+      await t.tap(find.text('Close'));
+      await t.pumpAndSettle();
+      expect(line, findsNothing);
+      await close(t);
+    });
+
+    testWidgets('a touch on the map hides the sources', (t) async {
+      await t.runAsync(() => open(t, 'en'));
+      await t.tap(find.text('Map').last);
+      await t.pump();
+      expect(find.textContaining('OpenStreetMap'), findsOneWidget);
+      await t.tapAt(t.getCenter(find.byType(SimpleMap)));
+      await t.pump();
+      expect(find.textContaining('OpenStreetMap'), findsNothing);
+      await close(t);
+    });
 
     testWidgets('people, a rough position and 3D', (t) async {
       await t.runAsync(() async {
@@ -454,6 +576,7 @@ void main() {
           SimpleMap.last.onMoved(MapCamera(at, 13, bearing: 40, pitch: 60));
           await t.pump();
           for (final b in [
+            'Search for a place',
             'Turn north up',
             'Show flat',
             'Map type',

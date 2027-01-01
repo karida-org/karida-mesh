@@ -4,12 +4,12 @@
   "tabTeam": "Team",
   "tabDevices": "Devices",
   "linkNone": "No device yet",
-  "linkOff": "Not connected",
-  "linkConnecting": "Connecting",
-  "linkReading": "Reading the device",
-  "linkReady": "Connected to your device",
-  "linkWaiting": "Out of reach, connects again by itself",
-  "linkFailed": "Could not connect",
+  "linkOff": "not connected",
+  "linkConnecting": "connecting",
+  "linkReading": "reading its settings",
+  "linkReady": "connected",
+  "linkWaiting": "out of reach, connects again by itself",
+  "linkFailed": "could not connect",
   "battery": "Battery {level}%",
   "@battery": {
     "placeholders": {
@@ -33,6 +33,84 @@
   "connectToSend": "Connect your device to send.",
   "notSetUp": "This device is not set up for sending yet.",
   "noMessages": "No messages yet",
+  "personMenu": "Report or block",
+  "block": "Block",
+  "blockPerson": "Block this person",
+  "blockAsk": "Block {name}?",
+  "@blockAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockWhat": "You no longer see messages from this person and get no notifications for them. The person is not told, and stays on your map. You can undo this in the \"Team\" tab.",
+  "blockLimit": "Blocking works only in this app on your phone. If the person uses another device, you have to block that one too. A blocked person stays in the team: their device still receives what you write to the team, and your position if your device shares it. To leave somebody out for good, create a new team and invite only the others.",
+  "blockedTag": "Blocked",
+  "blockedNote": "You have blocked this person. Their messages are hidden.",
+  "unblock": "Unblock",
+  "blockedPeople": "Blocked people",
+  "nobodyBlocked": "Nobody is blocked.",
+  "reportMessage": "Report this message",
+  "reportPerson": "Report this person",
+  "reportTitle": "Report to Karida",
+  "reportWhat": "Your email app opens with a prepared email to {address}. It holds the name of the person, the message and its time if you chose one, and the version of the app. You can change it, and it is sent only when you send it yourself.",
+  "@reportWhat": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "reportLimit": "Karida has no copy of your messages, and cannot delete them or remove anybody from a team. If you do not want to see messages from this person, block them.",
+  "reportDanger": "If somebody is in danger, call the police.",
+  "reportWrite": "Write email",
+  "reportSubject": "Karida Mesh: report",
+  "reportQuestion": "What happened?",
+  "reportName": "Person: {name}",
+  "@reportName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reportNoName": "name not known",
+  "reportText": "Message: {text}",
+  "@reportText": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "reportTime": "Time: {time}",
+  "@reportTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noEmailApp": "No email app found",
+  "noEmailAppNote": "Please send this text to {address}, for example from a computer.",
+  "@noEmailAppNote": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "copyText": "Copy text",
+  "rulesTitle": "Rules for messages",
+  "rulesIntro": "Please treat each other well. These are not allowed:",
+  "ruleThreats": "Threats, harassment, bullying and hate",
+  "ruleSexual": "Sexual content, and anything that harms children",
+  "ruleIllegal": "Anything against the law",
+  "rulePrivate": "Private details of other people without their consent",
+  "rulesHelp": "With the button next to a message you can report it to Karida or block the person.",
+  "rulesAgree": "Agree and send",
+  "contact": "Contact",
   "dSending": "Sending",
   "dSent": "Sent",
   "dPassedOn": "Another device passed it on",
@@ -82,7 +160,18 @@
   "addDevice": "Add a device",
   "connect": "Connect",
   "disconnect": "Disconnect",
+  "connectNamed": "Connect {name}",
+  "@connectNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "connectedNow": "Connected",
+  "batteryName": "Battery",
+  "allDetails": "All details",
+  "otherDevice": "Other device",
   "model": "Model",
   "firmware": "Firmware",
   "region": "Region",
@@ -233,6 +322,7 @@
   "undoneNote": "The app has read them back from your device.",
   "undo": "Undo",
   "undoNote": "Undo is possible as long as this page is open.",
+  "undoRestarts": "Undo restarts your device, which takes about a minute.",
   "writeUnchanged": "That did not work. Your device still has the old settings.",
   "writeUnsure": "The app could not confirm the change. Keep the device near your phone and try again.",
   "tryAgain": "Try again",
@@ -256,6 +346,10 @@
   },
   "forNewDevice": "For a new device",
   "forNewDeviceNote": "Also sets the radio setting in the official Meshtastic app. Removes all other teams from the other device.",
+  "whichApp": "Which app does the other person use?",
+  "forKaridaMesh": "Only the official Meshtastic app on the other phone? Then choose \"Meshtastic\".",
+  "forMeshtastic": "For the official Meshtastic app. This code and link also work in Karida Mesh.",
+  "invitationWaits": "Once it is connected, this page shows what joining would change. Nothing is changed before you agree.",
   "shareLink": "Send the link",
   "cannotInvite": "The public channel needs no invitation: everybody nearby can read it.",
   "qrLabel": "QR code of the invitation",
@@ -271,7 +365,52 @@
       }
     }
   },
-  "notForRealDevices": "This version does not change real devices yet. You can try it with the simulated device.",
+  "onlyT1000": "This app can only change the settings of a SenseCAP T1000-E.",
+  "removeTeam": "Remove a team",
+  "removeQuestion": "Remove \"{team}\"?",
+  "@removeQuestion": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "remove": "Remove",
+  "removed": "\"{team}\" is removed",
+  "@removed": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "removedNote": "The app has checked this on your device. If the team is there again after a restart, please remove it once more.",
+  "removeNamed": "Remove \"{team}\"",
+  "@removeNamed": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "teamInUse": "\"{team}\" is in use now. Switch to another team first.",
+  "@teamInUse": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "changedElsewhere": "The settings of your device were also changed in another way, so undo and trying again are not possible here.",
+  "teamGone": "\"{team}\" is not on your device any more.",
+  "@teamGone": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "messagesStay": "Its messages stay saved on this phone, but the app does not show them.",
   "addedToo": "Also added: {names}",
   "@addedToo": {
     "placeholders": {
@@ -321,6 +460,73 @@
     }
   },
   "unnamedTeam": "Team without a name",
+  "createTeam": "Create a team",
+  "createHint": "Give your new team a name. After that you can invite others with a QR code or a link.",
+  "teamNameLabel": "Name of the team",
+  "teamNameRoom": "Up to 11 letters or numbers. A Japanese character takes the room of 3, so 3 of them fit.",
+  "teamNameUsed": "{used} of {max} used",
+  "@teamNameUsed": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "teamNameTooLong": "This name is too long. Up to 11 letters or numbers fit, or 3 Japanese characters.",
+  "teamNameReserved": "The devices use this name for something else. Please choose another one.",
+  "deviceOtherCountry": "Your device is set to another country. This app only sets up devices for Japan, so nothing was changed.",
+  "deviceUnusualRadio": "Your device has radio settings this app does not support, so it cannot create a team with them. Nothing was changed.",
+  "next": "Next",
+  "createQuestion": "Create \"{team}\"?",
+  "@createQuestion": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "create": "Create",
+  "newKeyNote": "The team gets its own new key. Only people you invite can read its messages and positions.",
+  "radioStays": "The radio setting stays as it is: {radio}",
+  "@radioStays": {
+    "placeholders": {
+      "radio": {
+        "type": "String"
+      }
+    }
+  },
+  "radioFirst": "Your device has no radio setting yet. It gets this one: {radio}",
+  "@radioFirst": {
+    "placeholders": {
+      "radio": {
+        "type": "String"
+      }
+    }
+  },
+  "switchBack": "You can switch back at any time, on the team page.",
+  "createdNote": "The new team is saved on your device and in use now.",
+  "undoFailed": "That did not work. Your device still has the new settings.",
+  "writePartly": "Something went wrong on the way, and the change did not arrive completely. Please try again.",
+  "nowInUse": "Your device now uses \"{team}\".",
+  "@nowInUse": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "nowUnsaved": "Your device now uses \"{team}\", but may not have saved this. After a restart it can be different.",
+  "@nowUnsaved": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "nowUnknown": "The app is not connected to your device now, so it cannot see what is set on it.",
   "tabMap": "Map",
   "mapPeople": "No positions from others yet",
   "mapFailed": "The map cannot be loaded",
@@ -417,5 +623,449 @@
   "lastHeard": "Last heard",
   "neverShort": "Not yet",
   "deviceBattery": "Device battery",
-  "sendMessage": "Send a message"
+  "sendMessage": "Send a message",
+  "offlineMaps": "Offline maps",
+  "offlineCount": "{n, plural, =0{For places without a signal} one{1 area saved} other{{n} areas saved}}",
+  "@offlineCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveMap": "Save a map",
+  "areasEmpty": "Save the map of an area at home. Then it works without a signal.",
+  "chooseArea": "Choose an area to save",
+  "chooseAreaHint": "Move the map to fit your area in the frame.",
+  "frameSize": "Frame size",
+  "areaName": "Name",
+  "areaDefault": "Area {n}",
+  "@areaDefault": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutSize": "About {mb} MB",
+  "@aboutSize": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "wifiTip": "We recommend saving over Wi-Fi.",
+  "saveArea": "Save this area",
+  "saveNeedsNet": "You need the internet to save a map.",
+  "areaSaving": "Saving, {mb} of about {all} MB",
+  "@areaSaving": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "areaQueued": "Waiting for the other map",
+  "areaSavingNote": "You can use other screens while saving.",
+  "areaNoNet": "No internet. Saving goes on when it is back.",
+  "areaTrouble": "Some parts cannot be loaded right now. The app keeps trying.",
+  "areaFailed": "Saving stopped. Check the free space on your phone, then continue.",
+  "areaReady": "Works without a connection",
+  "areaPartly": "Not completely saved yet",
+  "areaSaved": "{mb} MB, saved {date}",
+  "@areaSaved": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "areaSize": "{mb} MB",
+  "@areaSize": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "pauseSaving": "Pause",
+  "continueSaving": "Continue saving",
+  "showOnMap": "Show on map",
+  "deleteArea": "Delete",
+  "deleteAreaAsk": "Delete \"{name}\"?",
+  "@deleteAreaAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAreaNote": "This map will no longer work without a connection.",
+  "areasTotal": "Uses about {mb} MB on this phone",
+  "@areasTotal": {
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "offSaved": "No internet. Showing your saved map.",
+  "offOther": "No internet. The Karida map is saved for this place.",
+  "offShow": "Show it",
+  "offBeyond": "No internet. The map is complete only inside your saved areas.",
+  "offNone": "No internet. The map shows only what was loaded before.",
+  "chooseAreaFar": "Zoom in to the place you want to save.",
+  "areaMissing": "Not complete. The map server did not give all parts. Please try again later.",
+  "areaDeleting": "Deleting…",
+  "deleteAreaFailed": "This map could not be deleted. Please try again.",
+  "areasUnknown": "The app cannot read the saved maps right now.",
+  "account": "Account",
+  "accountNone": "Not signed in",
+  "accountAgain": "Please sign in again",
+  "accountIntro": "This is the same account as in Karida Cloud. You do not need one: everything in this app works without it.",
+  "accountNoSync": "For now, the app only signs you in. It does not upload or sync anything: no messages, no positions, no teams.",
+  "accountEnded": "Your login has ended. You can go on using the app, and your messages and devices are still on this phone.",
+  "emailLabel": "Email address",
+  "codeByEmail": "We send you an email with a 6 digit code. This needs the internet.",
+  "sendCode": "Send code",
+  "noAccountTitle": "No account found",
+  "noAccountText": "There is no account with the address {email}. Do you use another one in Karida Cloud, for example the address of your Google login?",
+  "@noAccountText": {"placeholders": {"email": {"type": "String"}}},
+  "otherAddress": "Use another address",
+  "newAccount": "Create a new account",
+  "terms": "Terms of service",
+  "privacy": "Privacy policy",
+  "agreeTerms": "I agree to the terms of service and the privacy policy",
+  "createAccount": "Create account",
+  "codeSent": "We sent an email to {email}.",
+  "@codeSent": {"placeholders": {"email": {"type": "String"}}},
+  "codeLabel": "Code from the email",
+  "codeNote": "The code works once, for 1 hour. Do not open the link in the email: it signs you in on the website, and then the code no longer works.",
+  "newestCode": "Only the code in the newest email works.",
+  "signIn": "Sign in",
+  "newCode": "Send a new code",
+  "newCodeIn": "Send a new code in {n} s",
+  "@newCodeIn": {"placeholders": {"n": {"type": "int"}}},
+  "badEmail": "Please check the email address.",
+  "wrongCode": "This code is wrong, has expired or was already used. Check the digits, or send a new code.",
+  "tooManyTries": "Too many attempts. Please wait a few minutes and try again.",
+  "justSent": "This address got an email less than a minute ago. Enter the code from it, or wait a moment and send a new one.",
+  "tooManyEmails": "Too many emails were sent. Please try again later.",
+  "accountOffline": "Karida cannot be reached. Please check your internet connection and try again.",
+  "accountProblem": "Something went wrong. Please try again later.",
+  "signedInAs": "Signed in as",
+  "staysSignedIn": "You stay signed in when there is no internet.",
+  "setupOpen": "We could not check your account yet. This needs the internet. An account you have just created is deleted if this does not work within 24 hours.",
+  "setupShort": "Please check your account",
+  "staySignedOut": "Stay signed out",
+  "setupTerms": "To complete your account, please accept the terms.",
+  "acceptTerms": "Accept",
+  "signOut": "Sign out",
+  "deleteAccount": "Delete account",
+  "deleteAccountQuestion": "Delete your Karida account?",
+  "deleteAccountWhat": "You delete it on the website of Karida Cloud. This removes the account and everything stored there for good: your devices, their positions, and organizations in which you are the only member, with their devices. Some records are kept, for example of orders. The website lists them. Messages and devices in this app stay on this phone.",
+  "deleteAccountOpen": "Open website",
+  "signOutQuestion": "Sign out on this phone?",
+  "signOutNote": "Your messages and devices stay on this phone. To sign in again, you need the internet and a new code.",
+  "aboutApp": "About this app",
+  "version": "Version {version}",
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicence": "Karida Mesh is free software under the GNU General Public License, version 3 (GPL-3.0). Everybody may use, study, share and change it.",
+  "sourceCode": "Source code",
+  "allLicences": "All licences",
+  "allLicencesNote": "Of this app and of the software it contains",
+  "aboutMeshtastic": "To talk to the devices, the app uses the message definitions of the Meshtastic project, also under GPL-3.0.",
+  "messageDefinitions": "Meshtastic message definitions",
+  "trademark": "Meshtastic® is a registered trademark of Meshtastic LLC. Meshtastic software components are released under various licenses, see GitHub for details. No warranty is provided - use at your own risk.",
+  "independent": "Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.",
+  "records": "Records",
+  "setHere": "Set a waypoint here",
+  "holdHint": "Or press and hold the map for another place",
+  "waypoints": "Waypoints",
+  "waypointCount": "{count, plural, =0{None yet} other{{count}}}",
+  "@waypointCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "waypointsEmpty": "Set a waypoint to find a place again, for example your car or a trap. Waypoints are not sent to anybody.",
+  "addWaypoint": "Set a waypoint",
+  "pinHint": "Move the map until the pin is at the right place.",
+  "pinFar": "Zoom in to the place you want to mark.",
+  "choosePlace": "Choose the place",
+  "useMyPlace": "Use my place",
+  "useThisPlace": "Use this place",
+  "newWaypoint": "New waypoint",
+  "editWaypoint": "Edit waypoint",
+  "changePlace": "Change place",
+  "waypointName": "Name",
+  "waypointKind": "Icon",
+  "waypointNote": "Note (optional)",
+  "onlyThisPhone": "Only you can see it. It is not sent to anybody.",
+  "saveWaypoint": "Save",
+  "waypointFailed": "This waypoint could not be saved. Is there free space on the phone?",
+  "deleteWaypointFailed": "This waypoint could not be deleted. Please try again.",
+  "deleteWaypointNote": "This cannot be undone.",
+  "edit": "Edit",
+  "waypointMade": "Set on",
+  "whoSees": "Who can see it",
+  "onlyMe": "Only me",
+  "kindPlace": "Place",
+  "kindMeeting": "Meeting",
+  "kindCar": "Car",
+  "kindWater": "Water",
+  "kindDanger": "Danger",
+  "kindHut": "Hut",
+  "kindTrap": "Trap",
+  "kindAnimal": "Animal",
+  "ownRough": "Your position can be wrong by about {distance}.",
+  "@ownRough": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveUnsaved": "Leave without saving?",
+  "leaveIt": "Leave",
+  "goOn": "Keep editing",
+  "errorAskTitle": "Something went wrong",
+  "errorAsk": "There was an error in the app. May the app send error reports to Karida, this time and in the future? They help us to fix problems.",
+  "errorAskYes": "Send reports",
+  "errorAskNo": "Do not send",
+  "errorReports": "Send error reports",
+  "errorReportsNote": "A report holds the kind of error, where in the app and when it happened, the app version, the phone model and the version of its system. Never places, names, messages or keys. Karida receives it through the service Sentry. As with every internet connection, Sentry sees the IP address, but it is not saved with the report. Without internet the report waits on your phone.",
+  "searchPlace": "Search for a place",
+  "searchHint": "Mountain, hut, station ...",
+  "searchClear": "Clear",
+  "searchAbout": "Mountains, huts, stations, towns and more in Japan, but no addresses. The search needs the internet.",
+  "searchNothing": "No place found. Addresses cannot be searched.",
+  "searchSimilar": "Nothing has exactly this name. Similar names:",
+  "searchCount": "{count, plural, one{1 place found} other{{count} places found}}",
+  "@searchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchFailed": "The search did not work. Do you have internet?",
+  "placeKind": "{kind, select, peak{Mountain} pass{Pass} ridge{Ridge} valley{Valley} cape{Cape} bay{Bay or strait} beach{Beach} spring{Spring} onsen{Hot spring} cave{Cave} rock{Rock} wetland{Wetland} lake{Lake or pond} waterfall{Waterfall} dam{Dam} river{River or stream} hut{Hut or shelter} camp{Campsite} viewpoint{Viewpoint} sight{Sight} island{Island} town{Town} hamlet{Small place} castle{Castle} lighthouse{Lighthouse} station{Station} ski{Ski area} park{Nature park} trail{Hiking route} cycling{Cycle route} other{Place}}",
+  "@placeKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "tryDemo": "Try without a device",
+  "tryDemoNote": "A demo with made-up people. Nothing is sent by radio.",
+  "demoLine": "Demo: nothing sent by radio",
+  "demoDevice": "Made-up device",
+  "endDemo": "End demo",
+  "endDemoNote": "Messages and teams of the demo are deleted when you end it or the app closes. Your waypoints and saved map areas stay.",
+  "demoInvite": "You are in the demo. Do not use this invitation with a real device.",
+  "demoChange": "In the demo only the made-up device changes. It has nothing to do with real teams, and no position is sent.",
+  "useDemoInvitation": "Use the demo invitation",
+  "recordTrack": "Record my track",
+  "tracks": "Tracks",
+  "tracksEmpty": "Record the way you walk, for example on a hike. Tracks are not sent to anybody.",
+  "trackPlaceOnly": "Location in the background only while recording",
+  "trackPlaceOnlyMore": "From start to finish, not while paused.",
+  "trackStays": "Stays on this phone",
+  "trackStaysMore": "Not sent by radio or internet.",
+  "trackBattery": "Uses more battery",
+  "trackBatteryMore": "Take a power bank for a long day.",
+  "startRecording": "Start recording",
+  "trackRunning": "Recording your track",
+  "trackPaused": "Recording paused",
+  "trackStopped": "Recording interrupted",
+  "trackTimeWord": "Time",
+  "trackDistance": "Distance",
+  "trackPause": "Pause",
+  "trackContinue": "Continue",
+  "trackFinish": "Finish",
+  "trackSaved": "Track saved",
+  "trackDone": "Done",
+  "trackNothing": "No position was found, so there is no track to keep.",
+  "trackStoppedTitle": "The recording was interrupted",
+  "trackStoppedText": "Your track until {time} is saved. Nothing has been recorded since.",
+  "@trackStoppedText": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "continueRecording": "Continue recording",
+  "finishHere": "Finish here",
+  "paceTitle": "How exactly?",
+  "paceDetailed": "Detailed",
+  "paceDetailedNote": "Follows small bends too.",
+  "paceBalanced": "Balanced",
+  "paceBalancedNote": "Small bends can be missing.",
+  "paceLong": "Long battery",
+  "paceLongNote": "A simpler line, and a distance that is a little too short.",
+  "paceDevice": "Same as my device",
+  "paceDeviceNote": "Read from your device.",
+  "paceDeviceRough": "Read from your device. The line will be rough: bends are cut off, and the distance is too short.",
+  "paceDeviceNone": "Connect your device first, so that the app can read its settings.",
+  "paceDeviceRare": "Your device looks for its position, or sends it, less often than every {time}. That is not enough for a track.",
+  "@paceDeviceRare": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "paceValues": "Every {time}, points at least {metres} m apart",
+  "@paceValues": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "metres": {
+        "type": "int"
+      }
+    }
+  },
+  "paceRest": "While you stand still, the recording rests and looks for your position less often, to save battery. A point is then kept about every {time}.",
+  "@paceRest": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trackSeconds": "{seconds} s",
+  "@trackSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "trackResting": "Recording, resting",
+  "trackRestingNote": "You are standing still, so the recording rests and looks for your position less often. It goes on as before when you move.",
+  "trackRestingLine": "{line}. Resting until you move.",
+  "@trackRestingLine": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "trackLocationUse": "Karida Mesh uses your location to record your track, even when the app is closed or not in use.",
+  "paceDeviceFixed": "Your device sends its position at fixed times, however far you move. That does not fit a track.",
+  "paceDeviceFar": "Your device waits for more than {metres} m before it sends a new position. That is too far apart for a track.",
+  "@paceDeviceFar": {
+    "placeholders": {
+      "metres": {
+        "type": "int"
+      }
+    }
+  },
+  "trackUnseenNote": "The recording rests, and the phone finds no good position at the moment. That is normal in a building. It goes on when you move.",
+  "trackUnseenLine": "{line}. Resting, looking for your position.",
+  "@trackUnseenLine": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "paceHours": "{hours} h",
+  "@paceHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "trackOff": "Location is switched off on this phone, so nothing is being recorded.",
+  "trackSearching": "Looking for your position",
+  "trackOffShort": "Not recording: location is off",
+  "trackFull": "The track cannot be saved. Is there free space on the phone?",
+  "trackExact": "A track needs your exact location. In the settings of your phone, please allow the precise location for this app.",
+  "trackRefused": "The recording could not be started. Please try again.",
+  "saverTitle": "Battery saver is on",
+  "saverText": "With the screen off, your phone may then give no positions, and parts of your track would be missing. You can switch battery saver off in the settings of your phone.",
+  "startAnyway": "Start anyway",
+  "trackOf": "Track of {day}",
+  "@trackOf": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "trackMinutes": "{minutes} min",
+  "@trackMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trackHours": "{hours} h {minutes} min",
+  "@trackHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trackLine": "{distance}, {time}",
+  "@trackLine": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trackFromTo": "{day}, {from} to {to}",
+  "@trackFromTo": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "renameTrack": "Change name",
+  "renameFailed": "The name could not be saved. Is there free space on the phone?",
+  "deleteTrackFailed": "This track could not be deleted. Please try again.",
+  "shareGpx": "Share as GPX file",
+  "shareTrackAsk": "Share this track?",
+  "shareTrackNote": "The file contains the exact places and times. Whoever gets it can see when you were where.",
+  "shareWaypointsAsk": "Share all waypoints?",
+  "shareWaypointsNote": "The file contains the exact place, name and note of every waypoint.",
+  "chooseApp": "Choose an app",
+  "shareFailed": "The file could not be made. Is there free space on the phone?"
 }

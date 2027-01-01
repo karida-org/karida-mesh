@@ -147,6 +147,32 @@ class JoinPlan {
     );
   }
 
+  /// Takes [team] off the device. Not for the main channel: another one has to
+  /// be in use first.
+  factory JoinPlan.remove(DeviceSettings device, ChannelSettings team) {
+    final id = DeviceSettings.idOf(team);
+    bool goes(Channel c) =>
+        c.role == Channel_Role.SECONDARY &&
+        DeviceSettings.idOf(c.settings) == id;
+    final left = [
+      ?device.main,
+      for (final c in device.channels)
+        if (c.role == Channel_Role.SECONDARY && !goes(c)) c,
+    ];
+    return JoinPlan._(
+      device,
+      // Without gaps, as the other apps do it.
+      DeviceSettings([
+        for (final (i, c) in left.indexed) c.deepCopy()..index = i,
+      ], device.lora),
+      removed: [
+        for (final c in device.channels)
+          if (goes(c)) c.settings,
+      ],
+      kept: [for (final c in left) c.settings],
+    );
+  }
+
   /// A channel of the link the way it will really work.
   static ChannelSettings _asSent(ChannelSettings raw, TeamLink link) {
     final s = raw.deepCopy();

@@ -114,6 +114,25 @@ void main() {
       }
     });
 
+    // The page at our address has the same cases.
+    test('a tail from a messenger, and only "add=true" adds', () {
+      final data = url([team('A')], add: false).split('#').last;
+      for (final (search, tail, replace) in [
+        ('', '.', true),
+        ('', '#x', true),
+        ('', '%E3%80%82', true), // A Japanese full stop.
+        ('?add=true', '.', false),
+        ('?x=1&ADD=true', '', false),
+        ('', '?add=true.', false),
+        ('?noadd=true', '', true),
+        ('?add=trueish', '', true),
+      ]) {
+        final l = TeamLink.parse('https://karida.jp/join/$search#$data$tail');
+        expect(l.channels.single.name, 'A', reason: '$search$tail');
+        expect(l.replace, replace, reason: '$search$tail');
+      }
+    });
+
     test('a preset or region from the future is not taken for LongFast', () {
       final c = radio()..clearModemPreset();
       c.mergeFromBuffer([0x10, 99]); // modem_preset = 99
@@ -149,6 +168,28 @@ void main() {
       );
       expect((l.replace, l.channels.single.name), (false, 'AB'));
     });
+
+    test('data that an app has written with "%"', () {
+      final whole = url([
+        ChannelSettings(name: 'A', psk: List.filled(32, 0xfb)),
+      ]);
+      final data = whole.split('#').last;
+      expect(data, allOf(contains('-'), contains('_')));
+      for (final d in [
+        data.replaceAll('-', '%2D').replaceAll('_', '%5f'),
+        data.replaceAll('-', '%2B').replaceAll('_', '%2f'),
+      ]) {
+        final l = TeamLink.parse('${TeamLink.karida}#$d');
+        expect(l.channels.single.psk, List.filled(32, 0xfb));
+      }
+    });
+
+    test('does not search a very long text', () {
+      expect(
+        () => TeamLink.parse('${TeamLink.karida}?' * 20000),
+        refused(LinkProblem.notAnInvitation),
+      );
+    }, timeout: const Timeout(Duration(seconds: 5)));
 
     test('"Default" means no name, as in the firmware', () {
       expect(TeamLink.parse(url([team('Default')])).channels.single.name, '');
@@ -245,6 +286,34 @@ void main() {
       expect(p.changesRadio, isTrue);
       expect(p.after.slot, 3);
       expect(p.after.lora.txPower, 13, reason: 'power is never changed');
+    });
+
+    test('remove: the others move up and nothing else changes', () {
+      final d = device([
+        team('A'),
+        team('B', key: 2),
+        team('C', key: 3, precision: 10),
+      ]);
+      final p = JoinPlan.remove(d, team('B', key: 2));
+      expect(names(p.after), ['A', 'C']);
+      expect(
+        [for (final c in p.after.channels.take(3)) c.role],
+        [Channel_Role.PRIMARY, Channel_Role.SECONDARY, Channel_Role.DISABLED],
+      );
+      expect(DeviceSettings.precisionOf(p.after.inUse[1]), 10);
+      expect(p.removed.map((s) => s.name), ['B']);
+      expect(p.kept.map((s) => s.name), ['A', 'C']);
+      expect(p.changesRadio, isFalse);
+      expect(p.after.sameRadio(d), isTrue);
+      expect(d.inUse, hasLength(3), reason: 'needed for undo');
+    });
+
+    test('remove: only this key, and never the team in use', () {
+      final d = device([team('A'), team('A', key: 2)]);
+      final p = JoinPlan.remove(d, team('A', key: 2));
+      expect(p.after.inUse.single.psk, List.filled(32, 1));
+      expect(JoinPlan.remove(d, team('A')).changesNothing, isTrue);
+      expect(JoinPlan.remove(d, team('X')).changesNothing, isTrue);
     });
 
     test('a team that is already there keeps its own choices', () {

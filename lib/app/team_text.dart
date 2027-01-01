@@ -4,10 +4,19 @@ import '../radio/device_settings.dart';
 import '../radio/frequency_slot.dart';
 import '../radio/place.dart';
 import '../team/join_plan.dart';
+import '../team/team_link.dart';
+import 'my_device.dart';
 
 String teamName(L10n t, ChannelSettings s) => s.name.isNotEmpty
     ? s.name
     : DeviceSettings.isPublic(s)
+    ? t.standardChannel
+    : t.unnamedTeam;
+
+/// The team a device is set to, also while it is away.
+String teamOf(L10n t, MyDevice d) => d.channelName.isNotEmpty
+    ? d.channelName
+    : d.isPublic
     ? t.standardChannel
     : t.unnamedTeam;
 
@@ -17,6 +26,13 @@ String teamNameIn(L10n t, JoinPlan p, ChannelSettings s) {
   if (!p.isAmbiguous(s)) return name;
   return p.isNew(s) ? t.newOne(name) : t.oldOne(name);
 }
+
+String linkProblem(L10n t, LinkProblem p) => switch (p) {
+  LinkProblem.notAnInvitation => t.notAnInvitation,
+  LinkProblem.damaged => t.linkDamaged,
+  LinkProblem.otherCountry => t.otherCountry,
+  LinkProblem.unusualRadio => t.unusualRadio,
+};
 
 /// How exact a shared position is, or null if it is practically exact. The
 /// numbers are the ones the Meshtastic apps show.

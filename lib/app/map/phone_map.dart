@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/karida_colors.dart';
 import 'geo.dart';
+import 'frame_layer.dart';
 import 'map_input.dart';
 import 'map_kind.dart';
 import 'own_place.dart';
 import 'people_layer.dart';
+import 'tracks/track_layers.dart';
 
 /// The real map, drawn by MapLibre.
 class PhoneMap extends StatefulWidget {
@@ -98,7 +100,8 @@ class _PhoneMapState extends State<PhoneMap> {
       ..dispose();
     _in.mover
       ..onGo = null
-      ..onNorth = null;
+      ..onNorth = null
+      ..now = null;
     super.dispose();
   }
 
@@ -116,13 +119,35 @@ class _PhoneMapState extends State<PhoneMap> {
   });
 
   void _connect(MapMover mover) => mover
-    ..onGo = ((c) => _move(
+    ..onGo = _go
+    ..onNorth = (() => _move(const CameraUpdate.position(bearing: 0)))
+    ..now = (() => switch (_map?.camera) {
+      null => null,
+      final c => _read(c),
+    });
+
+  /// Where to go as soon as there is a map.
+  MapCamera? _early;
+
+  void _go(MapCamera c) {
+    if (_map == null) {
+      _early = c;
+      return;
+    }
+    _move(
       CameraUpdate.position(
         center: Geographic(lon: c.at.lon, lat: c.at.lat),
         zoom: c.zoom,
       ),
-    ))
-    ..onNorth = (() => _move(const CameraUpdate.position(bearing: 0)));
+    );
+  }
+
+  static MapCamera _read(CameraPosition c) => MapCamera(
+    Spot(c.center.lat, c.center.lon),
+    max(0, c.zoom),
+    bearing: c.bearing,
+    pitch: c.pitch,
+  );
 
   void _move(CameraUpdate to) =>
       unawaited(_map?.animateCamera(to, animation: _slow));
@@ -212,7 +237,11 @@ class _PhoneMapState extends State<PhoneMap> {
       // touch.
       movements: MapMovements(rotate: _in.threeD, pitch: _in.threeD),
     ),
-    onMapCreated: (map) => _map = map,
+    onMapCreated: (map) {
+      _map = map;
+      if (_early case final c?) _go(c);
+      _early = null;
+    },
     onStyleLoaded: _onStyle,
     onError: (e) {
       if (e.kind == MapErrorKind.style || e.kind == MapErrorKind.styleParse) {
@@ -220,19 +249,30 @@ class _PhoneMapState extends State<PhoneMap> {
       }
     },
     onClick: (_) => _in.onGround(),
+    onLongClick: _in.onHold == null
+        ? null
+        : (e) => _in.onHold?.call(Spot(e.point.lat, e.point.lon)),
     onCameraMoveEnd: (e) {
       if (!mounted) return;
-      final c = e.camera;
-      _in.onMoved(
-        MapCamera(
-          Spot(c.center.lat, c.center.lon),
-          max(0, c.zoom),
-          bearing: c.bearing,
-          pitch: c.pitch,
-        ),
-      );
+      _in.onMoved(_read(e.camera));
     },
     layers: [
+      if (_in.saved.isNotEmpty)
+        PolylineLayer(
+          id: '$_area-saved',
+          polylines: [
+            for (final a in _in.saved)
+              Feature(
+                geometry: LineString.from([
+                  for (final s in [...a, a.first])
+                    Geographic(lon: s.lon, lat: s.lat),
+                ]),
+              ),
+          ],
+          color: const .literal(KaridaLightColors.action),
+          width: const .literal(3),
+        ),
+      ...trackLayers(_in.tracks),
       if (_in.area case final a?) ...[
         PolygonLayer(
           id: '$_area-fill',
@@ -273,7 +313,8 @@ class _PhoneMapState extends State<PhoneMap> {
                 style: const UserLocationStyle(color: KaridaLightColors.action),
               ),
       ),
-      PeopleLayer(_in.marks, selected: _in.selected, onMark: _in.onMark),
+      if (_in.frame case final metres?) FrameLayer(metres),
+      PeopleLayer(_in),
     ],
   );
 }

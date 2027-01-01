@@ -45,6 +45,14 @@ String direction(Spot a, Spot b) {
   return all[(angle * 4 / pi).round() % 8];
 }
 
+/// Good enough to set a waypoint without a look at the map.
+bool isExact(Spot own) => own.accuracy <= 50;
+
+/// Did somebody move the map since [from]? Small steps do not count.
+bool movedAway(MapCamera from, MapCamera now) =>
+    distance(from.at, now.at) > 2000000 / pow(2, now.zoom) ||
+    (from.zoom - now.zoom).abs() > 0.2;
+
 /// Points around [centre], the last one is the first one again.
 List<Spot> circle(Spot centre, double metres, {int points = 64}) => [
   for (var i = 0; i <= points; i++)
@@ -59,6 +67,27 @@ List<Spot> circle(Spot centre, double metres, {int points = 64}) => [
               cos(_rad(centre.lat)),
     ),
 ];
+
+/// A square with sides of this many metres: south west, south east, north east
+/// and north west.
+List<Spot> square(Spot centre, double metres) {
+  final y = metres / 2 / _earth * 180 / pi;
+  final x = y / cos(_rad(centre.lat));
+  return [
+    Spot(centre.lat - y, centre.lon - x),
+    Spot(centre.lat - y, centre.lon + x),
+    Spot(centre.lat + y, centre.lon + x),
+    Spot(centre.lat + y, centre.lon - x),
+  ];
+}
+
+bool inSquare(Spot at, Spot centre, double metres) {
+  final s = square(centre, metres);
+  return at.lat >= s[0].lat &&
+      at.lat <= s[2].lat &&
+      at.lon >= s[0].lon &&
+      at.lon <= s[2].lon;
+}
 
 // The map is a square of 512 points at zoom 0, twice as wide at zoom 1.
 double _world(double zoom) => 512 * pow(2, zoom).toDouble();
@@ -84,6 +113,10 @@ MapCamera above(Spot spot, double points, double zoom, MapCamera now) {
 /// How close the map can be so that [metres] are not longer than [points].
 double zoomFor(double metres, double lat, double points) =>
     log(points / 512 * 2 * pi * _earth * cos(_rad(lat)) / metres) / ln2;
+
+/// How long [metres] are on the screen, in points.
+double pointsFor(double metres, double lat, double zoom) =>
+    metres / (2 * pi * _earth * cos(_rad(lat))) * _world(zoom);
 
 /// Shows all [spots] in a map of this size.
 MapCamera around(List<Spot> spots, double width, double height) {

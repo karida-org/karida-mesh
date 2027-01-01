@@ -7,12 +7,16 @@ import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'qr_view.dart';
 import 'team_text.dart';
+import 'widgets.dart';
 
 /// The invitation to the team in use. The only place where a key leaves the
 /// app, and only as this code and link.
 class InviteScreen extends StatefulWidget {
-  const InviteScreen(this.c, {super.key});
+  const InviteScreen(this.c, {this.created = false, super.key});
   final AppController c;
+
+  /// The team was made just now.
+  final bool created;
 
   @override
   State<InviteScreen> createState() => _InviteScreenState();
@@ -20,6 +24,9 @@ class InviteScreen extends StatefulWidget {
 
 class _InviteScreenState extends State<InviteScreen> {
   bool _newDevice = false;
+
+  /// For the official Meshtastic app instead of this one.
+  bool _official = false;
 
   Future<void> _share(BuildContext button, Uri link) async {
     // An iPad shows the menu next to the button.
@@ -55,8 +62,9 @@ class _InviteScreenState extends State<InviteScreen> {
     final radio = radioText(t, d);
     final link = TeamLink.invite(d, replace: _newDevice && radio != null);
     if (link == null) return [Text(t.cannotInvite)];
-    final uri = link.toUri();
+    final uri = link.toUri(official: _official);
     return [
+      DemoNote(widget.c, t.demoInvite),
       Text(
         t.inviteTo(teamName(t, d.main!.settings)),
         style: TextStyle(
@@ -66,9 +74,25 @@ class _InviteScreenState extends State<InviteScreen> {
         ),
       ),
       const SizedBox(height: 12),
+      if (widget.created) ...[
+        Semantics(liveRegion: true, child: Text(t.createdNote)),
+        const SizedBox(height: 12),
+      ],
       Text(
         t.inviteWarning,
         style: TextStyle(color: MeshColors.of(context).warning),
+      ),
+      const SizedBox(height: 16),
+      Text(t.whichApp),
+      const SizedBox(height: 8),
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(value: false, label: Text('Karida Mesh')),
+          ButtonSegment(value: true, label: Text('Meshtastic')),
+        ],
+        selected: {_official},
+        onSelectionChanged: (v) => setState(() => _official = v.single),
       ),
       const SizedBox(height: 16),
       Center(
@@ -76,6 +100,11 @@ class _InviteScreenState extends State<InviteScreen> {
           constraints: const BoxConstraints(maxWidth: 320),
           child: QrView('$uri', label: t.qrLabel),
         ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        _official ? t.forMeshtastic : t.forKaridaMesh,
+        style: TextStyle(color: MeshColors.of(context).muted),
       ),
       const SizedBox(height: 16),
       if (radio != null) ...[

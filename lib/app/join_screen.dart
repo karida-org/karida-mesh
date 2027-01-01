@@ -1,12 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../l10n/app_localizations.dart';
+import '../team/new_team.dart';
 import '../team/team_link.dart';
-import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'join_confirm_screen.dart';
+import 'qr_scanner.dart';
+import 'team_text.dart';
 
 /// Scan the code of an invitation, or paste the link.
 class JoinScreen extends StatefulWidget {
@@ -33,14 +34,7 @@ class _JoinScreenState extends State<JoinScreen> {
         ),
       );
     } on LinkRefused catch (e) {
-      setState(
-        () => _problem = switch (e.problem) {
-          LinkProblem.notAnInvitation => t.notAnInvitation,
-          LinkProblem.damaged => t.linkDamaged,
-          LinkProblem.otherCountry => t.otherCountry,
-          LinkProblem.unusualRadio => t.unusualRadio,
-        },
-      );
+      setState(() => _problem = linkProblem(t, e.problem));
     }
   }
 
@@ -52,6 +46,14 @@ class _JoinScreenState extends State<JoinScreen> {
     } else {
       _found(text);
     }
+  }
+
+  /// Nobody is there who could show a code. Read like any other invitation.
+  void _demoInvitation() {
+    final c = widget.c;
+    if (!c.isReady) return;
+    final link = NewTeam.create('Hike (Demo)', c.data!.settings);
+    _found('${link.toUri()}');
   }
 
   @override
@@ -72,7 +74,7 @@ class _JoinScreenState extends State<JoinScreen> {
                   aspectRatio: 1,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(24),
-                    child: _Camera(_found),
+                    child: QrScanner(_found),
                   ),
                 ),
               ),
@@ -96,69 +98,14 @@ class _JoinScreenState extends State<JoinScreen> {
               icon: const Icon(Icons.content_paste_rounded),
               label: Text(t.pasteLink),
             ),
+            if (widget.c.isDemo) ...[
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _demoInvitation,
+                child: Text(t.useDemoInvitation),
+              ),
+            ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Camera extends StatefulWidget {
-  const _Camera(this.found);
-  final ValueChanged<String> found;
-
-  @override
-  State<_Camera> createState() => _CameraState();
-}
-
-class _CameraState extends State<_Camera> {
-  final _scanner = MobileScannerController(
-    formats: const [BarcodeFormat.qrCode],
-  );
-
-  @override
-  void dispose() {
-    _scanner.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = L10n.of(context);
-    return MobileScanner(
-      controller: _scanner,
-      onDetect: (codes) {
-        for (final c in codes.barcodes) {
-          if (c.rawValue case final text?) return widget.found(text);
-        }
-      },
-      errorBuilder: (context, e) => ColoredBox(
-        color: MeshColors.of(context).skyTint,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Text(
-                      e.errorCode == MobileScannerErrorCode.permissionDenied
-                          ? t.cameraRefused
-                          : t.noCamera,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-                // After allowing the camera in the settings of the phone.
-                TextButton(
-                  onPressed: () =>
-                      _scanner.start().catchError((Object _) => null),
-                  child: Text(t.tryAgain),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );

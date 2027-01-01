@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../log/app_log.dart';
+import '../proto/meshtastic/channel.pb.dart';
 import '../proto/meshtastic/mesh.pb.dart';
 import '../proto/meshtastic/portnums.pbenum.dart';
 import 'mesh_link.dart';
@@ -66,9 +67,16 @@ class RadioSession extends ChangeNotifier {
   /// The device may report settings that it has not saved.
   bool unsaved = false;
 
+  /// The device may still wait for the end of a change that was cut off. Until
+  /// it restarts, it then keeps every change in its memory only.
+  bool editing = false;
+
   /// [SettingsWriter] is at work. The device may already use other channels
   /// than the ones in [snapshot].
   bool changing = false;
+
+  /// While [changing]: the first channel, the team in use, stays the same.
+  bool mainStays = false;
   int packets = 0;
 
   final _packets = StreamController<MeshPacket>.broadcast(sync: true);
@@ -94,7 +102,13 @@ class RadioSession extends ChangeNotifier {
   late final StreamSubscription<void> _data;
   Timer? _retry;
   bool _wanted = false;
-  bool _closing = false;
+
+  /// How many times the link is being closed right now. What it reports until
+  /// then belongs to the old connection.
+  int _closing = 0;
+
+  /// [start] was called while the link was still closing.
+  bool _openAfterClose = false;
   bool _powerWasOff = false;
   bool _draining = false;
   bool _drainAgain = false;
@@ -115,11 +129,13 @@ class RadioSession extends ChangeNotifier {
     pairingRefused = false;
     _set(RadioState.connecting);
     log.add('connect_start');
-    link.open(standing: false);
+    // The end of the old connection would also end the new one.
+    _closing > 0 ? _openAfterClose = true : link.open(standing: false);
   }
 
   Future<void> stop() async {
     _wanted = false;
+    _openAfterClose = false;
     _retry?.cancel();
     _round++;
     _set(RadioState.off);
@@ -139,8 +155,14 @@ class RadioSession extends ChangeNotifier {
     if (_isUp) await _restart('settings changed');
   }
 
+  /// The device was asked for all its channels, and has answered this.
+  void takeChannels(List<Channel> all) {
+    snapshot!.takeChannels(all);
+    notifyListeners();
+  }
+
   void _onEvent(LinkEvent e) {
-    if (_disposed || !_wanted || _closing) return;
+    if (_disposed || !_wanted || _closing > 0) return;
     switch (e) {
       case LinkUp():
         if (_isUp) log.add('up_without_loss');
@@ -203,11 +225,15 @@ class RadioSession extends ChangeNotifier {
   }
 
   Future<void> _closeLink() async {
-    _closing = true;
+    _closing++;
     try {
       await link.close();
     } finally {
-      _closing = false;
+      _closing--;
+      if (_openAfterClose && _closing == 0 && !_disposed) {
+        _openAfterClose = false;
+        link.open(standing: false);
+      }
     }
   }
 

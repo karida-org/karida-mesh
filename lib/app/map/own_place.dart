@@ -15,7 +15,15 @@ class OwnPlace extends ValueNotifier<UserLocation?> {
     );
   }
 
-  static const _phone = EventChannel('mesh/place');
+  /// The channel serves one listener only, and there can be two maps on top
+  /// of each other. So all of them share this stream.
+  static final _phone = const EventChannel('mesh/place')
+      .receiveBroadcastStream();
+
+  /// What the others were told last, for a map that opens later.
+  static Object? _last;
+  static final _lastAge = Stopwatch();
+  static int _listeners = 0;
 
   late final AppLifecycleListener _life;
   StreamSubscription<Object?>? _listening;
@@ -37,14 +45,22 @@ class OwnPlace extends ValueNotifier<UserLocation?> {
 
   void _check() {
     if (!_wanted || !appIsOpen) return _stop();
-    _listening ??= _phone.receiveBroadcastStream().listen(
-      _onEvent,
-      onError: (Object _) => _onEvent(null),
-    );
+    if (_listening != null) return;
+    if (_listeners++ == 0) _last = null;
+    _listening = _phone.listen(_onEvent, onError: (Object _) => _onEvent(null));
+    if (_last != null) _take(_last, _lastAge.elapsed);
   }
 
   /// Null: location is switched off.
   void _onEvent(Object? e) {
+    _last = e;
+    _lastAge
+      ..reset()
+      ..start();
+    _take(e, Duration.zero);
+  }
+
+  void _take(Object? e, Duration age) {
     _tooOld?.cancel();
     if (e case [final double lat, final double lon, final double accuracy]) {
       value = UserLocation(
@@ -53,12 +69,10 @@ class OwnPlace extends ValueNotifier<UserLocation?> {
       );
       // No news, for example in a tunnel: nobody knows any more. Phones send a
       // rough place only a few times an hour.
-      _tooOld = Timer(
-        accuracy > 1000
-            ? const Duration(minutes: 30)
-            : const Duration(minutes: 1),
-        () => value = null,
-      );
+      final good = accuracy > 1000
+          ? const Duration(minutes: 30)
+          : const Duration(minutes: 1);
+      _tooOld = Timer(good - age, () => value = _last = null);
     } else {
       value = null;
     }
@@ -66,17 +80,22 @@ class OwnPlace extends ValueNotifier<UserLocation?> {
 
   /// A place from before is not kept: the phone may be somewhere else.
   void _stop() {
+    _leave();
+    value = null;
+  }
+
+  void _leave() {
+    _tooOld?.cancel();
+    if (_listening == null) return;
+    _listeners--;
     unawaited(_listening?.cancel());
     _listening = null;
-    _tooOld?.cancel();
-    value = null;
   }
 
   @override
   void dispose() {
     _wanted = false;
-    _tooOld?.cancel();
-    unawaited(_listening?.cancel());
+    _leave();
     _life.dispose();
     super.dispose();
   }

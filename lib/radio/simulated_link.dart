@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import '../proto/meshtastic/admin.pb.dart';
@@ -19,12 +20,44 @@ class SimulatedLink implements MeshLink {
     this.deviceId = id,
     this.delay = const Duration(milliseconds: 5),
     this.answerAfter,
-  });
+    this.model = HardwareModel.TRACKER_T1000_E,
+  }) : _teamName = 'Trial',
+       _teamKey = secretKey,
+       _mark = '';
+
+  /// The demo for everybody. All names say that they are not real, because
+  /// they are also on the map and in notifications.
+  SimulatedLink.demo({
+    this.delay = const Duration(milliseconds: 40),
+    this.answerAfter = const Duration(seconds: 4),
+  }) : deviceId = demoId,
+       model = HardwareModel.TRACKER_T1000_E,
+       _teamName = 'Demo',
+       _teamKey = _newKey(),
+       _mark = ' (Demo)';
+
+  // The invitation shows the key. Never one that is written in this file:
+  // somebody could use it with a real device.
+  static List<int> _newKey() {
+    final random = Random.secure();
+    return List.generate(32, (_) => random.nextInt(256));
+  }
+
+  final String _teamName;
+  final List<int> _teamKey;
+  final String _mark;
+
+  final HardwareModel model;
 
   /// Hana answers each of our messages after this time.
   final Duration? answerAfter;
 
-  static const id = 'simulated';
+  /// Only in tests.
+  static const id = 'simulated-test';
+
+  /// Saved by test builds before there was the demo. Nothing answers to it.
+  static const oldId = 'simulated';
+  static const demoId = 'demo';
   final Duration delay;
 
   // What can go wrong.
@@ -34,6 +67,12 @@ class SimulatedLink implements MeshLink {
 
   /// Lose the connection after this many reads.
   int? loseAfterReads;
+
+  /// After the app has closed the connection, the next one is silent for this
+  /// time and then ends. Seen on Android, when the phone had not really ended
+  /// the old one yet.
+  Duration? silentAfterClose;
+  bool _closed = false;
 
   /// Every message is followed by an empty answer, although more will come.
   bool pauses = false;
@@ -97,7 +136,8 @@ class SimulatedLink implements MeshLink {
 
   void _drop(String why) {
     _up = false;
-    _queue.clear();
+    // Messages wait in the device until the phone is back.
+    _queue.removeWhere((m) => !m.hasPacket());
     _events.add(LinkDown(why));
   }
 
@@ -163,6 +203,13 @@ class SimulatedLink implements MeshLink {
   @override
   Future<void> prepare() async {
     await Future<void>.delayed(delay);
+    final silence = silentAfterClose;
+    if (_closed && silence != null) {
+      _closed = false;
+      await Future<void>.delayed(silence);
+      if (_up) _drop('connectionTimeout');
+      throw const LinkError('subscribe: deviceDisconnected');
+    }
     if (refusePairing) throw const PairingFailed('simulated');
   }
 
@@ -198,12 +245,14 @@ class SimulatedLink implements MeshLink {
   Routing_Error result = Routing_Error.NONE;
   bool silent = false;
 
-  // Settings, as the firmware handles them: saved only by the commit.
-  static List<Channel> get _firstChannels => [
+  // Settings, as the firmware handles them (read in 2.7.15): a channel is
+  // saved at once and nothing restarts. After "begin" everything stays in the
+  // memory until the commit, also if the connection ends in between.
+  List<Channel> get _firstChannels => [
     Channel(
       index: 0,
       role: Channel_Role.PRIMARY,
-      settings: ChannelSettings(name: 'Trial', psk: secretKey),
+      settings: ChannelSettings(name: _teamName, psk: _teamKey),
     ),
     Channel(index: 1, role: Channel_Role.DISABLED),
   ];
@@ -222,12 +271,24 @@ class SimulatedLink implements MeshLink {
   late DeviceSettings current = saved;
   bool _editing = false;
 
+  /// Another app sent "begin" and never the commit.
+  void leaveOpen() => _editing = true;
+
+  /// It does not answer the question for a channel.
+  bool hidesChannels = false;
+
+  /// Lose the connection instead of the answer after this many.
+  int? loseAfterAnswers;
+
   /// Lose the connection after this many changes.
   int? loseAfterChanges;
 
   /// This many commits get lost, or none of them leads to a restart.
   int ignoreCommits = 0;
   bool restarts = true;
+
+  /// The device saves something else than it was told.
+  DeviceSettings Function(DeviceSettings)? adjust;
 
   /// The connection ends before the phone knows that the commit arrived.
   bool commitCutsAnswer = false;
@@ -256,13 +317,33 @@ class SimulatedLink implements MeshLink {
     ),
   );
 
+  /// How many times it has restarted.
+  int starts = 0;
+
   void restart() {
+    starts++;
     _started = DateTime.now();
     current = saved;
     _editing = false;
     if (_up) _drop('restart');
+    _queue.clear();
     _tryConnect();
   }
+
+  void _tellChannel(MeshPacket p, int index) => receive(
+    FromRadio(
+      packet: MeshPacket(
+        from: own,
+        to: own,
+        decoded: Data(
+          portnum: PortNum.ADMIN_APP,
+          requestId: p.id,
+          payload: AdminMessage(getChannelResponse: current.channels[index])
+              .writeToBuffer(),
+        ),
+      ),
+    ),
+  );
 
   void _change(AdminMessage a) {
     final left = loseAfterChanges;
@@ -285,6 +366,7 @@ class SimulatedLink implements MeshLink {
           else
             c,
       ], current.lora);
+      if (!_editing) saved = current;
     }
     if (a.hasSetConfig()) {
       current = DeviceSettings(current.channels, a.setConfig.lora);
@@ -294,7 +376,7 @@ class SimulatedLink implements MeshLink {
       return;
     }
     if (a.hasCommitEditSettings() && _editing) {
-      saved = current;
+      saved = adjust?.call(current) ?? current;
       _editing = false;
       if (restarts) Timer(delay, restart);
       if (commitCutsAnswer) throw const LinkError('write: deviceDisconnected');
@@ -303,7 +385,20 @@ class SimulatedLink implements MeshLink {
 
   void _deliver(MeshPacket p) {
     if (p.decoded.portnum == PortNum.ADMIN_APP) {
-      _change(AdminMessage.fromBuffer(p.decoded.payload));
+      final a = AdminMessage.fromBuffer(p.decoded.payload);
+      if (a.hasGetChannelRequest()) {
+        final left = loseAfterAnswers;
+        if (left != null) loseAfterAnswers = left - 1;
+        if (left == 0) {
+          loseAfterAnswers = null;
+          _drop('connectionTimeout');
+          _tryConnect();
+        } else if (!hidesChannels) {
+          _tellChannel(p, a.getChannelRequest - 1);
+        }
+      } else {
+        _change(a);
+      }
       return;
     }
     if (p.decoded.portnum == PortNum.TELEMETRY_APP) {
@@ -365,17 +460,26 @@ class SimulatedLink implements MeshLink {
       deviceMetrics: DeviceMetrics(batteryLevel: battery),
       position: p,
     );
+    final waiting = _queue.where((m) => m.hasPacket()).toList();
+    _queue.clear();
     _queue.addAll([
       FromRadio(myInfo: MyNodeInfo(myNodeNum: own)),
-      FromRadio(nodeInfo: node(own, 'Simulated T1000-E', 82)),
+      FromRadio(nodeInfo: node(own, 'T1000-E$_mark', 82)),
       FromRadio(
-        metadata: DeviceMetadata(
-          firmwareVersion: '2.7.26',
-          hwModel: HardwareModel.TRACKER_T1000_E,
-        ),
+        metadata: DeviceMetadata(firmwareVersion: '2.7.26', hwModel: model),
       ),
       for (final c in current.channels) FromRadio(channel: c),
       if (!answerIncomplete) FromRadio(config: Config(lora: current.lora)),
+      FromRadio(
+        config: Config(
+          position: Config_PositionConfig(
+            positionBroadcastSmartEnabled: true,
+            broadcastSmartMinimumDistance: 100,
+            broadcastSmartMinimumIntervalSecs: 30,
+            gpsUpdateInterval: 30,
+          ),
+        ),
+      ),
       FromRadio(
         config: Config(
           security: Config_SecurityConfig(
@@ -387,7 +491,7 @@ class SimulatedLink implements MeshLink {
       FromRadio(
         nodeInfo: node(
           hana,
-          'Hana',
+          'Hana$_mark',
           64,
           // In the Tanzawa mountains.
           Position(
@@ -400,7 +504,7 @@ class SimulatedLink implements MeshLink {
       FromRadio(
         nodeInfo: NodeInfo(
           num: tanaka,
-          user: User(longName: 'Tanaka'),
+          user: User(longName: 'Tanaka$_mark'),
           lastHeard: now - 3 * 60,
           // Rounded by the device: the middle of a square of about 1.5 km.
           position: Position(
@@ -411,6 +515,7 @@ class SimulatedLink implements MeshLink {
         ),
       ),
       FromRadio(configCompleteId: number),
+      ...waiting,
     ]);
   }
 
@@ -420,6 +525,7 @@ class SimulatedLink implements MeshLink {
   @override
   Future<void> close() async {
     _asked = false;
+    _closed = true;
     if (_up) _drop('closed');
     await Future<void>.delayed(delay);
   }

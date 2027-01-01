@@ -121,37 +121,37 @@ abstract class L10n {
   /// No description provided for @linkOff.
   ///
   /// In en, this message translates to:
-  /// **'Not connected'**
+  /// **'not connected'**
   String get linkOff;
 
   /// No description provided for @linkConnecting.
   ///
   /// In en, this message translates to:
-  /// **'Connecting'**
+  /// **'connecting'**
   String get linkConnecting;
 
   /// No description provided for @linkReading.
   ///
   /// In en, this message translates to:
-  /// **'Reading the device'**
+  /// **'reading its settings'**
   String get linkReading;
 
   /// No description provided for @linkReady.
   ///
   /// In en, this message translates to:
-  /// **'Connected to your device'**
+  /// **'connected'**
   String get linkReady;
 
   /// No description provided for @linkWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Out of reach, connects again by itself'**
+  /// **'out of reach, connects again by itself'**
   String get linkWaiting;
 
   /// No description provided for @linkFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not connect'**
+  /// **'could not connect'**
   String get linkFailed;
 
   /// No description provided for @battery.
@@ -249,6 +249,222 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'No messages yet'**
   String get noMessages;
+
+  /// No description provided for @personMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Report or block'**
+  String get personMenu;
+
+  /// No description provided for @block.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get block;
+
+  /// No description provided for @blockPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Block this person'**
+  String get blockPerson;
+
+  /// No description provided for @blockAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String blockAsk(String name);
+
+  /// No description provided for @blockWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer see messages from this person and get no notifications for them. The person is not told, and stays on your map. You can undo this in the \"Team\" tab.'**
+  String get blockWhat;
+
+  /// No description provided for @blockLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking works only in this app on your phone. If the person uses another device, you have to block that one too. A blocked person stays in the team: their device still receives what you write to the team, and your position if your device shares it. To leave somebody out for good, create a new team and invite only the others.'**
+  String get blockLimit;
+
+  /// No description provided for @blockedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get blockedTag;
+
+  /// No description provided for @blockedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You have blocked this person. Their messages are hidden.'**
+  String get blockedNote;
+
+  /// No description provided for @unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblock;
+
+  /// No description provided for @blockedPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get blockedPeople;
+
+  /// No description provided for @nobodyBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is blocked.'**
+  String get nobodyBlocked;
+
+  /// No description provided for @reportMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this message'**
+  String get reportMessage;
+
+  /// No description provided for @reportPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this person'**
+  String get reportPerson;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report to Karida'**
+  String get reportTitle;
+
+  /// No description provided for @reportWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email app opens with a prepared email to {address}. It holds the name of the person, the message and its time if you chose one, and the version of the app. You can change it, and it is sent only when you send it yourself.'**
+  String reportWhat(String address);
+
+  /// No description provided for @reportLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida has no copy of your messages, and cannot delete them or remove anybody from a team. If you do not want to see messages from this person, block them.'**
+  String get reportLimit;
+
+  /// No description provided for @reportDanger.
+  ///
+  /// In en, this message translates to:
+  /// **'If somebody is in danger, call the police.'**
+  String get reportDanger;
+
+  /// No description provided for @reportWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write email'**
+  String get reportWrite;
+
+  /// No description provided for @reportSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida Mesh: report'**
+  String get reportSubject;
+
+  /// No description provided for @reportQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get reportQuestion;
+
+  /// No description provided for @reportName.
+  ///
+  /// In en, this message translates to:
+  /// **'Person: {name}'**
+  String reportName(String name);
+
+  /// No description provided for @reportNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'name not known'**
+  String get reportNoName;
+
+  /// No description provided for @reportText.
+  ///
+  /// In en, this message translates to:
+  /// **'Message: {text}'**
+  String reportText(String text);
+
+  /// No description provided for @reportTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time: {time}'**
+  String reportTime(String time);
+
+  /// No description provided for @noEmailApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No email app found'**
+  String get noEmailApp;
+
+  /// No description provided for @noEmailAppNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Please send this text to {address}, for example from a computer.'**
+  String noEmailAppNote(String address);
+
+  /// No description provided for @copyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy text'**
+  String get copyText;
+
+  /// No description provided for @rulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules for messages'**
+  String get rulesTitle;
+
+  /// No description provided for @rulesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Please treat each other well. These are not allowed:'**
+  String get rulesIntro;
+
+  /// No description provided for @ruleThreats.
+  ///
+  /// In en, this message translates to:
+  /// **'Threats, harassment, bullying and hate'**
+  String get ruleThreats;
+
+  /// No description provided for @ruleSexual.
+  ///
+  /// In en, this message translates to:
+  /// **'Sexual content, and anything that harms children'**
+  String get ruleSexual;
+
+  /// No description provided for @ruleIllegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything against the law'**
+  String get ruleIllegal;
+
+  /// No description provided for @rulePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private details of other people without their consent'**
+  String get rulePrivate;
+
+  /// No description provided for @rulesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'With the button next to a message you can report it to Karida or block the person.'**
+  String get rulesHelp;
+
+  /// No description provided for @rulesAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and send'**
+  String get rulesAgree;
+
+  /// No description provided for @contact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get contact;
 
   /// No description provided for @dSending.
   ///
@@ -376,11 +592,35 @@ abstract class L10n {
   /// **'Disconnect'**
   String get disconnect;
 
+  /// No description provided for @connectNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect {name}'**
+  String connectNamed(String name);
+
   /// No description provided for @connectedNow.
   ///
   /// In en, this message translates to:
   /// **'Connected'**
   String get connectedNow;
+
+  /// No description provided for @batteryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get batteryName;
+
+  /// No description provided for @allDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'All details'**
+  String get allDetails;
+
+  /// No description provided for @otherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Other device'**
+  String get otherDevice;
 
   /// No description provided for @model.
   ///
@@ -742,6 +982,12 @@ abstract class L10n {
   /// **'Undo is possible as long as this page is open.'**
   String get undoNote;
 
+  /// No description provided for @undoRestarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo restarts your device, which takes about a minute.'**
+  String get undoRestarts;
+
   /// No description provided for @writeUnchanged.
   ///
   /// In en, this message translates to:
@@ -796,6 +1042,30 @@ abstract class L10n {
   /// **'Also sets the radio setting in the official Meshtastic app. Removes all other teams from the other device.'**
   String get forNewDeviceNote;
 
+  /// No description provided for @whichApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Which app does the other person use?'**
+  String get whichApp;
+
+  /// No description provided for @forKaridaMesh.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the official Meshtastic app on the other phone? Then choose \"Meshtastic\".'**
+  String get forKaridaMesh;
+
+  /// No description provided for @forMeshtastic.
+  ///
+  /// In en, this message translates to:
+  /// **'For the official Meshtastic app. This code and link also work in Karida Mesh.'**
+  String get forMeshtastic;
+
+  /// No description provided for @invitationWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'Once it is connected, this page shows what joining would change. Nothing is changed before you agree.'**
+  String get invitationWaits;
+
   /// No description provided for @shareLink.
   ///
   /// In en, this message translates to:
@@ -826,11 +1096,71 @@ abstract class L10n {
   /// **'Japan, {preset}, slot {slot}'**
   String slotOnly(String preset, int slot);
 
-  /// No description provided for @notForRealDevices.
+  /// No description provided for @onlyT1000.
   ///
   /// In en, this message translates to:
-  /// **'This version does not change real devices yet. You can try it with the simulated device.'**
-  String get notForRealDevices;
+  /// **'This app can only change the settings of a SenseCAP T1000-E.'**
+  String get onlyT1000;
+
+  /// No description provided for @removeTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove a team'**
+  String get removeTeam;
+
+  /// No description provided for @removeQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{team}\"?'**
+  String removeQuestion(String team);
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @removed.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{team}\" is removed'**
+  String removed(String team);
+
+  /// No description provided for @removedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The app has checked this on your device. If the team is there again after a restart, please remove it once more.'**
+  String get removedNote;
+
+  /// No description provided for @removeNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{team}\"'**
+  String removeNamed(String team);
+
+  /// No description provided for @teamInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{team}\" is in use now. Switch to another team first.'**
+  String teamInUse(String team);
+
+  /// No description provided for @changedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings of your device were also changed in another way, so undo and trying again are not possible here.'**
+  String get changedElsewhere;
+
+  /// No description provided for @teamGone.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{team}\" is not on your device any more.'**
+  String teamGone(String team);
+
+  /// No description provided for @messagesStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Its messages stay saved on this phone, but the app does not show them.'**
+  String get messagesStay;
 
   /// No description provided for @addedToo.
   ///
@@ -873,6 +1203,138 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Team without a name'**
   String get unnamedTeam;
+
+  /// No description provided for @createTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a team'**
+  String get createTeam;
+
+  /// No description provided for @createHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Give your new team a name. After that you can invite others with a QR code or a link.'**
+  String get createHint;
+
+  /// No description provided for @teamNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the team'**
+  String get teamNameLabel;
+
+  /// No description provided for @teamNameRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 11 letters or numbers. A Japanese character takes the room of 3, so 3 of them fit.'**
+  String get teamNameRoom;
+
+  /// No description provided for @teamNameUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {max} used'**
+  String teamNameUsed(int used, int max);
+
+  /// No description provided for @teamNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is too long. Up to 11 letters or numbers fit, or 3 Japanese characters.'**
+  String get teamNameTooLong;
+
+  /// No description provided for @teamNameReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'The devices use this name for something else. Please choose another one.'**
+  String get teamNameReserved;
+
+  /// No description provided for @deviceOtherCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device is set to another country. This app only sets up devices for Japan, so nothing was changed.'**
+  String get deviceOtherCountry;
+
+  /// No description provided for @deviceUnusualRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device has radio settings this app does not support, so it cannot create a team with them. Nothing was changed.'**
+  String get deviceUnusualRadio;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @createQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Create \"{team}\"?'**
+  String createQuestion(String team);
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @newKeyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The team gets its own new key. Only people you invite can read its messages and positions.'**
+  String get newKeyNote;
+
+  /// No description provided for @radioStays.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio setting stays as it is: {radio}'**
+  String radioStays(String radio);
+
+  /// No description provided for @radioFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device has no radio setting yet. It gets this one: {radio}'**
+  String radioFirst(String radio);
+
+  /// No description provided for @switchBack.
+  ///
+  /// In en, this message translates to:
+  /// **'You can switch back at any time, on the team page.'**
+  String get switchBack;
+
+  /// No description provided for @createdNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The new team is saved on your device and in use now.'**
+  String get createdNote;
+
+  /// No description provided for @undoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Your device still has the new settings.'**
+  String get undoFailed;
+
+  /// No description provided for @writePartly.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on the way, and the change did not arrive completely. Please try again.'**
+  String get writePartly;
+
+  /// No description provided for @nowInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device now uses \"{team}\".'**
+  String nowInUse(String team);
+
+  /// No description provided for @nowUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device now uses \"{team}\", but may not have saved this. After a restart it can be different.'**
+  String nowUnsaved(String team);
+
+  /// No description provided for @nowUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The app is not connected to your device now, so it cannot see what is set on it.'**
+  String get nowUnknown;
 
   /// No description provided for @tabMap.
   ///
@@ -1101,6 +1563,1392 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Send a message'**
   String get sendMessage;
+
+  /// No description provided for @offlineMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline maps'**
+  String get offlineMaps;
+
+  /// No description provided for @offlineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{For places without a signal} one{1 area saved} other{{n} areas saved}}'**
+  String offlineCount(int n);
+
+  /// No description provided for @saveMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a map'**
+  String get saveMap;
+
+  /// No description provided for @areasEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the map of an area at home. Then it works without a signal.'**
+  String get areasEmpty;
+
+  /// No description provided for @chooseArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an area to save'**
+  String get chooseArea;
+
+  /// No description provided for @chooseAreaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map to fit your area in the frame.'**
+  String get chooseAreaHint;
+
+  /// No description provided for @frameSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame size'**
+  String get frameSize;
+
+  /// No description provided for @areaName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get areaName;
+
+  /// No description provided for @areaDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Area {n}'**
+  String areaDefault(int n);
+
+  /// No description provided for @aboutSize.
+  ///
+  /// In en, this message translates to:
+  /// **'About {mb} MB'**
+  String aboutSize(int mb);
+
+  /// No description provided for @wifiTip.
+  ///
+  /// In en, this message translates to:
+  /// **'We recommend saving over Wi-Fi.'**
+  String get wifiTip;
+
+  /// No description provided for @saveArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this area'**
+  String get saveArea;
+
+  /// No description provided for @saveNeedsNet.
+  ///
+  /// In en, this message translates to:
+  /// **'You need the internet to save a map.'**
+  String get saveNeedsNet;
+
+  /// No description provided for @areaSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving, {mb} of about {all} MB'**
+  String areaSaving(int mb, int all);
+
+  /// No description provided for @areaQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the other map'**
+  String get areaQueued;
+
+  /// No description provided for @areaSavingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can use other screens while saving.'**
+  String get areaSavingNote;
+
+  /// No description provided for @areaNoNet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Saving goes on when it is back.'**
+  String get areaNoNet;
+
+  /// No description provided for @areaTrouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Some parts cannot be loaded right now. The app keeps trying.'**
+  String get areaTrouble;
+
+  /// No description provided for @areaFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving stopped. Check the free space on your phone, then continue.'**
+  String get areaFailed;
+
+  /// No description provided for @areaReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Works without a connection'**
+  String get areaReady;
+
+  /// No description provided for @areaPartly.
+  ///
+  /// In en, this message translates to:
+  /// **'Not completely saved yet'**
+  String get areaPartly;
+
+  /// No description provided for @areaSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{mb} MB, saved {date}'**
+  String areaSaved(int mb, String date);
+
+  /// No description provided for @areaSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{mb} MB'**
+  String areaSize(int mb);
+
+  /// No description provided for @pauseSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pauseSaving;
+
+  /// No description provided for @continueSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue saving'**
+  String get continueSaving;
+
+  /// No description provided for @showOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get showOnMap;
+
+  /// No description provided for @deleteArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteArea;
+
+  /// No description provided for @deleteAreaAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String deleteAreaAsk(String name);
+
+  /// No description provided for @deleteAreaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This map will no longer work without a connection.'**
+  String get deleteAreaNote;
+
+  /// No description provided for @areasTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses about {mb} MB on this phone'**
+  String areasTotal(int mb);
+
+  /// No description provided for @offSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Showing your saved map.'**
+  String get offSaved;
+
+  /// No description provided for @offOther.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. The Karida map is saved for this place.'**
+  String get offOther;
+
+  /// No description provided for @offShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show it'**
+  String get offShow;
+
+  /// No description provided for @offBeyond.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. The map is complete only inside your saved areas.'**
+  String get offBeyond;
+
+  /// No description provided for @offNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. The map shows only what was loaded before.'**
+  String get offNone;
+
+  /// No description provided for @chooseAreaFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in to the place you want to save.'**
+  String get chooseAreaFar;
+
+  /// No description provided for @areaMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not complete. The map server did not give all parts. Please try again later.'**
+  String get areaMissing;
+
+  /// No description provided for @areaDeleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get areaDeleting;
+
+  /// No description provided for @deleteAreaFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This map could not be deleted. Please try again.'**
+  String get deleteAreaFailed;
+
+  /// No description provided for @areasUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The app cannot read the saved maps right now.'**
+  String get areasUnknown;
+
+  /// No description provided for @account.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get account;
+
+  /// No description provided for @accountNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get accountNone;
+
+  /// No description provided for @accountAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in again'**
+  String get accountAgain;
+
+  /// No description provided for @accountIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the same account as in Karida Cloud. You do not need one: everything in this app works without it.'**
+  String get accountIntro;
+
+  /// No description provided for @accountNoSync.
+  ///
+  /// In en, this message translates to:
+  /// **'For now, the app only signs you in. It does not upload or sync anything: no messages, no positions, no teams.'**
+  String get accountNoSync;
+
+  /// No description provided for @accountEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your login has ended. You can go on using the app, and your messages and devices are still on this phone.'**
+  String get accountEnded;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get emailLabel;
+
+  /// No description provided for @codeByEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'We send you an email with a 6 digit code. This needs the internet.'**
+  String get codeByEmail;
+
+  /// No description provided for @sendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get sendCode;
+
+  /// No description provided for @noAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No account found'**
+  String get noAccountTitle;
+
+  /// No description provided for @noAccountText.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no account with the address {email}. Do you use another one in Karida Cloud, for example the address of your Google login?'**
+  String noAccountText(String email);
+
+  /// No description provided for @otherAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another address'**
+  String get otherAddress;
+
+  /// No description provided for @newAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new account'**
+  String get newAccount;
+
+  /// No description provided for @terms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of service'**
+  String get terms;
+
+  /// No description provided for @privacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacy;
+
+  /// No description provided for @agreeTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the terms of service and the privacy policy'**
+  String get agreeTerms;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @codeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent an email to {email}.'**
+  String codeSent(String email);
+
+  /// No description provided for @codeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from the email'**
+  String get codeLabel;
+
+  /// No description provided for @codeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The code works once, for 1 hour. Do not open the link in the email: it signs you in on the website, and then the code no longer works.'**
+  String get codeNote;
+
+  /// No description provided for @newestCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the code in the newest email works.'**
+  String get newestCode;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @newCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get newCode;
+
+  /// No description provided for @newCodeIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code in {n} s'**
+  String newCodeIn(int n);
+
+  /// No description provided for @badEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check the email address.'**
+  String get badEmail;
+
+  /// No description provided for @wrongCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is wrong, has expired or was already used. Check the digits, or send a new code.'**
+  String get wrongCode;
+
+  /// No description provided for @tooManyTries.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a few minutes and try again.'**
+  String get tooManyTries;
+
+  /// No description provided for @justSent.
+  ///
+  /// In en, this message translates to:
+  /// **'This address got an email less than a minute ago. Enter the code from it, or wait a moment and send a new one.'**
+  String get justSent;
+
+  /// No description provided for @tooManyEmails.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many emails were sent. Please try again later.'**
+  String get tooManyEmails;
+
+  /// No description provided for @accountOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida cannot be reached. Please check your internet connection and try again.'**
+  String get accountOffline;
+
+  /// No description provided for @accountProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again later.'**
+  String get accountProblem;
+
+  /// No description provided for @signedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as'**
+  String get signedInAs;
+
+  /// No description provided for @staysSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You stay signed in when there is no internet.'**
+  String get staysSignedIn;
+
+  /// No description provided for @setupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not check your account yet. This needs the internet. An account you have just created is deleted if this does not work within 24 hours.'**
+  String get setupOpen;
+
+  /// No description provided for @setupShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check your account'**
+  String get setupShort;
+
+  /// No description provided for @staySignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay signed out'**
+  String get staySignedOut;
+
+  /// No description provided for @setupTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'To complete your account, please accept the terms.'**
+  String get setupTerms;
+
+  /// No description provided for @acceptTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get acceptTerms;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your Karida account?'**
+  String get deleteAccountQuestion;
+
+  /// No description provided for @deleteAccountWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'You delete it on the website of Karida Cloud. This removes the account and everything stored there for good: your devices, their positions, and organizations in which you are the only member, with their devices. Some records are kept, for example of orders. The website lists them. Messages and devices in this app stay on this phone.'**
+  String get deleteAccountWhat;
+
+  /// No description provided for @deleteAccountOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open website'**
+  String get deleteAccountOpen;
+
+  /// No description provided for @signOutQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out on this phone?'**
+  String get signOutQuestion;
+
+  /// No description provided for @signOutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your messages and devices stay on this phone. To sign in again, you need the internet and a new code.'**
+  String get signOutNote;
+
+  /// No description provided for @aboutApp.
+  ///
+  /// In en, this message translates to:
+  /// **'About this app'**
+  String get aboutApp;
+
+  /// No description provided for @version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String version(String version);
+
+  /// No description provided for @aboutLicence.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida Mesh is free software under the GNU General Public License, version 3 (GPL-3.0). Everybody may use, study, share and change it.'**
+  String get aboutLicence;
+
+  /// No description provided for @sourceCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get sourceCode;
+
+  /// No description provided for @allLicences.
+  ///
+  /// In en, this message translates to:
+  /// **'All licences'**
+  String get allLicences;
+
+  /// No description provided for @allLicencesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Of this app and of the software it contains'**
+  String get allLicencesNote;
+
+  /// No description provided for @aboutMeshtastic.
+  ///
+  /// In en, this message translates to:
+  /// **'To talk to the devices, the app uses the message definitions of the Meshtastic project, also under GPL-3.0.'**
+  String get aboutMeshtastic;
+
+  /// No description provided for @messageDefinitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Meshtastic message definitions'**
+  String get messageDefinitions;
+
+  /// No description provided for @trademark.
+  ///
+  /// In en, this message translates to:
+  /// **'Meshtastic® is a registered trademark of Meshtastic LLC. Meshtastic software components are released under various licenses, see GitHub for details. No warranty is provided - use at your own risk.'**
+  String get trademark;
+
+  /// No description provided for @independent.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida Mesh is an independent app and is not affiliated with or endorsed by Meshtastic LLC.'**
+  String get independent;
+
+  /// No description provided for @records.
+  ///
+  /// In en, this message translates to:
+  /// **'Records'**
+  String get records;
+
+  /// No description provided for @setHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a waypoint here'**
+  String get setHere;
+
+  /// No description provided for @holdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Or press and hold the map for another place'**
+  String get holdHint;
+
+  /// No description provided for @waypoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Waypoints'**
+  String get waypoints;
+
+  /// No description provided for @waypointCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None yet} other{{count}}}'**
+  String waypointCount(int count);
+
+  /// No description provided for @waypointsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a waypoint to find a place again, for example your car or a trap. Waypoints are not sent to anybody.'**
+  String get waypointsEmpty;
+
+  /// No description provided for @addWaypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a waypoint'**
+  String get addWaypoint;
+
+  /// No description provided for @pinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map until the pin is at the right place.'**
+  String get pinHint;
+
+  /// No description provided for @pinFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in to the place you want to mark.'**
+  String get pinFar;
+
+  /// No description provided for @choosePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the place'**
+  String get choosePlace;
+
+  /// No description provided for @useMyPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my place'**
+  String get useMyPlace;
+
+  /// No description provided for @useThisPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this place'**
+  String get useThisPlace;
+
+  /// No description provided for @newWaypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'New waypoint'**
+  String get newWaypoint;
+
+  /// No description provided for @editWaypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit waypoint'**
+  String get editWaypoint;
+
+  /// No description provided for @changePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Change place'**
+  String get changePlace;
+
+  /// No description provided for @waypointName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get waypointName;
+
+  /// No description provided for @waypointKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get waypointKind;
+
+  /// No description provided for @waypointNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get waypointNote;
+
+  /// No description provided for @onlyThisPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see it. It is not sent to anybody.'**
+  String get onlyThisPhone;
+
+  /// No description provided for @saveWaypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveWaypoint;
+
+  /// No description provided for @waypointFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This waypoint could not be saved. Is there free space on the phone?'**
+  String get waypointFailed;
+
+  /// No description provided for @deleteWaypointFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This waypoint could not be deleted. Please try again.'**
+  String get deleteWaypointFailed;
+
+  /// No description provided for @deleteWaypointNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get deleteWaypointNote;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @waypointMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Set on'**
+  String get waypointMade;
+
+  /// No description provided for @whoSees.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see it'**
+  String get whoSees;
+
+  /// No description provided for @onlyMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Only me'**
+  String get onlyMe;
+
+  /// No description provided for @kindPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get kindPlace;
+
+  /// No description provided for @kindMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting'**
+  String get kindMeeting;
+
+  /// No description provided for @kindCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get kindCar;
+
+  /// No description provided for @kindWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get kindWater;
+
+  /// No description provided for @kindDanger.
+  ///
+  /// In en, this message translates to:
+  /// **'Danger'**
+  String get kindDanger;
+
+  /// No description provided for @kindHut.
+  ///
+  /// In en, this message translates to:
+  /// **'Hut'**
+  String get kindHut;
+
+  /// No description provided for @kindTrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Trap'**
+  String get kindTrap;
+
+  /// No description provided for @kindAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal'**
+  String get kindAnimal;
+
+  /// No description provided for @ownRough.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position can be wrong by about {distance}.'**
+  String ownRough(String distance);
+
+  /// No description provided for @leaveUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get leaveUnsaved;
+
+  /// No description provided for @leaveIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leaveIt;
+
+  /// No description provided for @goOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get goOn;
+
+  /// No description provided for @errorAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorAskTitle;
+
+  /// No description provided for @errorAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'There was an error in the app. May the app send error reports to Karida, this time and in the future? They help us to fix problems.'**
+  String get errorAsk;
+
+  /// No description provided for @errorAskYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reports'**
+  String get errorAskYes;
+
+  /// No description provided for @errorAskNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not send'**
+  String get errorAskNo;
+
+  /// No description provided for @errorReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Send error reports'**
+  String get errorReports;
+
+  /// No description provided for @errorReportsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A report holds the kind of error, where in the app and when it happened, the app version, the phone model and the version of its system. Never places, names, messages or keys. Karida receives it through the service Sentry. As with every internet connection, Sentry sees the IP address, but it is not saved with the report. Without internet the report waits on your phone.'**
+  String get errorReportsNote;
+
+  /// No description provided for @searchPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a place'**
+  String get searchPlace;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mountain, hut, station ...'**
+  String get searchHint;
+
+  /// No description provided for @searchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get searchClear;
+
+  /// No description provided for @searchAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Mountains, huts, stations, towns and more in Japan, but no addresses. The search needs the internet.'**
+  String get searchAbout;
+
+  /// No description provided for @searchNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No place found. Addresses cannot be searched.'**
+  String get searchNothing;
+
+  /// No description provided for @searchSimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has exactly this name. Similar names:'**
+  String get searchSimilar;
+
+  /// No description provided for @searchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 place found} other{{count} places found}}'**
+  String searchCount(int count);
+
+  /// No description provided for @searchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The search did not work. Do you have internet?'**
+  String get searchFailed;
+
+  /// No description provided for @placeKind.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, peak{Mountain} pass{Pass} ridge{Ridge} valley{Valley} cape{Cape} bay{Bay or strait} beach{Beach} spring{Spring} onsen{Hot spring} cave{Cave} rock{Rock} wetland{Wetland} lake{Lake or pond} waterfall{Waterfall} dam{Dam} river{River or stream} hut{Hut or shelter} camp{Campsite} viewpoint{Viewpoint} sight{Sight} island{Island} town{Town} hamlet{Small place} castle{Castle} lighthouse{Lighthouse} station{Station} ski{Ski area} park{Nature park} trail{Hiking route} cycling{Cycle route} other{Place}}'**
+  String placeKind(String kind);
+
+  /// No description provided for @tryDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Try without a device'**
+  String get tryDemo;
+
+  /// No description provided for @tryDemoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A demo with made-up people. Nothing is sent by radio.'**
+  String get tryDemoNote;
+
+  /// No description provided for @demoLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo: nothing sent by radio'**
+  String get demoLine;
+
+  /// No description provided for @demoDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Made-up device'**
+  String get demoDevice;
+
+  /// No description provided for @endDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'End demo'**
+  String get endDemo;
+
+  /// No description provided for @endDemoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and teams of the demo are deleted when you end it or the app closes. Your waypoints and saved map areas stay.'**
+  String get endDemoNote;
+
+  /// No description provided for @demoInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'You are in the demo. Do not use this invitation with a real device.'**
+  String get demoInvite;
+
+  /// No description provided for @demoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'In the demo only the made-up device changes. It has nothing to do with real teams, and no position is sent.'**
+  String get demoChange;
+
+  /// No description provided for @useDemoInvitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the demo invitation'**
+  String get useDemoInvitation;
+
+  /// No description provided for @recordTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Record my track'**
+  String get recordTrack;
+
+  /// No description provided for @tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks'**
+  String get tracks;
+
+  /// No description provided for @tracksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the way you walk, for example on a hike. Tracks are not sent to anybody.'**
+  String get tracksEmpty;
+
+  /// No description provided for @trackPlaceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Location in the background only while recording'**
+  String get trackPlaceOnly;
+
+  /// No description provided for @trackPlaceOnlyMore.
+  ///
+  /// In en, this message translates to:
+  /// **'From start to finish, not while paused.'**
+  String get trackPlaceOnlyMore;
+
+  /// No description provided for @trackStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on this phone'**
+  String get trackStays;
+
+  /// No description provided for @trackStaysMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent by radio or internet.'**
+  String get trackStaysMore;
+
+  /// No description provided for @trackBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses more battery'**
+  String get trackBattery;
+
+  /// No description provided for @trackBatteryMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a power bank for a long day.'**
+  String get trackBatteryMore;
+
+  /// No description provided for @startRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording'**
+  String get startRecording;
+
+  /// No description provided for @trackRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording your track'**
+  String get trackRunning;
+
+  /// No description provided for @trackPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording paused'**
+  String get trackPaused;
+
+  /// No description provided for @trackStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording interrupted'**
+  String get trackStopped;
+
+  /// No description provided for @trackTimeWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get trackTimeWord;
+
+  /// No description provided for @trackDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get trackDistance;
+
+  /// No description provided for @trackPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get trackPause;
+
+  /// No description provided for @trackContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get trackContinue;
+
+  /// No description provided for @trackFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get trackFinish;
+
+  /// No description provided for @trackSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Track saved'**
+  String get trackSaved;
+
+  /// No description provided for @trackDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get trackDone;
+
+  /// No description provided for @trackNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No position was found, so there is no track to keep.'**
+  String get trackNothing;
+
+  /// No description provided for @trackStoppedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording was interrupted'**
+  String get trackStoppedTitle;
+
+  /// No description provided for @trackStoppedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your track until {time} is saved. Nothing has been recorded since.'**
+  String trackStoppedText(String time);
+
+  /// No description provided for @continueRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue recording'**
+  String get continueRecording;
+
+  /// No description provided for @finishHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish here'**
+  String get finishHere;
+
+  /// No description provided for @paceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How exactly?'**
+  String get paceTitle;
+
+  /// No description provided for @paceDetailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed'**
+  String get paceDetailed;
+
+  /// No description provided for @paceDetailedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows small bends too.'**
+  String get paceDetailedNote;
+
+  /// No description provided for @paceBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get paceBalanced;
+
+  /// No description provided for @paceBalancedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Small bends can be missing.'**
+  String get paceBalancedNote;
+
+  /// No description provided for @paceLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long battery'**
+  String get paceLong;
+
+  /// No description provided for @paceLongNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A simpler line, and a distance that is a little too short.'**
+  String get paceLongNote;
+
+  /// No description provided for @paceDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as my device'**
+  String get paceDevice;
+
+  /// No description provided for @paceDeviceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from your device.'**
+  String get paceDeviceNote;
+
+  /// No description provided for @paceDeviceRough.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from your device. The line will be rough: bends are cut off, and the distance is too short.'**
+  String get paceDeviceRough;
+
+  /// No description provided for @paceDeviceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your device first, so that the app can read its settings.'**
+  String get paceDeviceNone;
+
+  /// No description provided for @paceDeviceRare.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device looks for its position, or sends it, less often than every {time}. That is not enough for a track.'**
+  String paceDeviceRare(String time);
+
+  /// No description provided for @paceValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {time}, points at least {metres} m apart'**
+  String paceValues(String time, int metres);
+
+  /// No description provided for @paceRest.
+  ///
+  /// In en, this message translates to:
+  /// **'While you stand still, the recording rests and looks for your position less often, to save battery. A point is then kept about every {time}.'**
+  String paceRest(String time);
+
+  /// No description provided for @trackSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String trackSeconds(int seconds);
+
+  /// No description provided for @trackResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording, resting'**
+  String get trackResting;
+
+  /// No description provided for @trackRestingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You are standing still, so the recording rests and looks for your position less often. It goes on as before when you move.'**
+  String get trackRestingNote;
+
+  /// No description provided for @trackRestingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{line}. Resting until you move.'**
+  String trackRestingLine(String line);
+
+  /// No description provided for @trackLocationUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Karida Mesh uses your location to record your track, even when the app is closed or not in use.'**
+  String get trackLocationUse;
+
+  /// No description provided for @paceDeviceFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device sends its position at fixed times, however far you move. That does not fit a track.'**
+  String get paceDeviceFixed;
+
+  /// No description provided for @paceDeviceFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device waits for more than {metres} m before it sends a new position. That is too far apart for a track.'**
+  String paceDeviceFar(int metres);
+
+  /// No description provided for @trackUnseenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording rests, and the phone finds no good position at the moment. That is normal in a building. It goes on when you move.'**
+  String get trackUnseenNote;
+
+  /// No description provided for @trackUnseenLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{line}. Resting, looking for your position.'**
+  String trackUnseenLine(String line);
+
+  /// No description provided for @paceHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String paceHours(int hours);
+
+  /// No description provided for @trackOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off on this phone, so nothing is being recorded.'**
+  String get trackOff;
+
+  /// No description provided for @trackSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for your position'**
+  String get trackSearching;
+
+  /// No description provided for @trackOffShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recording: location is off'**
+  String get trackOffShort;
+
+  /// No description provided for @trackFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The track cannot be saved. Is there free space on the phone?'**
+  String get trackFull;
+
+  /// No description provided for @trackExact.
+  ///
+  /// In en, this message translates to:
+  /// **'A track needs your exact location. In the settings of your phone, please allow the precise location for this app.'**
+  String get trackExact;
+
+  /// No description provided for @trackRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording could not be started. Please try again.'**
+  String get trackRefused;
+
+  /// No description provided for @saverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saver is on'**
+  String get saverTitle;
+
+  /// No description provided for @saverText.
+  ///
+  /// In en, this message translates to:
+  /// **'With the screen off, your phone may then give no positions, and parts of your track would be missing. You can switch battery saver off in the settings of your phone.'**
+  String get saverText;
+
+  /// No description provided for @startAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Start anyway'**
+  String get startAnyway;
+
+  /// No description provided for @trackOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Track of {day}'**
+  String trackOf(String day);
+
+  /// No description provided for @trackMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String trackMinutes(int minutes);
+
+  /// No description provided for @trackHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String trackHours(int hours, int minutes);
+
+  /// No description provided for @trackLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance}, {time}'**
+  String trackLine(String distance, String time);
+
+  /// No description provided for @trackFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, {from} to {to}'**
+  String trackFromTo(String day, String from, String to);
+
+  /// No description provided for @renameTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Change name'**
+  String get renameTrack;
+
+  /// No description provided for @renameFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The name could not be saved. Is there free space on the phone?'**
+  String get renameFailed;
+
+  /// No description provided for @deleteTrackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This track could not be deleted. Please try again.'**
+  String get deleteTrackFailed;
+
+  /// No description provided for @shareGpx.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as GPX file'**
+  String get shareGpx;
+
+  /// No description provided for @shareTrackAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this track?'**
+  String get shareTrackAsk;
+
+  /// No description provided for @shareTrackNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The file contains the exact places and times. Whoever gets it can see when you were where.'**
+  String get shareTrackNote;
+
+  /// No description provided for @shareWaypointsAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Share all waypoints?'**
+  String get shareWaypointsAsk;
+
+  /// No description provided for @shareWaypointsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The file contains the exact place, name and note of every waypoint.'**
+  String get shareWaypointsNote;
+
+  /// No description provided for @chooseApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an app'**
+  String get chooseApp;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be made. Is there free space on the phone?'**
+  String get shareFailed;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 
 import '../proto/meshtastic/mesh.pb.dart';
 import '../proto/meshtastic/portnums.pbenum.dart';
-import '../radio/place.dart';
 import '../radio/radio_session.dart';
 import '../radio/radio_snapshot.dart';
 import 'mesh_store.dart';
@@ -30,7 +29,8 @@ class Messenger {
   final MeshStore store;
   final VoidCallback onChange;
 
-  /// Called once for each new message in a conversation.
+  /// Called once for each new message in a conversation, not for those of
+  /// blocked people.
   final void Function(String talk)? onReceived;
   late final List<StreamSubscription<Object?>> _subs;
   final _random = Random.secure();
@@ -96,11 +96,8 @@ class Messenger {
     final data = _data!;
     // Name, battery or last contact of the sender may be new.
     if (data.nodes[p.from] case final peer?) {
-      final known = store.peers(data.nodeNum!)[p.from]?.place;
-      store.savePeer(
-        data.nodeNum!,
-        peer.with_(place: Place.newer(known, peer.place)),
-      );
+      final known = store.peers(data.nodeNum!)[p.from];
+      store.savePeer(data.nodeNum!, peer.after(known));
     }
     switch (p.decoded.portnum) {
       case PortNum.TEXT_MESSAGE_APP:
@@ -119,7 +116,7 @@ class Messenger {
     final String talk;
     if (p.to == _everybody) {
       // We do not know which channel this is. Better none than the wrong team.
-      if (session.changing) return;
+      if (session.changing && !(session.mainStays && p.channel == 0)) return;
       final channel = data.channels[p.channel];
       if (channel == null) return;
       talk = Talk.channel(channel.id);
@@ -138,7 +135,7 @@ class Messenger {
         time: RadioSnapshot.timeOf(p.rxTime) ?? DateTime.now(),
       ),
     );
-    if (isNew) onReceived?.call(talk);
+    if (isNew && !store.blocked.has(p.from)) onReceived?.call(talk);
   }
 
   void _onRouting(MeshPacket p, int own) {

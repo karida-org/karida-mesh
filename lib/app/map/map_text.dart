@@ -38,11 +38,11 @@ String? awayText(L10n t, Spot from, Place to) {
   if (metres < r) return null;
   if (from.accuracy > 100 && metres < 2 * from.accuracy) return null;
   if (metres < 30) return t.nearYou;
-  return t.away(_length(metres), direction(from, there));
+  return t.away(lengthText(metres), direction(from, there));
 }
 
 /// Never more exact than it can be.
-String _length(double metres) {
+String lengthText(double metres) {
   if (metres < 995) return '${(metres / 10).round() * 10} m';
   final km = metres / 1000;
   return '${km.toStringAsFixed(km < 9.95 ? 1 : 0)} km';

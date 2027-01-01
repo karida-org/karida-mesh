@@ -12,6 +12,7 @@ import 'package:karida_mesh/app/qr_view.dart';
 import 'package:karida_mesh/l10n/app_localizations.dart';
 import 'package:karida_mesh/main.dart';
 import 'package:karida_mesh/proto/meshtastic/channel.pb.dart';
+import 'package:karida_mesh/proto/meshtastic/mesh.pbenum.dart';
 import 'package:karida_mesh/radio/device_settings.dart';
 import 'package:karida_mesh/radio/settings_writer.dart';
 import 'package:karida_mesh/radio/simulated_link.dart';
@@ -20,7 +21,9 @@ import 'package:karida_mesh/team/team_link.dart';
 import 'package:karida_mesh/theme/mesh_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'simple_areas.dart';
 import 'simple_map.dart';
+import 'team_test.dart' show team;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -102,7 +105,12 @@ void main() {
       await c.connect(device);
       await until(() => c.isReady);
       await t.pumpWidget(
-        KaridaMesh(c, locale: const Locale('ja'), map: SimpleMap.new),
+        KaridaMesh(
+          c,
+          locale: const Locale('ja'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
       );
       await t.pump();
       await t.tap(find.text('メッセージ').last);
@@ -121,12 +129,13 @@ void main() {
     });
   });
 
-  test('a real device is not changed', () async {
+  test('another model is not changed', () async {
     final a = AppController(
       folder,
       makeLink: (id) => link = SimulatedLink(
         deviceId: id,
         delay: const Duration(milliseconds: 1),
+        model: HardwareModel.HELTEC_V3,
       ),
     );
     await a.begin();
@@ -184,13 +193,55 @@ void main() {
     a.dispose();
   });
 
-  test('joining leaves no key on the disk', () async {
+  test('a change that was cut off: known after the app restarts', () async {
+    final a = make();
+    await a.begin();
+    await a.connect(device);
+    await until(() => a.isReady);
+    link.loseAfterChanges = 1; // Right after "begin".
+    expect(await a.change(plan(a)), WriteResult.unchanged);
+    expect(a.unsaved, isFalse);
+    expect(a.removingRestarts(a.data!.settings), isTrue);
+    a.dispose();
+
+    final b = make();
+    await b.begin();
+    await until(() => b.isReady);
+    expect(b.removingRestarts(b.data!.settings), isTrue);
+    expect(await b.change(plan(b)), WriteResult.done);
+    expect(b.removingRestarts(b.data!.settings), isFalse);
+    b.dispose();
+  });
+
+  test('another team in use, seen while comparing a removal', () async {
+    final a = make();
+    await a.begin();
+    await a.connect(device);
+    await until(() => a.isReady);
+    expect(await a.change(plan(a)), WriteResult.done);
+    final now = a.data!.settings;
+    // Changed with another app, and nobody told us.
+    final other = JoinPlan(now, TeamLink([team('Else', key: 5)])).after;
+    link.saved = link.current = other;
+    final less = JoinPlan.remove(now, now.inUse[1]).after;
+    expect(await a.change(less, remove: true), WriteResult.different);
+    expect(a.data!.main!.name, 'Else');
+    expect(a.current!.channelName, 'Else');
+    a.dispose();
+  });
+
+  test('joining and removing leave no key on the disk', () async {
     final a = make();
     await a.begin();
     await a.connect(device);
     await until(() => a.isReady);
     expect(await a.change(plan(a)), WriteResult.done);
     expect(a.data!.main!.name, 'New');
+    final trial = a.data!.settings.inUse[1];
+    final less = JoinPlan.remove(a.data!.settings, trial).after;
+    expect(a.removingRestarts(less), isFalse);
+    expect(await a.change(less, remove: true), WriteResult.done);
+    expect(a.unsaved, isFalse);
     a.dispose();
     for (final f in folder.listSync().whereType<File>()) {
       final all = String.fromCharCodes(f.readAsBytesSync());
@@ -205,7 +256,12 @@ void main() {
       await c.connect(device);
       await until(() => c.isReady);
       await t.pumpWidget(
-        KaridaMesh(c, locale: const Locale('en'), map: SimpleMap.new),
+        KaridaMesh(
+          c,
+          locale: const Locale('en'),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
       );
       await t.pump();
       t
@@ -239,21 +295,6 @@ void main() {
       (call) async =>
           call.method == 'Clipboard.getData' ? {'text': clipboard} : null,
     );
-    // A phone without a camera.
-    const camera = 'dev.steenbakker.mobile_scanner/scanner';
-    t.binding.defaultBinaryMessenger
-      ..setMockMethodCallHandler(
-        const MethodChannel('$camera/method'),
-        (call) async => call.method == 'state' ? 2 : null,
-      )
-      ..setMockStreamHandler(
-        const EventChannel('$camera/event'),
-        MockStreamHandler.inline(onListen: (_, _) {}),
-      )
-      ..setMockStreamHandler(
-        const EventChannel('$camera/deviceOrientation'),
-        MockStreamHandler.inline(onListen: (_, _) {}),
-      );
     await t.runAsync(() async {
       final c = make();
       await c.begin();
@@ -354,6 +395,11 @@ void main() {
         expect(c.data!.settings.sameAs(before), isTrue);
 
         await show(InviteScreen(c));
+        await t.scrollUntilVisible(
+          find.byType(QrView),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
         final qr = t.widget<QrView>(find.byType(QrView));
         final invited = TeamLink.parse(qr.data);
         expect(invited.channels.single.name, 'Trial');
@@ -388,7 +434,12 @@ void main() {
           final c = make();
           await c.begin();
           await t.pumpWidget(
-            KaridaMesh(c, locale: Locale(lang), map: SimpleMap.new),
+            KaridaMesh(
+              c,
+              locale: Locale(lang),
+              map: SimpleMap.new,
+              areas: SimpleAreas(),
+            ),
           );
           await t.pump();
           expect(t.takeException(), isNull);

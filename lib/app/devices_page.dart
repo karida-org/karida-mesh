@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../radio/radio_session.dart';
 import '../theme/mesh_theme.dart';
+import 'about_screen.dart';
+import 'account/account_scope.dart';
 import 'app_controller.dart';
 import 'find_screen.dart';
 import 'my_device.dart';
@@ -45,6 +47,19 @@ class DevicesPage extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _DeviceCard(c, d),
                 ),
+              const SizedBox(height: 12),
+              const AccountEntry(),
+              const SizedBox(height: 12),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AboutScreen(c.reports),
+                    ),
+                  ),
+                  child: Text(t.aboutApp),
+                ),
+              ),
             ],
           ),
         ),
@@ -85,6 +100,13 @@ class DevicesPage extends StatelessWidget {
                 onPressed: () => _find(context),
                 child: Text(t.findDevice),
               ),
+            if (!busy) ...[
+              OutlinedButton(onPressed: c.startDemo, child: Text(t.tryDemo)),
+              Text(
+                t.tryDemoNote,
+                style: TextStyle(color: MeshColors.of(context).muted),
+              ),
+            ],
           ],
         ),
       ),
@@ -137,7 +159,10 @@ class _DeviceCard extends StatelessWidget {
                         ),
                       ),
                       if (data != null)
-                        Text(t.connectedNow, style: TextStyle(color: m.muted)),
+                        Text(
+                          c.isDemo ? t.demoDevice : t.connectedNow,
+                          style: TextStyle(color: m.muted),
+                        ),
                     ],
                   ),
                 ),
@@ -147,12 +172,7 @@ class _DeviceCard extends StatelessWidget {
               Column(
                 spacing: 4,
                 children: [
-                  _row(
-                    t.model,
-                    data.hardware == 'TRACKER_T1000_E'
-                        ? 'SenseCAP T1000-E'
-                        : data.hardware ?? '-',
-                  ),
+                  _row(t.model, modelName(data.hardware)),
                   _row(t.firmware, data.firmware ?? '-'),
                   _row(
                     t.region,
@@ -161,7 +181,10 @@ class _DeviceCard extends StatelessWidget {
                   _row(t.radio, t.slot(data.preset ?? '-', data.slot ?? 0)),
                 ],
               ),
-            if (active)
+            if (c.isDemo) ...[
+              Text(t.endDemoNote, style: TextStyle(color: m.muted)),
+              OutlinedButton(onPressed: c.endDemo, child: Text(t.endDemo)),
+            ] else if (active)
               OutlinedButton(onPressed: c.disconnect, child: Text(t.disconnect))
             else
               FilledButton(

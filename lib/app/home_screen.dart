@@ -1,20 +1,39 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/message.dart';
 import '../l10n/app_localizations.dart';
+import '../team/team_link.dart';
+import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'device_line.dart';
 import 'devices_page.dart';
+import 'join_confirm_screen.dart';
 import 'map/map_input.dart';
 import 'map/map_page.dart';
+import 'map/saved_areas.dart';
+import 'map/search/found_place.dart';
+import 'map/tracks/track_actions.dart';
+import 'map/tracks/track_bar.dart';
+import 'map/tracks/track_recorder.dart';
 import 'messages_page.dart';
 import 'person_list.dart';
 import 'team_page.dart';
-import 'widgets.dart';
+import 'team_text.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen(this.c, {required this.map, super.key});
+  const HomeScreen(
+    this.c, {
+    required this.map,
+    required this.areas,
+    required this.search,
+    super.key,
+  });
   final AppController c;
   final MapBuilder map;
+  final AreaStore areas;
+  final PlaceSearch search;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -33,13 +52,36 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     widget.c.openTalk.addListener(_openTalk);
+    widget.c.openLink.addListener(_openLink);
+    widget.c.addListener(_openLink);
+    widget.c.reports.addListener(_askReports);
+    widget.c.addListener(_askReports);
+    widget.c.recorder.addListener(_askTrack);
     // The tap may have started the app.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openTalk());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openTalk();
+      _openLink();
+      unawaited(_askTrack());
+      unawaited(_askReports());
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Also when the user comes back to this screen.
+    unawaited(_askTrack());
+    unawaited(_askReports());
   }
 
   @override
   void dispose() {
     widget.c.openTalk.removeListener(_openTalk);
+    widget.c.openLink.removeListener(_openLink);
+    widget.c.removeListener(_openLink);
+    widget.c.reports.removeListener(_askReports);
+    widget.c.removeListener(_askReports);
+    widget.c.recorder.removeListener(_askTrack);
     super.dispose();
   }
 
@@ -50,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
     c.openTalk.value = null;
     // Do not take the page away that shows whether the change worked.
     if (c.changing) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
+    _closeAbove((r) => r.isFirst);
     final peer = Talk.peerOf(talk);
     final person = peer != null && talk == c.personTalk(peer);
     // A message to another own device: the user has to choose that one first.
@@ -60,6 +102,156 @@ class _HomeScreenState extends State<HomeScreen> {
       if (here) _team = !person;
     });
     if (person) openPerson(context, c, peer);
+  }
+
+  /// Asked by itself only once. Later the bar brings it back.
+  bool _trackAsked = false;
+  bool _trackAsking = false;
+
+  /// Closes what lies over this screen, for something that was tapped outside
+  /// of the app. A question about a recording comes back after that.
+  void _closeAbove(RoutePredicate until) {
+    if (_trackAsking) _trackAsked = false;
+    Navigator.of(context).popUntil(until);
+  }
+
+  /// A recording was interrupted. Not over another screen or question.
+  Future<void> _askTrack({bool again = false}) async {
+    final recorder = widget.c.recorder;
+    if (recorder.state != TrackState.interrupted || (_trackAsked && !again)) {
+      return;
+    }
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted ||
+        widget.c.changing ||
+        recorder.state != TrackState.interrupted ||
+        (_trackAsked && !again) ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return;
+    }
+    _trackAsked = _trackAsking = true;
+    await askInterrupted(context, recorder);
+    _trackAsking = false;
+    if (!mounted) return;
+    if (recorder.state == TrackState.interrupted) {
+      if (!_trackAsked) unawaited(_askTrack());
+    } else {
+      // There the user sees how it goes on.
+      setState(() => _page = _map);
+    }
+  }
+
+  void _openTrack() {
+    FocusScope.of(context).unfocus();
+    if (widget.c.recorder.state == TrackState.interrupted) {
+      unawaited(_askTrack(again: true));
+    } else {
+      setState(() => _page = _map);
+    }
+  }
+
+  /// The device was being changed when the invitation came.
+  bool _linkWaited = false;
+
+  /// Only shows the invitation. Nothing changes without a yes on that page.
+  void _openLink() {
+    final c = widget.c;
+    final text = c.openLink.value;
+    if (text == null || !mounted) return;
+    if (c.changing) {
+      _linkWaited = true; // The controller tells when it is over.
+      return;
+    }
+    c.openLink.value = null;
+    // Leave the page below that shows whether a change worked, with its undo.
+    if (!_linkWaited) {
+      _closeAbove((r) => r.isFirst || JoinConfirmScreen.hasResult(r));
+    }
+    _linkWaited = false;
+    try {
+      final link = TeamLink.parse(text);
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => JoinConfirmScreen(c, link)),
+        ),
+      );
+    } on LinkRefused catch (e) {
+      final t = L10n.of(context);
+      unawaited(
+        showDialog<void>(
+          context: context,
+          builder: (x) => AlertDialog(
+            scrollable: true,
+            content: Text(linkProblem(t, e.problem)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(x),
+                child: Text(MaterialLocalizations.of(x).okButtonLabel),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+  }
+
+  bool _asking = false;
+
+  bool get _mayAsk =>
+      mounted &&
+      widget.c.reports.asking &&
+      !widget.c.changing &&
+      (ModalRoute.of(context)?.isCurrent ?? true);
+
+  /// After the first error. Not over another screen or question, and not while
+  /// a device is being changed: then as soon as that is over.
+  Future<void> _askReports() async {
+    if (_asking || !_mayAsk) return;
+    _asking = true;
+    // The error may have come while a screen was being drawn.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_mayAsk) {
+      _asking = false;
+      return;
+    }
+    final reports = widget.c.reports;
+    final t = L10n.of(context);
+    final send = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (x) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          scrollable: true,
+          title: Text(t.errorAskTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Text(t.errorAsk),
+              Text(
+                t.errorReportsNote,
+                style: TextStyle(color: MeshColors.of(x).muted, fontSize: 14),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(x, false),
+              child: Text(t.errorAskNo),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(x, true),
+              child: Text(t.errorAskYes),
+            ),
+          ],
+        ),
+      ),
+    );
+    _asking = false;
+    // Without an answer a tapped notification has closed it.
+    send == null ? unawaited(_askReports()) : await reports.answer(send: send);
   }
 
   @override
@@ -74,7 +266,8 @@ class _HomeScreenState extends State<HomeScreen> {
           listenable: c,
           builder: (context, _) => Column(
             children: [
-              LinkLine(c),
+              DeviceLine(c, onDevices: () => setState(() => _page = _devices)),
+              TrackBar(c.recorder, onTap: _openTrack),
               Expanded(
                 child: IndexedStack(
                   index: _page,
@@ -83,6 +276,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       c,
                       visible: _page == _map && front,
                       map: widget.map,
+                      areas: widget.areas,
+                      search: widget.search,
                     ),
                     MessagesPage(
                       c,

@@ -6,9 +6,9 @@ import 'package:universal_ble/universal_ble.dart';
 
 import '../l10n/app_localizations.dart';
 import '../radio/ble_mesh_link.dart';
-import '../radio/simulated_link.dart';
 import '../theme/mesh_theme.dart';
 import 'my_device.dart';
+import 'phone.dart';
 
 /// Searches for devices nearby and returns the chosen one.
 class FindScreen extends StatefulWidget {
@@ -24,13 +24,32 @@ class _FindScreenState extends State<FindScreen> {
   StreamSubscription<AvailabilityState>? _power;
   bool _problem = false;
 
+  /// Only known on an iPhone. There, searching with Bluetooth off is no error,
+  /// it only never finds anything.
+  bool _off = false;
+
+  static bool get _iPhone => defaultTargetPlatform == TargetPlatform.iOS;
+  static bool _isOff(AvailabilityState s) =>
+      _iPhone &&
+      (s == AvailabilityState.poweredOff || s == AvailabilityState.resetting);
+
+  /// What was found before can not be connected now.
+  void _turnedOff() => setState(() {
+    _off = true;
+    _found.clear();
+  });
+
   @override
   void initState() {
     super.initState();
     unawaited(_scan());
     // Right after the permission question Bluetooth needs a moment to start.
     _power = UniversalBle.availabilityStream.listen((s) {
-      if (s == AvailabilityState.poweredOn && _problem) unawaited(_scan());
+      if (_isOff(s)) _turnedOff();
+      if (s == AvailabilityState.poweredOn && (_problem || _off)) {
+        setState(() => _off = false);
+        unawaited(_scan());
+      }
     });
   }
 
@@ -39,7 +58,15 @@ class _FindScreenState extends State<FindScreen> {
       await UniversalBle.requestPermissions();
       if (!mounted) return;
       setState(() => _problem = false);
+      // The stream tells only its first listener how it is now, and that can
+      // be the connection to a device.
+      if (_iPhone &&
+          _isOff(await UniversalBle.getBluetoothAvailabilityState())) {
+        if (mounted) _turnedOff();
+        return;
+      }
       await _sub?.cancel();
+      if (!mounted) return;
       _sub = UniversalBle.scanStream.listen((d) {
         if (mounted) setState(() => _found[d.deviceId] = d);
       });
@@ -108,9 +135,20 @@ class _FindScreenState extends State<FindScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text(_problem ? t.btProblem : t.noDevices),
+            Text(_problem || _off ? t.btProblem : t.noDevices),
+            // An iPhone asks for Bluetooth only once. Android asks again. The
+            // page of the app in the settings cannot turn Bluetooth on.
+            if (_problem && !_off && _iPhone)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: Phone.openSettings,
+                  child: Text(t.openSettings),
+                ),
+              ),
             const SizedBox(height: 16),
-            if (!_problem) ...[
+            if (!_problem && !_off) ...[
               Text(
                 list.isEmpty ? t.searching : t.found,
                 style: TextStyle(
@@ -125,10 +163,6 @@ class _FindScreenState extends State<FindScreen> {
             for (final d in list) ...[
               tile(d.deviceId, d.name ?? d.deviceId, _distance(t, d.rssi)),
               const SizedBox(height: 10),
-            ],
-            if (kDebugMode) ...[
-              const SizedBox(height: 10),
-              tile(SimulatedLink.id, 'Simulated device', 'Only in test builds'),
             ],
             const SizedBox(height: 16),
             Container(

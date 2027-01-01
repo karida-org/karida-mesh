@@ -3,10 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
+import 'create_team_screen.dart';
 import 'invite_screen.dart';
 import 'join_screen.dart';
 import 'other_teams_screen.dart';
 import 'person_list.dart';
+import 'safety/blocked_screen.dart';
+import 'team_text.dart';
 import 'widgets.dart';
 
 class TeamPage extends StatelessWidget {
@@ -30,6 +33,11 @@ class TeamPage extends StatelessWidget {
             label: Text(t.joinTeam),
           ),
           OutlinedButton.icon(
+            onPressed: c.isReady ? () => open(CreateTeamScreen(c)) : null,
+            icon: const Icon(Icons.group_add_outlined),
+            label: Text(t.createTeam),
+          ),
+          OutlinedButton.icon(
             onPressed: c.isReady ? () => open(InviteScreen(c)) : null,
             icon: const Icon(Icons.person_add_alt_rounded),
             label: Text(t.invite),
@@ -40,6 +48,12 @@ class TeamPage extends StatelessWidget {
               icon: const Icon(Icons.layers_outlined),
               label: Text(t.otherTeams),
             ),
+          if (c.blocked.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => open(BlockedScreen(c)),
+              icon: const Icon(Icons.block_rounded),
+              label: Text(t.blockedPeople),
+            ),
         ],
       ),
     );
@@ -49,31 +63,31 @@ class TeamPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final d = c.current;
-    final title = d?.channelId == null
-        ? t.tabTeam
-        : d!.channelName.isNotEmpty
-        ? d.channelName
-        : d.isPublic
-        ? t.standardChannel
-        : t.unnamedTeam;
+    final title = d?.channelId == null ? t.tabTeam : teamOf(t, d!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PageTitle(title),
-        _actions(context, t),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          // Not "members": a device hears others too.
-          child: Text(
-            t.people,
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: MeshColors.of(context).heading,
-            ),
-          ),
-        ),
-        Expanded(child: PersonList(c)),
+        Expanded(child: PersonList(c, top: _top(context, t))),
       ],
     );
   }
+
+  Widget _top(BuildContext context, L10n t) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _actions(context, t),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        // Not "members": a device hears others too.
+        child: Text(
+          t.people,
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: MeshColors.of(context).heading,
+          ),
+        ),
+      ),
+    ],
+  );
 }

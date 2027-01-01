@@ -1,56 +1,104 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
+import 'geo.dart';
 import 'map_input.dart';
 import 'mark_view.dart';
+import 'waypoints/pin_view.dart';
+import 'waypoints/waypoint_kinds.dart';
 
-/// The people on the map. Not the layer of the map package, because that one
-/// hides everybody who is behind a mountain in 3D.
+/// The people and waypoints on the map. Not the layer of the map package,
+/// because that one hides everybody who is behind a mountain in 3D.
 class PeopleLayer extends StatelessWidget {
-  const PeopleLayer(
-    this.marks, {
-    required this.selected,
-    required this.onMark,
-    super.key,
-  });
+  const PeopleLayer(this.input, {super.key});
+  final MapInput input;
 
-  /// The newest positions first.
-  final List<Mark> marks;
-  final int? selected;
-  final void Function(int num) onMark;
+  /// Further away, the names of waypoints would only cover each other.
+  static const _names = 12.0;
+
+  /// From below to above: waypoints, then people, then what is selected. The
+  /// newest ones come first in the lists, so they are on top.
+  List<_Item> _items(L10n t, double zoom) {
+    final all = [
+      for (final p in input.pins.reversed)
+        _pin(t, p, named: zoom >= _names, selected: p.id == input.selectedPin),
+      for (final m in input.marks.reversed) _person(m),
+    ];
+    return [
+      // Below the others, so that a person or waypoint at the same place can
+      // still be tapped.
+      if (input.found case (final at, final name)) _found(at, name),
+      ...all.where((i) => !i.selected),
+      ...all.where((i) => i.selected),
+    ];
+  }
+
+  _Item _found(Spot at, String name) => _Item(
+    const ValueKey('found'),
+    at,
+    middle: PinView.height(large: true),
+    selected: true,
+    // Nothing more to show. But the map below must not take the touch,
+    // because it would close the place, or set a waypoint.
+    onTap: () {},
+    button: false,
+    label: name,
+    child: PinView.found(name: name),
+  );
+
+  _Item _person(Mark m) => _Item(
+    ValueKey(m.num),
+    m.at,
+    middle: MarkView.middle,
+    selected: m.num == input.selected,
+    onTap: () => input.onMark(m.num),
+    child: MarkView(m),
+  );
+
+  _Item _pin(L10n t, Pin p, {required bool named, required bool selected}) {
+    final title = p.title(t);
+    return _Item(
+      ValueKey('pin ${p.id}'),
+      p.at,
+      middle: PinView.height(large: selected),
+      selected: selected,
+      label: p.label(t),
+      onTap: input.onPin == null ? null : () => input.onPin!(p.id),
+      child: PinView(
+        p.kind,
+        name: named || selected ? title : null,
+        large: selected,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final map = MapController.maybeOf(context);
     final camera = CameraPosition.maybeOf(context);
-    if (map == null || camera == null || marks.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    if (map == null || camera == null) return const SizedBox.shrink();
+    final all = _items(L10n.of(context), camera.zoom);
+    if (all.isEmpty) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, box) {
         final size = box.biggest;
-        // The last one is on top.
-        final all = [
-          for (final m in marks.reversed)
-            if (m.num != selected) m,
-          for (final m in marks)
-            if (m.num == selected) m,
-        ];
         final spots = map.toScreenLocations([
-          for (final m in all) Geographic(lon: m.at.lon, lat: m.at.lat),
+          for (final i in all) Geographic(lon: i.at.lon, lat: i.at.lat),
         ]);
         final near = (Offset.zero & size).inflate(130);
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            for (final (i, m) in all.indexed)
-              if (near.contains(spots[i]) &&
+            for (final (n, i) in all.indexed)
+              if (near.contains(spots[n]) &&
                   inFront(
-                    m.at.lat,
-                    m.at.lon,
+                    i.at.lat,
+                    i.at.lon,
                     lat: camera.center.lat,
                     lon: camera.center.lon,
                     zoom: camera.zoom,
@@ -62,20 +110,19 @@ class PeopleLayer extends StatelessWidget {
                         tan(camera.fieldOfView * degree2Radian / 2),
                   ))
                 Positioned(
-                  key: ValueKey(m.num),
-                  left: spots[i].dx,
-                  top: spots[i].dy - MarkView.middle,
+                  key: i.key,
+                  left: spots[n].dx,
+                  top: spots[n].dy - i.middle,
                   child: FractionalTranslation(
                     translation: const Offset(-0.5, 0),
                     child: _LetMapMove(
                       child: Semantics(
-                        button: true,
-                        selected: m.num == selected,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => onMark(m.num),
-                          child: MarkView(m),
-                        ),
+                        button: i.button && i.onTap != null,
+                        selected: i.selected,
+                        label: i.label,
+                        excludeSemantics: i.label != null,
+                        onTap: i.label == null || !i.button ? null : i.onTap,
+                        child: _Press(onTap: i.onTap, child: i.child),
                       ),
                     ),
                   ),
@@ -85,6 +132,66 @@ class PeopleLayer extends StatelessWidget {
       },
     );
   }
+}
+
+/// Also takes a slow press. Otherwise the map below would get it, and set a
+/// new waypoint there. A little faster than the map, which waits 500 ms.
+class _Press extends StatelessWidget {
+  const _Press({required this.onTap, required this.child});
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RawGestureDetector(
+    behavior: HitTestBehavior.opaque,
+    gestures: onTap == null
+        ? const {}
+        : {
+            TapGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                  TapGestureRecognizer.new,
+                  (r) => r.onTap = onTap,
+                ),
+            LongPressGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  LongPressGestureRecognizer
+                >(
+                  () => LongPressGestureRecognizer(
+                    duration: const Duration(milliseconds: 400),
+                  ),
+                  (r) => r.onLongPress = onTap,
+                ),
+          },
+    child: child,
+  );
+}
+
+/// Something that stands on the map.
+class _Item {
+  const _Item(
+    this.key,
+    this.at, {
+    required this.middle,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+    this.label,
+    this.button = true,
+  });
+  final Key key;
+  final Spot at;
+
+  /// How far the place is below the upper edge of [child].
+  final double middle;
+  final bool selected;
+
+  /// Read aloud instead of the texts in [child].
+  final String? label;
+  final VoidCallback? onTap;
+
+  /// Read aloud as something to tap.
+  final bool button;
+  final Widget child;
 }
 
 /// A tilted map also gives a point on the screen for places behind the

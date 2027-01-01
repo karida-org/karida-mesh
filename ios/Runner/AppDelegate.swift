@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreLocation
 import Flutter
 import UIKit
@@ -10,6 +11,10 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate {
   private let location = LocationQuestion()
   private let place = PlaceStream()
+  /// A tapped invitation, until the Dart code asks for it. Only in memory: it holds a key.
+  private var link: String?
+  private lazy var phone = FlutterMethodChannel(
+    name: "mesh/phone", binaryMessenger: engine.binaryMessenger)
   let engine = FlutterEngine(name: "main", project: nil, allowHeadlessExecution: true)
 
   override func application(
@@ -21,9 +26,11 @@ import UserNotifications
     let byBluetooth = launchOptions?[.bluetoothCentrals] != nil
     engine.run()
     GeneratedPluginRegistrant.register(with: engine)
-    FlutterMethodChannel(name: "mesh/phone", binaryMessenger: engine.binaryMessenger)
-      .setMethodCallHandler { [location] call, result in
+    phone.setMethodCallHandler { [weak self, location] call, result in
         switch call.method {
+        case "takeLink":
+          result(self?.link)
+          self?.link = nil
         case "info":
           let device = UIDevice.current
           result([
@@ -31,9 +38,12 @@ import UserNotifications
             "charging": device.batteryState == .charging || device.batteryState == .full,
             "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,
             "model": Self.model(),
+            "version": Self.appVersion(),
             "system": "\(device.systemName) \(device.systemVersion)",
             "startedByBluetooth": byBluetooth,
           ] as [String: Any?])
+        case "camera":
+          Self.camera(ask: call.arguments as? Bool ?? false, result)
         case "location":
           location.answer(ask: call.arguments as? Bool ?? false, result)
         case "openSettings":
@@ -43,6 +53,9 @@ import UserNotifications
           result(nil)
         case "isNewScreen":
           result(false)  // iOS reports every tap by itself.
+        case "keepMapsOutOfBackup":
+          Self.keepMapsOutOfBackup()
+          result(nil)
         case "keepAlive":
           result(nil)  // Not needed: the Bluetooth background mode does it.
         default:
@@ -52,6 +65,46 @@ import UserNotifications
     FlutterEventChannel(name: "mesh/place", binaryMessenger: engine.binaryMessenger)
       .setStreamHandler(place)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Every link the system gives to the app comes here. What is in it is checked in the Dart code.
+  func open(_ activity: NSUserActivity) {
+    guard activity.activityType == NSUserActivityTypeBrowsingWeb,
+      let url = activity.webpageURL, url.scheme == "https",
+      url.host?.lowercased() == "karida.jp", ["/join", "/join/"].contains(url.path),
+      url.absoluteString.count <= 5000
+    else { return }
+    link = url.absoluteString
+    phone.invokeMethod("linkArrived", arguments: nil)
+  }
+
+  /// The map package keeps everything in this file and its helpers.
+  private static func keepMapsOutOfBackup() {
+    let files = FileManager.default
+    guard let folder = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first,
+      let all = try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+    else { return }
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    for var file in all where file.lastPathComponent.hasPrefix("maplibre_native.db") {
+      try? file.setResourceValues(values)
+    }
+  }
+
+  /// Whether the app may use the camera. With [ask] the user is asked if that is still open.
+  private static func camera(ask: Bool, _ result: @escaping FlutterResult) {
+    if ask && AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+      AVCaptureDevice.requestAccess(for: .video) { yes in
+        DispatchQueue.main.async { result(yes) }
+      }
+    } else {
+      result(AVCaptureDevice.authorizationStatus(for: .video) == .authorized)
+    }
+  }
+
+  private static func appVersion() -> String {
+    let info = Bundle.main.infoDictionary
+    return "\(info?["CFBundleShortVersionString"] ?? "?") (\(info?["CFBundleVersion"] ?? "?"))"
   }
 
   /// For example "iPhone17,3". The name of the phone is not read.

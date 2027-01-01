@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 
+import '../../data/waypoint.dart';
 import 'geo.dart';
 import 'map_kind.dart';
+import 'tracks/track_shape.dart';
 
 /// A person on the map.
 class Mark {
@@ -27,6 +29,19 @@ class Mark {
   final bool old;
 }
 
+/// A waypoint on the map.
+class Pin {
+  const Pin(this.id, this.at, {required this.name, required this.kind});
+  Pin.of(Waypoint w)
+    : this(w.id, Spot(w.lat, w.lon), name: w.name, kind: w.kind);
+  final int id;
+  final Spot at;
+
+  /// Empty: the word of the icon is shown. Null: nothing.
+  final String? name;
+  final WaypointKind kind;
+}
+
 /// Everything the map has to show and to report. The map itself is made by the
 /// phone and not by Flutter, so tests use a simple one instead.
 class MapInput {
@@ -39,11 +54,19 @@ class MapInput {
     required this.start,
     required this.marks,
     required this.selected,
+    this.pins = const [],
+    this.selectedPin,
+    this.found,
     required this.area,
+    this.saved = const [],
+    this.tracks = const [],
+    this.frame,
     required this.shown,
     required this.showOwn,
     required this.mover,
     required this.onMark,
+    this.onPin,
+    this.onHold,
     required this.onGround,
     required this.onOwn,
     required this.onMoved,
@@ -63,8 +86,24 @@ class MapInput {
   final List<Mark> marks;
   final int? selected;
 
+  /// Waypoints, the newest first.
+  final List<Pin> pins;
+  final int? selectedPin;
+
+  /// The place somebody searched for, with its name.
+  final (Spot, String)? found;
+
   /// The circle around a rough position.
   final List<Spot>? area;
+
+  /// The corners of the areas that are on the phone.
+  final List<List<Spot>> saved;
+
+  /// Ways that were or are being recorded.
+  final List<TrackShape> tracks;
+
+  /// Shows a square in the middle with sides of this many metres.
+  final double? frame;
 
   /// The map is on the screen.
   final bool shown;
@@ -73,6 +112,10 @@ class MapInput {
   final bool showOwn;
   final MapMover mover;
   final void Function(int num) onMark;
+  final void Function(int id)? onPin;
+
+  /// Somebody pressed this place for a while.
+  final void Function(Spot at)? onHold;
   final VoidCallback onGround;
 
   /// Null when the own place is not known any more.
@@ -92,6 +135,9 @@ typedef MapBuilder = Widget Function(MapInput input);
 /// Moves the map. The map connects itself.
 class MapMover {
   void Function(MapCamera camera)? onGo;
+
+  /// Where the map is at this moment, also while it moves.
+  MapCamera? Function()? now;
   VoidCallback? onNorth;
 
   /// Direction and tilt stay as they are.

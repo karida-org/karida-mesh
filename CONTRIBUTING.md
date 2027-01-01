@@ -6,7 +6,7 @@ Thank you for your interest. The [guide for all Karida projects](https://github.
 
 ## Start
 
-You need [Flutter](https://docs.flutter.dev/get-started/install), the version in `.github/workflows/ci.yml`. No radio is needed: run `flutter run` in a simulator, then tap "Find a device" and "Simulated device".
+You need [Flutter](https://docs.flutter.dev/get-started/install), the version in `.github/workflows/ci.yml`. No radio is needed: run `flutter run` in a simulator, then tap "Try without a device".
 
 ## Rules
 
@@ -14,8 +14,8 @@ You need [Flutter](https://docs.flutter.dev/get-started/install), the version in
 - These have to be clean. GitHub runs them for every pull request:
 
   ```sh
-  dart format lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test
-  flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/team lib/theme lib/main.dart test
+  dart format lib/app lib/data lib/log lib/notify lib/radio lib/report lib/team lib/theme lib/main.dart test
+  flutter analyze lib/app lib/data lib/log lib/notify lib/radio lib/report lib/team lib/theme lib/main.dart test
   flutter test
   ```
 

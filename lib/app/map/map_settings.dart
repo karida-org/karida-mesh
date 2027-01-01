@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'geo.dart';
 import 'map_kind.dart';
+import 'tracks/track_pace.dart';
 
 /// How the user left the map. Only on this phone.
 class MapSettings extends ChangeNotifier {
@@ -15,6 +16,16 @@ class MapSettings extends ChangeNotifier {
       _names = m['names'] as bool? ?? _names;
       _threeD = m['threeD'] as bool? ?? _threeD;
       _own = m['own'] as bool? ?? _own;
+      _trackExplained = m['trackLocationExplained'] as bool? ?? _trackExplained;
+      _trackChoice =
+          TrackChoice.values.asNameMap()[m['trackChoice']] ?? _trackChoice;
+      if (m['sources'] case final List<Object?> sources) {
+        for (final k in sources) {
+          if (MapKind.values.asNameMap()[k] case final kind?) {
+            _sources.add(kind);
+          }
+        }
+      }
       if (m['camera'] case [final num lat, final num lon, final num zoom]) {
         _camera = MapCamera(
           Spot(lat.toDouble(), lon.toDouble()),
@@ -58,6 +69,30 @@ class MapSettings extends ChangeNotifier {
     _changed();
   }
 
+  /// The user has read what a recording does with the location, and has allowed
+  /// it. "trackExplained" in the file was for an older text.
+  bool _trackExplained = false;
+  bool get trackExplained => _trackExplained;
+  set trackExplained(bool v) {
+    _trackExplained = v;
+    _changed();
+  }
+
+  /// How exactly the last track was recorded.
+  TrackChoice _trackChoice = TrackChoice.detailed;
+  TrackChoice get trackChoice => _trackChoice;
+  set trackChoice(TrackChoice v) {
+    _trackChoice = v;
+    _changed();
+  }
+
+  /// The maps whose sources were shown in full once.
+  final _sources = <MapKind>{};
+  bool sourcesSeen(MapKind kind) => _sources.contains(kind);
+  void seeSources(MapKind kind) {
+    if (_sources.add(kind)) _changed();
+  }
+
   MapCamera? _camera;
   MapCamera? get camera => _camera;
 
@@ -81,6 +116,9 @@ class MapSettings extends ChangeNotifier {
             'names': _names,
             'threeD': _threeD,
             'own': _own,
+            'trackLocationExplained': _trackExplained,
+            'trackChoice': _trackChoice.name,
+            'sources': [for (final k in _sources) k.name],
             if (_camera case final c?) 'camera': [c.at.lat, c.at.lon, c.zoom],
           }),
         )

@@ -32,6 +32,7 @@ void main() {
       s,
       restartTime: const Duration(seconds: 2),
       quietTime: const Duration(milliseconds: 100),
+      answerTime: const Duration(milliseconds: 500),
     );
     for (var i = 0; i < 1000 && s.state != RadioState.ready; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 2));
@@ -134,6 +135,24 @@ void main() {
     link.uptimeDelay = const Duration(milliseconds: 250);
     expect(await w.write(plan()), WriteResult.done);
     expect(admin().where((m) => m.hasCommitEditSettings()), hasLength(1));
+  });
+
+  test('a late restart cuts off the last question: still done', () async {
+    link.restarts = false; // The app reads before the restart.
+    link.uptimeDelay = const Duration(seconds: 5);
+    final f = w.write(plan());
+    bool asked() => link.sent.any(
+      (m) => m.hasPacket() && m.packet.decoded.portnum == PortNum.TELEMETRY_APP,
+    );
+    while (!asked()) {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    link
+      ..restarts = true
+      ..uptimeDelay = Duration.zero
+      ..restart();
+    expect(await f, WriteResult.done);
+    expect(s.unsaved || s.editing, isFalse);
   });
 
   test('the connection ends before the answer to the commit', () async {

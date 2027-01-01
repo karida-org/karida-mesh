@@ -31,6 +31,23 @@ class Peer {
 
   String get label => name.isEmpty ? RadioSnapshot.idOf(num) : name;
 
+  /// This one, with a newer time and place from [old]. A device saves its list
+  /// only now and then, so after a restart it reports old ones.
+  Peer after(Peer? old) => old == null
+      ? this
+      : with_(
+          lastHeard: _newer(old.lastHeard, lastHeard),
+          place: Place.newer(old.place, place),
+        );
+
+  /// A time from the future comes from a wrong clock and must not stay.
+  static DateTime? _newer(DateTime? old, DateTime? fresh) =>
+      old == null || old.isAfter(DateTime.now().add(const Duration(minutes: 5)))
+      ? fresh
+      : fresh == null || old.isAfter(fresh)
+      ? old
+      : fresh;
+
   Peer with_({
     String? name,
     DateTime? lastHeard,
@@ -85,6 +102,12 @@ class RadioSnapshot {
   final nodes = <int, Peer>{};
   int messages = 0;
 
+  /// How often the device looks for its place and sends it.
+  Config_PositionConfig? position;
+
+  /// Then the firmware has other defaults.
+  bool isRouter = false;
+
   final _channels = <Channel>[];
   Config_LoRaConfig _lora = Config_LoRaConfig();
   DeviceSettings get settings => DeviceSettings(_channels, _lora);
@@ -115,23 +138,36 @@ class RadioSnapshot {
       case FromRadio_PayloadVariant.nodeInfo:
         _addNode(m.nodeInfo);
       case FromRadio_PayloadVariant.channel:
-        final c = m.channel;
-        _channels.add(c);
-        if (c.role != Channel_Role.DISABLED) {
-          final real = settings.channels[c.index].settings;
-          channels[c.index] = ChannelInfo(
-            c.index,
-            DeviceSettings.idOf(real),
-            c.settings.name,
-            isMain: c.role == Channel_Role.PRIMARY,
-            isPublic: DeviceSettings.isPublic(real),
-          );
-        }
+        _addChannel(m.channel);
       case FromRadio_PayloadVariant.config:
         if (m.config.hasLora()) _addLora(m.config.lora);
+        if (m.config.hasPosition()) position = m.config.position;
+        if (m.config.hasDevice()) {
+          isRouter = m.config.device.role == Config_DeviceConfig_Role.ROUTER;
+        }
       default:
         break; // The security part holds keys: not kept on purpose.
     }
+  }
+
+  /// All channels, read again later.
+  void takeChannels(List<Channel> all) {
+    _channels.clear();
+    channels.clear();
+    all.forEach(_addChannel);
+  }
+
+  void _addChannel(Channel c) {
+    _channels.add(c);
+    if (c.role == Channel_Role.DISABLED) return;
+    final real = settings.channels[c.index].settings;
+    channels[c.index] = ChannelInfo(
+      c.index,
+      DeviceSettings.idOf(real),
+      c.settings.name,
+      isMain: c.role == Channel_Role.PRIMARY,
+      isPublic: DeviceSettings.isPublic(real),
+    );
   }
 
   void _addLora(Config_LoRaConfig c) {
