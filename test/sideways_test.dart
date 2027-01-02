@@ -335,6 +335,10 @@ void main() {
     await open(t);
     await choose(t);
     await tap(t, find.byType(DeviceLine));
+    // Chosen without a finger on the screen: not hidden below the sheet.
+    await choose(t);
+    expect(find.text(l.allDetails), findsNothing);
+    await tap(t, find.byType(DeviceLine));
     // The tap closes it, and opens it again.
     await tap(t, find.byType(DeviceLine));
     expect(find.text(l.allDetails), findsOneWidget);

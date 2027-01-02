@@ -339,7 +339,7 @@ class _MapPageState extends State<MapPage> {
   /// Something on the map was chosen without a tap next to the open sheet, for
   /// example with a screen reader.
   void _closeSheets() {
-    if (_sheets > 0) closePanels(context);
+    if (widget.inFront && OpenPanels.now.any) closePanels(context);
   }
 
   /// Moves the map so that the panel does not cover [at]. The circle with

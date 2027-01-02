@@ -249,7 +249,7 @@ class RecordingLine extends StatelessWidget {
       ),
       child: Padding(
         padding: narrow
-            ? const EdgeInsets.fromLTRB(16, 8, 8, 0)
+            ? const EdgeInsets.fromLTRB(14, 8, 4, 0)
             : const EdgeInsets.fromLTRB(18, 4, 4, 4),
         child: narrow
             ? Column(
