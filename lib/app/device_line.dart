@@ -10,13 +10,7 @@ import 'widgets.dart';
 
 /// Answers on every screen: which device is it, and is it connected?
 class DeviceLine extends StatelessWidget {
-  const DeviceLine(
-    this.c, {
-    this.inset = 20,
-    this.onDevices,
-    this.onSheet,
-    super.key,
-  });
+  const DeviceLine(this.c, {this.inset = 20, this.onDevices, super.key});
   final AppController c;
 
   /// The space at the sides. None on a page that has its own.
@@ -25,17 +19,9 @@ class DeviceLine extends StatelessWidget {
   /// Opens the page with all devices. Without it, the line only shows.
   final VoidCallback? onDevices;
 
-  /// Something about the device is open now, or closed again.
-  final ValueChanged<bool>? onSheet;
-
   Future<void> _open(BuildContext context) async {
     // The demo is ended on that page, and a first device is added there.
-    var all = true;
-    if (_named) {
-      onSheet?.call(true);
-      all = await showDevice(context, c);
-      onSheet?.call(false);
-    }
+    final all = _named ? await showDevice(context, c) : true;
     if (all) onDevices!();
   }
 

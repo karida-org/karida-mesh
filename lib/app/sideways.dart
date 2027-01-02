@@ -72,6 +72,27 @@ Future<T?> showPanel<T>(
   );
 }
 
+/// How many of them are open, also without a page that knows about it.
+class OpenPanels extends ChangeNotifier {
+  OpenPanels._();
+  static final now = OpenPanels._();
+  int _count = 0;
+  DateTime? _tapped;
+
+  bool get any => _count > 0;
+
+  /// One was just closed by a tap next to it. The map below gets the same tap
+  /// a moment later, and should not close something else then.
+  bool get closedByTap =>
+      _tapped != null &&
+      DateTime.now().difference(_tapped!) < const Duration(milliseconds: 500);
+
+  void _add(int n, {bool tell = true}) {
+    _count += n;
+    if (tell) notifyListeners();
+  }
+}
+
 /// The user goes on with something else on the page beside them.
 void closePanels(BuildContext context) =>
     Navigator.of(context).popUntil((r) => r is! _PanelRoute);
@@ -85,6 +106,36 @@ class _PanelRoute<T> extends ModalBottomSheetRoute<T> {
     required super.backgroundColor,
     required super.modalBarrierColor,
   }) : super(isScrollControlled: true, useSafeArea: true);
+
+  bool _counted = false;
+
+  @override
+  TickerFuture didPush() {
+    _counted = true;
+    OpenPanels.now._add(1);
+    return super.didPush();
+  }
+
+  @override
+  bool didPop(T? result) {
+    final popped = super.didPop(result);
+    if (popped) _forget();
+    return popped;
+  }
+
+  @override
+  void dispose() {
+    // Without a pop, for example when the whole app goes away. Then nobody may
+    // draw anything.
+    _forget(tell: false);
+    super.dispose();
+  }
+
+  void _forget({bool tell = true}) {
+    if (!_counted) return;
+    _counted = false;
+    OpenPanels.now._add(-1, tell: tell);
+  }
 
   @override
   Widget buildPage(
@@ -107,7 +158,17 @@ class _PanelRoute<T> extends ModalBottomSheetRoute<T> {
               end: Offset.zero,
             ).chain(CurveTween(curve: Curves.easeOutCubic)),
           ),
-          child: PanelSurface(child: Builder(builder: builder)),
+          // Read aloud when it opens, like the sheet at the bottom.
+          child: Semantics(
+            scopesRoute: true,
+            namesRoute: true,
+            explicitChildNodes: true,
+            label: switch (Theme.of(context).platform) {
+              TargetPlatform.iOS || TargetPlatform.macOS => '',
+              _ => MaterialLocalizations.of(context).dialogLabel,
+            },
+            child: PanelSurface(child: Builder(builder: builder)),
+          ),
         ),
       ),
     );
@@ -123,7 +184,9 @@ class _PanelRoute<T> extends ModalBottomSheetRoute<T> {
   );
 
   void _close(BuildContext context) {
-    if (isCurrent) Navigator.of(context).pop();
+    if (!isCurrent) return;
+    OpenPanels.now._tapped = DateTime.now();
+    Navigator.of(context).pop();
   }
 }
 

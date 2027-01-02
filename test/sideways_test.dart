@@ -329,6 +329,71 @@ void main() {
     await close(t);
   });
 
+  testWidgets('the device sheet over a panel, twice, and a tap next to it', (
+    t,
+  ) async {
+    await open(t);
+    await choose(t);
+    await tap(t, find.byType(DeviceLine));
+    // The tap closes it, and opens it again.
+    await tap(t, find.byType(DeviceLine));
+    expect(find.text(l.allDetails), findsOneWidget);
+    expect(rect(t, find.byTooltip(l.mapType)).right, lessThan(844 - 336));
+    final map = rect(t, find.byType(SimpleMap));
+    await t.tapAt(Offset(map.left + 200, map.center.dy));
+    SimpleMap.last.onGround();
+    await t.pumpAndSettle();
+    expect(find.text(l.allDetails), findsNothing);
+    expect(find.byType(WaypointPanel), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('with a screen reader', (t) async {
+    final handle = t.ensureSemantics();
+    await open(t);
+    await tap(t, find.text(l.records));
+    final sheet = find.byWidgetPredicate(
+      (w) =>
+          w is Semantics &&
+          w.properties.scopesRoute == true &&
+          w.properties.label == 'Dialog',
+    );
+    expect(
+      find.ancestor(of: find.text(l.setHere), matching: sheet),
+      findsOneWidget,
+    );
+    // It taps without a finger on the screen.
+    t.semantics.tap(
+      find.semantics.byPredicate((n) => n.tooltip == l.searchPlace),
+    );
+    await t.pumpAndSettle();
+    expect(find.byType(DeviceLine), findsNothing);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.byType(DeviceLine), findsOneWidget);
+    expect(find.text(l.setHere), findsNothing);
+    handle.dispose();
+    await close(t);
+  });
+
+  testWidgets('turned after the map was moved: it stays there', (t) async {
+    await open(t);
+    await choose(t);
+    final map = rect(t, find.byType(SimpleMap));
+    await t.dragFrom(
+      Offset(map.left + 150, map.center.dy),
+      const Offset(60, 20),
+    );
+    MapCamera? to;
+    SimpleMap.last.mover.onGo = (x) => to = x;
+    t.view
+      ..physicalSize = upright
+      ..padding = const FakeViewPadding(top: 58);
+    await t.pumpAndSettle();
+    expect(to, isNull);
+    await close(t);
+  });
+
   for (final lang in ['en', 'ja']) {
     testWidgets('all of "Records" fits, $lang', (t) async {
       await open(t, lang: lang, size: const Size(923, 411));

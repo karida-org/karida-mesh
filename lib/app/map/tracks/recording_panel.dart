@@ -154,12 +154,18 @@ class RecordingLine extends StatelessWidget {
         builder: (context, box) => _line(
           context,
           words: box.maxWidth >= MediaQuery.textScalerOf(context).scale(340),
+          // Next to a panel on a small phone.
+          narrow: box.maxWidth < MediaQuery.textScalerOf(context).scale(240),
         ),
       ),
     ),
   );
 
-  Widget _line(BuildContext context, {required bool words}) {
+  Widget _line(
+    BuildContext context, {
+    required bool words,
+    required bool narrow,
+  }) {
     final t = L10n.of(context);
     final m = MeshColors.of(context);
     final scheme = Theme.of(context).colorScheme;
@@ -183,6 +189,58 @@ class RecordingLine extends StatelessWidget {
       minimumSize: const Size(48, 48),
       padding: const EdgeInsets.symmetric(horizontal: 14),
     );
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          trackLine(t, recorder.time, recorder.metres),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontWeight: FontWeight.w700, color: m.heading),
+        ),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            state ?? t.trackRunning,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.2,
+              color: bad
+                  ? m.warning
+                  : state == null
+                  ? scheme.primary
+                  : m.muted,
+            ),
+          ),
+        ),
+      ],
+    );
+    final buttons = [
+      if (words) ...[
+        OutlinedButton.icon(
+          onPressed: change,
+          style: small,
+          icon: Icon(icon),
+          label: Text(word),
+        ),
+        FilledButton.icon(
+          onPressed: finish,
+          style: small,
+          icon: const Icon(Icons.stop_rounded),
+          label: Text(t.trackFinish),
+        ),
+      ] else ...[
+        IconButton(onPressed: change, tooltip: word, icon: Icon(icon)),
+        IconButton(
+          onPressed: finish,
+          tooltip: t.trackFinish,
+          icon: const Icon(Icons.stop_rounded),
+        ),
+      ],
+    ];
     return Material(
       color: Theme.of(context).cardTheme.color,
       shape: RoundedRectangleBorder(
@@ -190,68 +248,26 @@ class RecordingLine extends StatelessWidget {
         side: BorderSide(color: m.line),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 4, 4, 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        padding: narrow
+            ? const EdgeInsets.fromLTRB(16, 8, 8, 0)
+            : const EdgeInsets.fromLTRB(18, 4, 4, 4),
+        child: narrow
+            ? Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    trackLine(t, recorder.time, recorder.metres),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: m.heading,
-                    ),
-                  ),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      state ?? t.trackRunning,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.2,
-                        color: bad
-                            ? m.warning
-                            : state == null
-                            ? scheme.primary
-                            : m.muted,
-                      ),
-                    ),
-                  ),
+                  text,
+                  Row(mainAxisSize: MainAxisSize.min, children: buttons),
+                ],
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  Flexible(child: text),
+                  ...buttons,
                 ],
               ),
-            ),
-            if (words) ...[
-              OutlinedButton.icon(
-                onPressed: change,
-                style: small,
-                icon: Icon(icon),
-                label: Text(word),
-              ),
-              FilledButton.icon(
-                onPressed: finish,
-                style: small,
-                icon: const Icon(Icons.stop_rounded),
-                label: Text(t.trackFinish),
-              ),
-            ] else ...[
-              IconButton(onPressed: change, tooltip: word, icon: Icon(icon)),
-              IconButton(
-                onPressed: finish,
-                tooltip: t.trackFinish,
-                icon: const Icon(Icons.stop_rounded),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,7 +60,7 @@ class MapPage extends StatefulWidget {
     required this.areas,
     required this.search,
     this.header = const SizedBox.shrink(),
-    this.covered = false,
+    this.inFront = true,
     super.key,
   });
   final AppController c;
@@ -71,8 +72,8 @@ class MapPage extends StatefulWidget {
   /// Above the map.
   final Widget header;
 
-  /// Something that does not belong to the map is open beside it.
-  final bool covered;
+  /// The tab of the map is chosen, also if something is open over it.
+  final bool inFront;
 
   @override
   State<MapPage> createState() => _MapPageState();
@@ -121,7 +122,6 @@ class _MapPageState extends State<MapPage> {
   /// How many sheets and questions are open. One can open while another still
   /// closes. The map behind stays as it is, and keeps the own place.
   int _sheets = 0;
-  DateTime? _sheetClosed;
   bool _recordsOpen = false;
 
   /// The phone is held sideways, so panels are beside the map.
@@ -154,6 +154,7 @@ class _MapPageState extends State<MapPage> {
     _waypoints.addListener(_redraw);
     widget.c.openWaypoint.addListener(_openWaypoint);
     widget.c.arrivals.addListener(_onArrived);
+    OpenPanels.now.addListener(_redraw);
     _tracks = TrackFlow(
       widget.c.recorder,
       Tracks(widget.c.tracks),
@@ -204,6 +205,7 @@ class _MapPageState extends State<MapPage> {
     _waypoints.dispose();
     widget.c.openWaypoint.removeListener(_openWaypoint);
     widget.c.arrivals.removeListener(_onArrived);
+    OpenPanels.now.removeListener(_redraw);
     _tracks.dispose();
     _plans.dispose();
     _life.dispose();
@@ -330,15 +332,27 @@ class _MapPageState extends State<MapPage> {
       };
 
   /// Does it again after the phone was turned, because the panel is somewhere
-  /// else then.
+  /// else then. Not if the user has moved the map since then.
   VoidCallback? _again;
+  Offset _down = Offset.zero;
+
+  /// Something on the map was chosen without a tap next to the open sheet, for
+  /// example with a screen reader.
+  void _closeSheets() {
+    if (_sheets > 0) closePanels(context);
+  }
 
   /// Moves the map so that the panel does not cover [at]. The circle with
   /// [radius] fits next to the panel, but the map does not come closer than it
   /// was. A [found] place decides by itself how much is shown.
   void _reveal(Spot at, {double? radius, FoundPlace? found}) {
+    _closeSheets();
+    _again = () => _moveTo(at, radius: radius, found: found);
+    _again!();
+  }
+
+  void _moveTo(Spot at, {double? radius, FoundPlace? found}) {
     _waiting = null;
-    _again = () => _reveal(at, radius: radius, found: found);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final covers = _covers;
       if (!mounted || covers == null) return;
@@ -372,12 +386,7 @@ class _MapPageState extends State<MapPage> {
 
   /// The map was touched next to an open sheet, which closes only that.
   void _onGround() {
-    final closed = _sheetClosed;
-    if (closed != null &&
-        DateTime.now().difference(closed) < const Duration(milliseconds: 500)) {
-      return;
-    }
-    _close();
+    if (!OpenPanels.now.closedByTap) _close();
   }
 
   void _close() {
@@ -393,6 +402,7 @@ class _MapPageState extends State<MapPage> {
   // Search.
 
   Future<void> _openSearch() async {
+    closePanels(context);
     _stopWaiting();
     final place = await Navigator.of(context).push(
       MaterialPageRoute<FoundPlace>(
@@ -620,6 +630,7 @@ class _MapPageState extends State<MapPage> {
   }
 
   void _onTrack() {
+    _closeSheets();
     _stopWaiting();
     _plans.closePanel();
     setState(() {
@@ -667,7 +678,6 @@ class _MapPageState extends State<MapPage> {
       return await question();
     } finally {
       _sheets--;
-      _sheetClosed = DateTime.now();
       _redraw();
     }
   }
@@ -885,7 +895,7 @@ class _MapPageState extends State<MapPage> {
       _side = side;
       if (about != null) _again?.call();
     }
-    final covered = side && (about != null || _sheets > 0 || widget.covered);
+    final covered = side && (about != null || OpenPanels.now.any);
     return PopScope(
       canPop: !(about != null || _plans.plan != null) || !widget.visible,
       onPopInvokedWithResult: (popped, _) {
@@ -938,7 +948,10 @@ class _MapPageState extends State<MapPage> {
     final tight = below != null && _size.height < 360;
     final radius = chosen?.place!.radius;
     final threeD = _settings.threeD && !_failed;
-    final shown = widget.visible || _sheets > 0 || widget.covered;
+    final shown =
+        widget.visible ||
+        _sheets > 0 ||
+        (_side && widget.inFront && OpenPanels.now.any);
     final language = t.localeName == 'ja' ? 'ja' : 'en';
     // What is not for the buttons: a panel, or the camera of the phone.
     final right = covered
@@ -992,7 +1005,11 @@ class _MapPageState extends State<MapPage> {
         Positioned.fill(
           child: Listener(
             behavior: HitTestBehavior.translucent,
-            onPointerDown: (_) {
+            onPointerMove: (e) {
+              if ((e.position - _down).distance > kTouchSlop) _again = null;
+            },
+            onPointerDown: (e) {
+              _down = e.position;
               if (!_failed) _settings.seeSources(_settings.kind);
             },
             child: widget.map(

@@ -165,6 +165,7 @@ class _SendSheetState extends State<_SendSheet> {
         child: Text(t.cancel),
       );
       return PanelBody(
+        top: 20,
         // Little height: side by side.
         main: side
             ? Row(

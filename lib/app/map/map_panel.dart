@@ -12,6 +12,7 @@ class PanelBody extends StatelessWidget {
     required this.children,
     this.main,
     this.after = const [],
+    this.top = 16,
     super.key,
   });
   final List<Widget> children;
@@ -19,6 +20,9 @@ class PanelBody extends StatelessWidget {
 
   /// Less important than [main].
   final List<Widget> after;
+
+  /// The space above, if the panel is at the bottom.
+  final double top;
 
   Widget _column(List<Widget> children) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -31,7 +35,7 @@ class PanelBody extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!isSideways(context)) {
       return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        padding: EdgeInsets.fromLTRB(20, top, 20, 20),
         child: PageWidth(
           heightFactor: 1,
           child: _column([...children, ?main, ...after]),

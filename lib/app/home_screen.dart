@@ -415,7 +415,7 @@ class _HomeScreenState extends State<HomeScreen> {
           search: widget.search,
           // A panel beside the map reaches up to the top, next to this.
           header: _header(onMap: side),
-          covered: side && _deviceOpen && _page == _map,
+          inFront: _page == _map,
         ),
         Column(
           children: [
@@ -447,8 +447,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  bool _deviceOpen = false;
-
   /// [onMap]: the line of the recording is on the map, so it is not needed
   /// here too. Only an interrupted one has none there.
   Widget _header({required bool onMap}) {
@@ -469,9 +467,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   DeviceLine(
                     widget.c,
                     onDevices: () => setState(() => _page = _devices),
-                    onSheet: (open) {
-                      if (mounted) setState(() => _deviceOpen = open);
-                    },
                   ),
                   ListenableBuilder(
                     listenable: recorder,

@@ -285,6 +285,7 @@ void main() {
     ('en', Size(923, 411)),
     ('ja', Size(923, 411)),
     ('en', Size(667, 375)),
+    ('ja', Size(600, 360)),
   ]) {
     testWidgets('held sideways: one line on the map, $lang $size', (t) async {
       await open(t);
@@ -317,6 +318,10 @@ void main() {
       expect(find.text(l.setHere), findsOneWidget);
       final line = t.getRect(find.byType(RecordingLine));
       expect(line.bottom, lessThanOrEqualTo(size.height));
+      // And it can still be read.
+      final text = t.getRect(find.text(l.trackRunning));
+      expect(text.width, greaterThan(70));
+      expect(text.left, greaterThan(line.left));
       Finder button(String word) => find.byTooltip(word).evaluate().isEmpty
           ? find.text(word)
           : find.byTooltip(word);
