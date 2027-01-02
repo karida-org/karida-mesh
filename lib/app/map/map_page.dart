@@ -783,6 +783,8 @@ class _MapPageState extends State<MapPage> {
           _plans.hasPanel ||
           found != null ||
           track != null;
+      // No room for both above the panel: they would cover its point.
+      final tight = panel && _size.height < 360;
       final radius = chosen?.place!.radius;
       final threeD = _settings.threeD && !_failed;
       final shown = widget.visible || _sheet;
@@ -880,7 +882,7 @@ class _MapPageState extends State<MapPage> {
                     child: Column(
                       spacing: 8,
                       children: [
-                        if (_plans.plan case final plan?)
+                        if (_plans.plan case final plan? when !tight)
                           PlanBar(
                             plan,
                             checked: _plans.plans!.checked,
@@ -892,7 +894,7 @@ class _MapPageState extends State<MapPage> {
                             action: t.tryAgain,
                             onTap: () => setState(() => _failed = false),
                           ),
-                        ?_offlineNote(t),
+                        if (!tight) ?_offlineNote(t),
                         if (people.isEmpty && widget.c.current != null)
                           MapNote(t.mapPeople),
                       ],

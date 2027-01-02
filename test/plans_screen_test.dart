@@ -9,6 +9,7 @@ import 'package:karida_mesh/app/account/cloud_settings.dart';
 import 'package:karida_mesh/app/account/session_store.dart';
 import 'package:karida_mesh/app/app_controller.dart';
 import 'package:karida_mesh/app/map/map_input.dart';
+import 'package:karida_mesh/app/map/plans/plan_bar.dart';
 import 'package:karida_mesh/app/map/waypoints/waypoint_kinds.dart';
 import 'package:karida_mesh/app/my_device.dart';
 import 'package:karida_mesh/app/plans/plans_controller.dart';
@@ -403,6 +404,23 @@ void main() {
     plans.refresh();
     await settle(t);
     expect(map(t).selectedPin, isNull);
+    await close(t);
+  });
+
+  testWidgets('held sideways, nothing covers the chosen point', (t) async {
+    await open(t);
+    await showRidge(t);
+    await tapPin(t, 'Lunch');
+    expect(find.byType(PlanBar), findsOneWidget);
+    t.platformDispatcher.textScaleFactorTestValue = 1;
+    t.view.physicalSize = const Size(844, 390);
+    await settle(t);
+    expect(map(t).selectedPin, isNotNull);
+    expect(find.byType(PlanBar), findsNothing);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    expect(map(t).selectedPin, isNull);
+    expect(find.byType(PlanBar), findsOneWidget);
     await close(t);
   });
 
