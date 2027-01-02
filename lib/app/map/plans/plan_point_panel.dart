@@ -68,6 +68,10 @@ class PlanPointPanel extends StatelessWidget {
       _ when failed => t.maybeNotThere,
       _ => null,
     };
+    final may =
+        now != null && c.teamTalk != null && (sent == null || old || failed);
+    final problem = c.waypointProblem;
+    final other = now != null && c.isFromOtherDevice(now);
     return MapPanel(
       title: title,
       lines: waypointLines(
@@ -80,6 +84,23 @@ class PlanPointPanel extends StatelessWidget {
         away: own == null ? null : awayText(t, own!, at),
       ),
       onClose: onClose,
+      main: may && problem != WaypointProblem.public
+          ? FilledButton.icon(
+              onPressed: problem == null && !other ? onSend : null,
+              icon: const Icon(Icons.send_rounded),
+              label: Text(sent == null ? t.sendToTeam : t.sendAgain),
+            )
+          : null,
+      after: [
+        if (sent != null)
+          c.mayEnd(sent)
+              ? OutlinedButton.icon(
+                  onPressed: onEnd,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: Text(t.deleteForTeam, textAlign: TextAlign.center),
+                )
+              : Text(t.planEndHow, style: TextStyle(color: m.muted)),
+      ],
       children: [
         if (note.isNotEmpty) Text(note, style: const TextStyle(fontSize: 16)),
         Column(
@@ -103,40 +124,15 @@ class PlanPointPanel extends StatelessWidget {
           ],
         ),
         if (warning != null) Text(warning, style: TextStyle(color: m.warning)),
-        if (now != null &&
-            c.teamTalk != null &&
-            (sent == null || old || failed))
-          ..._send(t, m, now),
-        if (sent != null)
-          c.mayEnd(sent)
-              ? OutlinedButton.icon(
-                  onPressed: onEnd,
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  label: Text(t.deleteForTeam, textAlign: TextAlign.center),
-                )
-              : Text(t.planEndHow, style: TextStyle(color: m.muted)),
+        if (may && (problem != null || other))
+          Text(switch (problem) {
+            WaypointProblem.public => t.sendNotPublic,
+            WaypointProblem.notSetUp => t.notSetUp,
+            WaypointProblem.notConnected => t.sendWhenConnected,
+            null => t.sentByOther,
+          }, style: TextStyle(color: m.muted)),
       ],
     );
-  }
-
-  List<Widget> _send(L10n t, MeshColors m, Waypoint now) {
-    final problem = c.waypointProblem;
-    final other = c.isFromOtherDevice(now);
-    return [
-      if (problem != null || other)
-        Text(switch (problem) {
-          WaypointProblem.public => t.sendNotPublic,
-          WaypointProblem.notSetUp => t.notSetUp,
-          WaypointProblem.notConnected => t.sendWhenConnected,
-          null => t.sentByOther,
-        }, style: TextStyle(color: m.muted)),
-      if (problem != WaypointProblem.public)
-        FilledButton.icon(
-          onPressed: problem == null && !other ? onSend : null,
-          icon: const Icon(Icons.send_rounded),
-          label: Text(sent == null ? t.sendToTeam : t.sendAgain),
-        ),
-    ];
   }
 }
 

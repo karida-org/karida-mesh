@@ -55,6 +55,27 @@ class _SavedPanelState extends State<SavedPanel> {
       title: t.trackSaved,
       lines: const [],
       onClose: widget.onClose,
+      main: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: TextButton(
+              onPressed: () => deleteTrack(context, widget.tracks, track),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              child: Text(t.deleteArea),
+            ),
+          ),
+          Expanded(
+            child: FilledButton(
+              onPressed: widget.onClose,
+              child: Text(t.trackDone),
+            ),
+          ),
+        ],
+      ),
       children: [
         TrackFigures(track.time, track.metres),
         TextField(
@@ -68,27 +89,6 @@ class _SavedPanelState extends State<SavedPanel> {
             floatingLabelBehavior: FloatingLabelBehavior.always,
             counterText: '',
           ),
-        ),
-        Row(
-          spacing: 12,
-          children: [
-            Expanded(
-              child: TextButton(
-                onPressed: () => deleteTrack(context, widget.tracks, track),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                ),
-                child: Text(t.deleteArea),
-              ),
-            ),
-            Expanded(
-              child: FilledButton(
-                onPressed: widget.onClose,
-                child: Text(t.trackDone),
-              ),
-            ),
-          ],
         ),
       ],
     );

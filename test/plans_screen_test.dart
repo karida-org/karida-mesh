@@ -8,8 +8,10 @@ import 'package:karida_mesh/app/account/account_scope.dart';
 import 'package:karida_mesh/app/account/cloud_settings.dart';
 import 'package:karida_mesh/app/account/session_store.dart';
 import 'package:karida_mesh/app/app_controller.dart';
+import 'package:karida_mesh/app/map/geo.dart';
 import 'package:karida_mesh/app/map/map_input.dart';
 import 'package:karida_mesh/app/map/plans/plan_bar.dart';
+import 'package:karida_mesh/app/map/plans/plan_point_panel.dart';
 import 'package:karida_mesh/app/map/waypoints/waypoint_kinds.dart';
 import 'package:karida_mesh/app/my_device.dart';
 import 'package:karida_mesh/app/plans/plans_controller.dart';
@@ -413,10 +415,18 @@ void main() {
     await tapPin(t, 'Lunch');
     expect(find.byType(PlanBar), findsOneWidget);
     t.platformDispatcher.textScaleFactorTestValue = 1;
+    MapCamera? to;
+    map(t).mover.onGo = (x) => to = x;
     t.view.physicalSize = const Size(844, 390);
     await settle(t);
     expect(map(t).selectedPin, isNotNull);
-    expect(find.byType(PlanBar), findsNothing);
+    // The bar stays, and the panel is beside the map.
+    final bar = t.getRect(find.byType(PlanBar));
+    final panel = t.getRect(find.byType(PlanPointPanel));
+    expect((panel.top, panel.right, panel.height), (0, 844, 390));
+    expect(bar.right, lessThan(panel.left));
+    // The map went there again, because the free part is another one.
+    expect(to, isNotNull);
     await t.binding.handlePopRoute();
     await settle(t);
     expect(map(t).selectedPin, isNull);

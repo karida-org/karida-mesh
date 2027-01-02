@@ -108,6 +108,10 @@ abstract final class MeshTheme {
         backgroundColor: surface,
         indicatorColor: leafTint,
       ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: surface,
+        indicatorColor: leafTint,
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(minimumSize: button, textStyle: label),
       ),

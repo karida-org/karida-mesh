@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
 import '../../backup/backup_scope.dart';
+import '../../sideways.dart';
 import '../sheet_title.dart';
 import 'track_pace.dart';
 import 'track_rest.dart';
@@ -17,11 +18,8 @@ Future<TrackChoice?> showTrackStart(
   required DevicePace? device,
   required bool explain,
   required bool rests,
-}) => showModalBottomSheet<TrackChoice>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: Theme.of(context).cardTheme.color,
+}) => showPanel<TrackChoice>(
+  context,
   builder: (_) => _Start(choice, device, explain: explain, rests: rests),
 );
 
@@ -59,6 +57,7 @@ class _StartState extends State<_Start> {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final m = MeshColors.of(context);
+    final side = isSideways(context);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
@@ -69,6 +68,8 @@ class _StartState extends State<_Start> {
           children: [
             SheetTitle(t.recordTrack),
             Flexible(
+              // The button stays at the bottom beside the map.
+              fit: side ? FlexFit.tight : FlexFit.loose,
               // Always with its bar: with large letters there is more below.
               child: Scrollbar(
                 controller: _scroll,
@@ -76,38 +77,45 @@ class _StartState extends State<_Start> {
                 child: SingleChildScrollView(
                   controller: _scroll,
                   padding: const EdgeInsets.only(right: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (widget.explain) ..._about(t, m),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4, bottom: 4),
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            t.paceTitle,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                      RadioGroup<TrackChoice>(
-                        groupValue: _choice,
-                        onChanged: (c) => setState(() => _choice = c!),
-                        child: Column(
-                          children: [
-                            for (final c in TrackChoice.values) _row(t, m, c),
-                          ],
-                        ),
-                      ),
-                      if (widget.rests && TrackRest.fits(_pace(_choice)!))
+                  // Draws the lines between the choices, so that they end
+                  // where the list ends.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.explain) ..._about(t, m),
                         Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            t.paceRest(paceTime(t, _pace(_choice)!.longest)),
-                            style: TextStyle(color: m.muted, fontSize: 14),
+                          padding: const EdgeInsets.only(top: 4, bottom: 4),
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              t.paceTitle,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
-                    ],
+                        RadioGroup<TrackChoice>(
+                          groupValue: _choice,
+                          onChanged: (c) => setState(() => _choice = c!),
+                          child: Column(
+                            children: [
+                              for (final c in TrackChoice.values) _row(t, m, c),
+                            ],
+                          ),
+                        ),
+                        if (widget.rests && TrackRest.fits(_pace(_choice)!))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              t.paceRest(paceTime(t, _pace(_choice)!.longest)),
+                              style: TextStyle(color: m.muted, fontSize: 14),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

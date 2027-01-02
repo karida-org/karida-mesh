@@ -96,15 +96,23 @@ double _yOf(double lat) =>
 double _latOf(double y) =>
     (2 * atan(exp((0.5 - y) * 2 * pi)) - pi / 2) * 180 / pi;
 
-/// The camera that shows [spot] this many points above the middle, with the
-/// direction and tilt of [now]. In 3D that is only about right.
-MapCamera above(Spot spot, double points, double zoom, MapCamera now) {
-  final far = points / cos(_rad(min(now.pitch, 65))) / _world(zoom);
+/// The camera that shows [spot] this many points [up] from the middle and to
+/// the [left] of it, with the direction and tilt of [now]. In 3D that is only
+/// about right.
+MapCamera beside(
+  Spot spot,
+  double zoom,
+  MapCamera now, {
+  double up = 0,
+  double left = 0,
+}) {
+  final down = up / cos(_rad(min(now.pitch, 65))) / _world(zoom);
+  final right = left / _world(zoom);
   final turned = _rad(now.bearing);
   return MapCamera(
     Spot(
-      _latOf(_yOf(spot.lat) + far * cos(turned)),
-      spot.lon - far * sin(turned) * 360,
+      _latOf(_yOf(spot.lat) + down * cos(turned) + right * sin(turned)),
+      spot.lon + (right * cos(turned) - down * sin(turned)) * 360,
     ),
     zoom,
   );

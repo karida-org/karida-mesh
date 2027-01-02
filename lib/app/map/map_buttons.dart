@@ -26,6 +26,7 @@ class MapButtons extends StatelessWidget {
     required this.onKinds,
     required this.onOwn,
     required this.onRecords,
+    this.side,
     super.key,
   });
 
@@ -40,12 +41,117 @@ class MapButtons extends StatelessWidget {
 
   /// The direction at the top, in degrees.
   final double bearing;
-  final VoidCallback onNorth, on3d, onKinds, onOwn, onRecords;
+  final VoidCallback onNorth, on3d, onKinds, onOwn;
+
+  /// Null: no button, because its sheet is open beside the map.
+  final VoidCallback? onRecords;
+
+  /// For a phone held sideways: what is above and below "Records" on the left.
+  /// The round buttons are on the right, below each other.
+  final ({Widget above, Widget? below})? side;
 
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final m = MeshColors.of(context);
+    final records = onRecords == null
+        ? null
+        : OutlinedButton.icon(
+            onPressed: onRecords,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(52, 52),
+              backgroundColor: Theme.of(context).cardTheme.color,
+              foregroundColor: m.heading,
+              side: BorderSide(color: m.line),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 24),
+            // Large letters shrink here instead of breaking the word.
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(t.records, maxLines: 1, softWrap: false),
+            ),
+          );
+    final round = Flex(
+      direction: low && side == null ? Axis.horizontal : Axis.vertical,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 12,
+      children: [
+        if (threeD == true && (bearing % 360 - 180).abs() < 179)
+          MapButton(
+            t.northUp,
+            onNorth,
+            Transform.rotate(
+              angle: -bearing * pi / 180,
+              child: const Icon(Icons.navigation_rounded, size: 26),
+            ),
+          ),
+        if (threeD case final on?)
+          MapButton(
+            on ? t.view2d : t.view3d,
+            on3d,
+            ExcludeSemantics(
+              child: Text(
+                on ? '2D' : '3D',
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        MapButton(
+          t.mapType,
+          onKinds,
+          const Icon(Icons.layers_outlined, size: 26),
+        ),
+        MapButton(
+          t.showOwn,
+          onOwn,
+          searching
+              ? const SizedBox.square(
+                  dimension: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                )
+              : const Icon(Icons.my_location_rounded, size: 26),
+        ),
+      ],
+    );
+    if (side case final side?) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            // The keyboard of a page above leaves nearly no height here. The
+            // map stays free where nothing is.
+            child: OverflowBox(
+              maxHeight: double.infinity,
+              alignment: Alignment.bottomLeft,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  side.above,
+                  if (records != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16),
+                      child: records,
+                    ),
+                  if (side.below case final below?)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16, top: 8),
+                      child: below,
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          FittedBox(fit: BoxFit.scaleDown, child: round),
+          const SizedBox(width: 16),
+        ],
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
       child: Row(
@@ -53,69 +159,8 @@ class MapButtons extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         spacing: 12,
         children: [
-          Flexible(
-            child: OutlinedButton.icon(
-              onPressed: onRecords,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(52, 52),
-                backgroundColor: Theme.of(context).cardTheme.color,
-                foregroundColor: m.heading,
-                side: BorderSide(color: m.line),
-              ),
-              icon: const Icon(Icons.add_rounded, size: 24),
-              // Large letters shrink here instead of breaking the word.
-              label: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(t.records, maxLines: 1, softWrap: false),
-              ),
-            ),
-          ),
-          Flex(
-            direction: low ? Axis.horizontal : Axis.vertical,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 12,
-            children: [
-              if (threeD == true && (bearing % 360 - 180).abs() < 179)
-                MapButton(
-                  t.northUp,
-                  onNorth,
-                  Transform.rotate(
-                    angle: -bearing * pi / 180,
-                    child: const Icon(Icons.navigation_rounded, size: 26),
-                  ),
-                ),
-              if (threeD case final on?)
-                MapButton(
-                  on ? t.view2d : t.view3d,
-                  on3d,
-                  ExcludeSemantics(
-                    child: Text(
-                      on ? '2D' : '3D',
-                      textScaler: TextScaler.noScaling,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              MapButton(
-                t.mapType,
-                onKinds,
-                const Icon(Icons.layers_outlined, size: 26),
-              ),
-              MapButton(
-                t.showOwn,
-                onOwn,
-                searching
-                    ? const SizedBox.square(
-                        dimension: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      )
-                    : const Icon(Icons.my_location_rounded, size: 26),
-              ),
-            ],
-          ),
+          Flexible(child: records ?? const SizedBox.shrink()),
+          round,
         ],
       ),
     );

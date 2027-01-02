@@ -281,6 +281,76 @@ void main() {
     db.close();
   });
 
+  for (final (lang, size) in const [
+    ('en', Size(923, 411)),
+    ('ja', Size(923, 411)),
+    ('en', Size(667, 375)),
+    ('ja', Size(600, 360)),
+  ]) {
+    testWidgets('held sideways: one line on the map, $lang $size', (t) async {
+      await open(t);
+      await toMap(t);
+      await start(t);
+      await found(t);
+      await walk(t, 1500);
+      final l = lookupL10n(Locale(lang));
+      t.view.physicalSize = size;
+      await t.pumpWidget(
+        KaridaMesh(
+          c,
+          locale: Locale(lang),
+          map: SimpleMap.new,
+          areas: SimpleAreas(),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.byType(RecordingLine), findsOneWidget);
+      expect(find.byType(RecordingPanel), findsNothing);
+      // The line on the map says it already.
+      expect(find.text(l.trackRunning), findsOneWidget);
+      await tap(t, find.text(l.tabTeam).first);
+      expect(find.text(l.trackRunning), findsOneWidget);
+      await tap(t, find.text(l.tabMap).first);
+
+      // It stays when a sheet opens beside the map.
+      await tap(t, find.text(l.records));
+      expect(find.text(l.setHere), findsOneWidget);
+      final line = t.getRect(find.byType(RecordingLine));
+      expect(line.bottom, lessThanOrEqualTo(size.height));
+      // And it can still be read.
+      final text = t.getRect(find.text(l.trackRunning));
+      expect(text.width, greaterThan(70));
+      expect(text.left, greaterThan(line.left));
+      Finder button(String word) => find.byTooltip(word).evaluate().isEmpty
+          ? find.text(word)
+          : find.byTooltip(word);
+      await tap(t, button(l.trackPause));
+      // That tap also closed the sheet.
+      expect(find.text(l.setHere), findsNothing);
+      expect(c.recorder.state, TrackState.paused);
+      expect(find.text(l.trackPaused), findsOneWidget);
+      await tap(t, button(l.trackContinue));
+      expect(c.recorder.state, TrackState.recording);
+      await tap(t, button(l.trackFinish));
+      expect(find.text(l.trackSaved), findsOneWidget);
+      expect(find.byType(RecordingLine), findsNothing);
+
+      // The name can be read while the keyboard is there.
+      await t.tap(find.byType(TextField));
+      t.view.viewInsets = FakeViewPadding(bottom: size.height * 0.55);
+      addTearDown(t.view.resetViewInsets);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'Ridge');
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      final field = t.getRect(find.byType(TextField));
+      expect(field.top, greaterThanOrEqualTo(0));
+      expect(field.bottom, lessThanOrEqualTo(size.height * 0.45 + 1));
+      await close(t);
+    });
+  }
+
   testWidgets('the bar is on every tab and leads to the map', (t) async {
     await open(t);
     await toMap(t);

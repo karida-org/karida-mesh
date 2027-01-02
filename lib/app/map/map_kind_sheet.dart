@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/mesh_theme.dart';
+import '../sideways.dart';
 import 'map_kind.dart';
 import 'map_settings.dart';
 import 'saved_areas.dart';
@@ -14,12 +15,9 @@ Future<bool> showMapKinds(
   SavedAreas areas, {
   required VoidCallback onChosen,
 }) async =>
-    await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
+    await showPanel<bool>(
+      context,
       barrierColor: Colors.black12,
-      backgroundColor: Theme.of(context).cardTheme.color,
       builder: (context) => ListenableBuilder(
         listenable: Listenable.merge([settings, areas]),
         builder: (context, _) => _Kinds(settings, areas, onChosen: onChosen),

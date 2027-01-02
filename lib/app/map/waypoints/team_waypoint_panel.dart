@@ -64,6 +64,26 @@ class TeamWaypointPanel extends StatelessWidget {
         away: own == null ? null : awayText(t, own!, Place(w.lat, w.lon)),
       ),
       onClose: onClose,
+      main: Row(
+        spacing: 12,
+        children: [
+          if (onKeep case final onKeep?)
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onKeep,
+                icon: const Icon(Icons.place_outlined),
+                label: Text(t.keepForMe),
+              ),
+            ),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: onHide,
+              icon: const Icon(Icons.visibility_off_outlined),
+              label: Text(t.hideWaypoint),
+            ),
+          ),
+        ],
+      ),
       children: [
         if (w.note.isNotEmpty)
           Text(w.note, style: const TextStyle(fontSize: 16)),
@@ -71,26 +91,6 @@ class TeamWaypointPanel extends StatelessWidget {
           children: [
             PanelRow(t.waypointBy, '$who · ${momentText(t, w.time)}'),
             PanelRow(t.waypointUntil, untilText(t, w.until)),
-          ],
-        ),
-        Row(
-          spacing: 12,
-          children: [
-            if (onKeep case final onKeep?)
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onKeep,
-                  icon: const Icon(Icons.place_outlined),
-                  label: Text(t.keepForMe),
-                ),
-              ),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: onHide,
-                icon: const Icon(Icons.visibility_off_outlined),
-                label: Text(t.hideWaypoint),
-              ),
-            ),
           ],
         ),
       ],
