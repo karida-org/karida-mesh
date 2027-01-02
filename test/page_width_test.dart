@@ -38,7 +38,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1366, 1024);
+    tester.view.physicalSize = const Size(1024, 1366);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
@@ -58,9 +58,9 @@ void main() {
         ),
       ),
     );
-    expect(tester.getSize(find.byType(MapPanel)).width, 1366);
+    expect(tester.getSize(find.byType(MapPanel)).width, 1024);
     expect(tester.getSize(find.byType(MapPanel)).height, lessThan(200));
     final row = tester.getRect(find.byKey(const Key('row')));
-    expect((row.left, row.width), (323, 720));
+    expect((row.left, row.width), (152, 720));
   });
 }

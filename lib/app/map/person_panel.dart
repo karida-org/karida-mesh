@@ -37,6 +37,11 @@ class PersonPanel extends StatelessWidget {
         if (away != null) Text(away, style: const TextStyle(fontSize: 16)),
       ],
       onClose: onClose,
+      main: FilledButton.icon(
+        onPressed: onMessage,
+        icon: const Icon(Icons.chat_bubble_outline_rounded),
+        label: Text(t.sendMessage),
+      ),
       children: [
         if (place.radius != null)
           DecoratedBox(
@@ -58,11 +63,6 @@ class PersonPanel extends StatelessWidget {
             if (p.battery case final b?)
               PanelRow(t.deviceBattery, b > 100 ? t.batteryPlugged : '$b%'),
           ],
-        ),
-        FilledButton.icon(
-          onPressed: onMessage,
-          icon: const Icon(Icons.chat_bubble_outline_rounded),
-          label: Text(t.sendMessage),
         ),
       ],
     );

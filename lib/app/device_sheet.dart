@@ -7,6 +7,7 @@ import '../radio/radio_session.dart';
 import '../theme/mesh_theme.dart';
 import 'app_controller.dart';
 import 'map/sheet_title.dart';
+import 'sideways.dart';
 import 'team_text.dart';
 import 'widgets.dart';
 
@@ -41,11 +42,8 @@ class StateDot extends StatelessWidget {
 /// What matters most about the device in use. True if the user wants to see
 /// the page with all devices.
 Future<bool> showDevice(BuildContext context, AppController c) async =>
-    await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Theme.of(context).cardTheme.color,
+    await showPanel<bool>(
+      context,
       builder: (_) =>
           ListenableBuilder(listenable: c, builder: (_, _) => _DeviceSheet(c)),
     ) ??
@@ -65,6 +63,7 @@ class _DeviceSheet extends StatelessWidget {
     final level = data?.battery;
     void all() => Navigator.pop(context, true);
     return SafeArea(
+      left: !isSideways(context),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
         child: Column(

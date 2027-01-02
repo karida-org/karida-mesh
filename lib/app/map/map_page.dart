@@ -17,9 +17,11 @@ import '../account/account_scope.dart';
 import '../plans/plan_text.dart';
 import '../plans/plans_scope.dart';
 import '../plans/plans_screen.dart';
+import '../sideways.dart';
 import 'areas_screen.dart';
 import 'geo.dart';
 import 'map_buttons.dart';
+import 'map_frame.dart';
 import 'map_input.dart';
 import 'map_kind.dart';
 import 'map_kind_sheet.dart';
@@ -56,6 +58,8 @@ class MapPage extends StatefulWidget {
     required this.map,
     required this.areas,
     required this.search,
+    this.header = const SizedBox.shrink(),
+    this.covered = false,
     super.key,
   });
   final AppController c;
@@ -63,6 +67,12 @@ class MapPage extends StatefulWidget {
   final MapBuilder map;
   final AreaStore areas;
   final PlaceSearch search;
+
+  /// Above the map.
+  final Widget header;
+
+  /// Something that does not belong to the map is open beside it.
+  final bool covered;
 
   @override
   State<MapPage> createState() => _MapPageState();
@@ -108,8 +118,14 @@ class _MapPageState extends State<MapPage> {
   /// The place somebody searched for. Never together with the other two.
   FoundPlace? _found;
 
-  /// A sheet is open. The map behind stays as it is, and keeps the own place.
-  bool _sheet = false;
+  /// How many sheets and questions are open. One can open while another still
+  /// closes. The map behind stays as it is, and keeps the own place.
+  int _sheets = 0;
+  DateTime? _sheetClosed;
+  bool _recordsOpen = false;
+
+  /// The phone is held sideways, so panels are beside the map.
+  bool _side = false;
 
   Spot? _own;
   bool _allowed = false;
@@ -237,7 +253,7 @@ class _MapPageState extends State<MapPage> {
   MapCamera _everybody(List<Peer> people) => around(
     [for (final p in people) _spot(p)],
     max(120, _size.width - 160),
-    max(120, _size.height - 200),
+    max(120, _size.height - (_side ? 140 : 200)),
   );
 
   // Own place.
@@ -304,16 +320,32 @@ class _MapPageState extends State<MapPage> {
     _reveal(_spot(p), radius: p.place!.radius);
   }
 
+  /// How much the open panel covers, on the right or at the bottom. Null
+  /// without a panel. Only known after it was drawn.
+  ({double right, double bottom})? get _covers =>
+      switch (_panel.currentContext?.size) {
+        null => null,
+        final size when _side => (right: size.width, bottom: 0),
+        final size => (right: 0, bottom: size.height),
+      };
+
+  /// Does it again after the phone was turned, because the panel is somewhere
+  /// else then.
+  VoidCallback? _again;
+
   /// Moves the map so that the panel does not cover [at]. The circle with
-  /// [radius] fits above the panel, but the map does not come closer than it
+  /// [radius] fits next to the panel, but the map does not come closer than it
   /// was. A [found] place decides by itself how much is shown.
   void _reveal(Spot at, {double? radius, FoundPlace? found}) {
     _waiting = null;
-    // The panel covers a part of the map. Its height is known only later.
+    _again = () => _reveal(at, radius: radius, found: found);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final height = _panel.currentContext?.size?.height;
-      if (!mounted || height == null) return;
-      final free = min(max(80.0, _size.height - height), _size.width);
+      final covers = _covers;
+      if (!mounted || covers == null) return;
+      final free = min(
+        max(80.0, _size.height - covers.bottom),
+        max(80.0, _size.width - covers.right),
+      );
       final now = max(12.0, _camera.zoom);
       final zoom = switch ((found?.metres, found, radius)) {
         (final metres?, _, _) => zoomFor(
@@ -329,9 +361,23 @@ class _MapPageState extends State<MapPage> {
         _ => now,
       };
       _placed = true;
-      _mover.go(above(at, height / 2, zoom, _camera));
+      _mover.go(_free(at, zoom, covers));
     });
     WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  /// Shows [at] in the middle of what the panel leaves of the map.
+  MapCamera _free(Spot at, double zoom, ({double right, double bottom}) c) =>
+      beside(at, zoom, _camera, up: c.bottom / 2, left: c.right / 2);
+
+  /// The map was touched next to an open sheet, which closes only that.
+  void _onGround() {
+    final closed = _sheetClosed;
+    if (closed != null &&
+        DateTime.now().difference(closed) < const Duration(milliseconds: 500)) {
+      return;
+    }
+    _close();
   }
 
   void _close() {
@@ -440,25 +486,28 @@ class _MapPageState extends State<MapPage> {
   }
 
   Future<void> _openRecords() async {
-    _sheet = true;
-    final choice = await showRecords(
-      context,
-      waypoints: _waypoints.all.length,
-      tracks: _tracks.tracks.all.length,
-      mayRecord: TrackPhone.supported && !_tracks.records,
-      plans: switch (_plans.plans) {
-        null => null,
-        final plans => aboutPlans(
-          L10n.of(context),
-          plans,
-          AccountScope.of(context)?.state,
-        ),
-      },
-    );
-    // The next page covers the map, and then the own place is gone.
-    final own = _allowed ? _own : null;
-    _sheet = false;
-    _redraw();
+    Spot? own;
+    final choice = await _overMap(() async {
+      setState(() => _recordsOpen = true);
+      final choice = await showRecords(
+        context,
+        waypoints: _waypoints.all.length,
+        tracks: _tracks.tracks.all.length,
+        mayRecord: TrackPhone.supported && !_tracks.records,
+        plans: switch (_plans.plans) {
+          null => null,
+          final plans => aboutPlans(
+            L10n.of(context),
+            plans,
+            AccountScope.of(context)?.state,
+          ),
+        },
+      );
+      _recordsOpen = false;
+      // The next page covers the map, and then the own place is gone.
+      own = _allowed ? _own : null;
+      return choice;
+    });
     if (choice == null || !mounted) return;
     _stopWaiting();
     if (choice == RecordsChoice.recordTrack) return _record();
@@ -491,7 +540,11 @@ class _MapPageState extends State<MapPage> {
     _placed = true;
     // Between the bar above and the buttons below.
     _mover.go(
-      around(spots, max(80, _size.width - 100), max(80, _size.height - 280)),
+      around(
+        spots,
+        max(80, _size.width - (_side ? 180 : 100)),
+        max(80, _size.height - (_side ? 150 : 280)),
+      ),
     );
   }
 
@@ -577,23 +630,24 @@ class _MapPageState extends State<MapPage> {
     if (widget.visible && OwnPlace.appIsOpen) _revealTrack();
   }
 
-  /// All of it, above the panel.
+  /// All of it, next to the panel.
   void _revealTrack() {
     _toTrack = false;
+    _again = _revealTrack;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final height = _panel.currentContext?.size?.height;
+      final covers = _covers;
       final track = _tracks.chosen;
-      if (!mounted || height == null || track == null) return;
+      if (!mounted || covers == null || track == null) return;
       final way = _tracks.tracks.shape(track.id).all;
       // From another phone, and its points are still on their way.
       if (way.isEmpty) return;
       final all = around(
         way,
-        max(80, _size.width - 80),
-        max(80, _size.height - height - 100),
+        max(80, _size.width - covers.right - (_side ? 160 : 80)),
+        max(80, _size.height - covers.bottom - 100),
       );
       _placed = true;
-      _mover.go(above(all.at, height / 2, all.zoom, _camera));
+      _mover.go(_free(all.at, all.zoom, covers));
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
@@ -607,11 +661,13 @@ class _MapPageState extends State<MapPage> {
 
   /// A sheet or a question. The map behind it stays as it is.
   Future<T> _overMap<T>(Future<T> Function() question) async {
-    _sheet = true;
+    _sheets++;
+    _redraw();
     try {
       return await question();
     } finally {
-      _sheet = false;
+      _sheets--;
+      _sheetClosed = DateTime.now();
       _redraw();
     }
   }
@@ -624,13 +680,11 @@ class _MapPageState extends State<MapPage> {
   }
 
   Future<void> _delete(Waypoint w) async {
-    _sheet = true;
-    await _flow.delete(context, w);
-    _sheet = false;
-    _redraw();
+    await _overMap(() => _flow.delete(context, w));
   }
 
   void _onHold(Spot at) {
+    closePanels(context);
     _stopWaiting();
     _close();
     unawaited(HapticFeedback.mediumImpact());
@@ -647,15 +701,14 @@ class _MapPageState extends State<MapPage> {
   }
 
   Future<void> _chooseKind() async {
-    _sheet = true;
-    final toAreas = await showMapKinds(
-      context,
-      _settings,
-      _areas,
-      onChosen: () => setState(() => _failed = false),
+    final toAreas = await _overMap(
+      () => showMapKinds(
+        context,
+        _settings,
+        _areas,
+        onChosen: () => setState(() => _failed = false),
+      ),
     );
-    _sheet = false;
-    _redraw();
     if (toAreas && mounted) await _openAreas();
   }
 
@@ -742,268 +795,338 @@ class _MapPageState extends State<MapPage> {
         )
       : TrackPanel(track, onClose: _close);
 
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      _size = box.biggest;
-      if (_demo != widget.c.isDemo) _onDemo();
-      if (!_made) return const SizedBox();
-      final t = L10n.of(context);
-      final people = _people;
-      if (_start == null) {
-        final before = _first ?? (_demo ? null : _settings.camera);
-        _start =
-            before ?? (people.isEmpty ? MapCamera.japan : _everybody(people));
-        _camera = _settings.threeD
-            ? MapCamera(_start!.at, _start!.zoom, pitch: MapCamera.tilt)
-            : _start!;
-        _placed = before != null || people.isNotEmpty;
-      } else if (!_placed && _waiting == null && people.isNotEmpty) {
-        _placed = true;
-        final everybody = _everybody(people);
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _mover.go(everybody),
-        );
-      }
-      _online = _areas.online;
-      final chosen = people.where((p) => p.num == _selected).firstOrNull;
-      final pin = _waypoints.find(_pin);
-      final team = [
-        for (final w in widget.c.teamWaypoints)
-          if (!w.hidden && w.own == null) w,
-      ];
-      final teamPin = team.where((w) => Pin.teamId(w.id) == _pin).firstOrNull;
-      _plans.settle();
-      final found = _found;
-      final track = _tracks.chosen;
-      final panel =
-          chosen != null ||
-          pin != null ||
-          teamPin != null ||
-          _plans.hasPanel ||
-          found != null ||
-          track != null;
-      // No room for both above the panel: they would cover its point.
-      final tight = panel && _size.height < 360;
-      final radius = chosen?.place!.radius;
-      final threeD = _settings.threeD && !_failed;
-      final shown = widget.visible || _sheet;
-      final language = t.localeName == 'ja' ? 'ja' : 'en';
-      return PopScope(
-        canPop: !(panel || _plans.plan != null) || !widget.visible,
-        onPopInvokedWithResult: (popped, _) {
-          if (popped) return;
-          panel ? _close() : _plans.close();
-        },
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: (_) {
-                  if (!_failed) _settings.seeSources(_settings.kind);
-                },
-                child: widget.map(
-                  MapInput(
-                    kind: _settings.kind,
-                    names: _settings.names,
-                    threeD: threeD,
-                    language: language,
-                    empty: _failed,
-                    start: _start!,
-                    marks: [for (final p in people) _mark(t, p)],
-                    selected: chosen?.num,
-                    pins: [
-                      // Above the one it is a copy of.
-                      for (final w in _waypoints.all)
-                        Pin.of(w, team: widget.c.sentToTeam(w) != null),
-                      for (final w in team) Pin.ofTeam(w),
-                      ..._plans.pins(t),
-                    ],
-                    selectedPin:
-                        _plans.selectedPin ??
-                        (pin == null && teamPin == null ? null : _pin),
-                    found: found == null ? null : (found.at, found.title(t)),
-                    onPin: (id) {
-                      if (_waypoints.find(id) case final w?) {
-                        _selectPin(w);
-                      } else if (_plans.pointOfPin(id) case final p?) {
-                        _selectPoint(p);
-                      } else if ([
-                            ...team,
-                            ..._plans.left,
-                          ].where((w) => Pin.teamId(w.id) == id).firstOrNull
-                          case final w?) {
-                        w.isOfPlan ? _selectSent(w) : _selectTeam(w);
-                      }
-                    },
-                    onHold: _onHold,
-                    area: radius == null
-                        ? null
-                        : circle(_spot(chosen!), radius),
-                    saved: [
-                      if (!_online && _settings.kind == MapKind.karida)
-                        for (final a in _areas.ready)
-                          square(a.plan.centre, a.plan.km * 1000),
-                    ],
-                    plan: _plans.plan,
-                    tracks: _tracks.shapes,
-                    shown: shown,
-                    showOwn: _allowed && shown,
-                    mover: _mover,
-                    onMark: (who) {
-                      final p = _people.where((p) => p.num == who).firstOrNull;
-                      if (p != null) _select(p);
-                    },
-                    onGround: _close,
-                    onOwn: _onOwn,
-                    onMoved: _onMoved,
-                    onFailed: () => setState(() => _failed = true),
-                    onAgain: () => setState(() => _failed = false),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              top: 12,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  // Not on the right, where the other buttons can reach up to here.
-                  MapButton(
-                    t.searchPlace,
-                    _openSearch,
-                    const Icon(Icons.search_rounded, size: 26),
-                  ),
-                  Expanded(
-                    child: Column(
-                      spacing: 8,
-                      children: [
-                        if (_plans.plan case final plan? when !tight)
-                          PlanBar(
-                            plan,
-                            checked: _plans.plans!.checked,
-                            onClose: _plans.close,
-                          ),
-                        if (_failed)
-                          MapNote(
-                            t.mapFailed,
-                            action: t.tryAgain,
-                            onTap: () => setState(() => _failed = false),
-                          ),
-                        if (!tight) ?_offlineNote(t),
-                        if (people.isEmpty && widget.c.current != null)
-                          MapNote(t.mapPeople),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!panel)
-                    MapButtons(
-                      low: _size.height < (_tracks.records ? 480 : 360),
-                      searching: _searching != null,
-                      threeD: _failed ? null : threeD,
-                      bearing: _camera.bearing,
-                      onNorth: _mover.north,
-                      on3d: () => _settings.threeD = !threeD,
-                      onKinds: _chooseKind,
-                      onOwn: _showOwn,
-                      onRecords: _openRecords,
-                    ),
-                  MapCredit(
-                    _settings.kind,
-                    language,
-                    threeD: threeD,
-                    full:
-                        widget.visible &&
-                        !_failed &&
-                        !_settings.sourcesSeen(_settings.kind),
-                    onSeen: () => _settings.seeSources(_settings.kind),
-                  ),
-                  if (!panel && _tracks.records)
-                    RecordingPanel(
-                      _tracks.recorder,
-                      // Large letters need more height.
-                      low:
-                          _size.height <
-                          MediaQuery.textScalerOf(context).scale(480),
-                    ),
-                  if (panel)
-                    Flexible(
-                      child: ConstrainedBox(
-                        key: _panel,
-                        constraints: BoxConstraints(
-                          maxHeight: max(120, _size.height * 0.75),
-                        ),
-                        child: chosen != null
-                            ? PersonPanel(
-                                chosen,
-                                own: _allowed ? _own : null,
-                                onClose: _close,
-                                onMessage: () =>
-                                    tapPerson(context, widget.c, chosen),
-                              )
-                            : track != null
-                            ? _trackPanel(track)
-                            : found != null
-                            ? FoundPanel(
-                                found,
-                                own: _allowed ? _own : null,
-                                onClose: _close,
-                                onKeep: () => _after(
-                                  _flow.write(
-                                    context,
-                                    found.at,
-                                    name: found.title(t),
-                                  ),
-                                ),
-                              )
-                            : _plans.hasPanel
-                            ? _pointPanel()
-                            : teamPin != null
-                            ? TeamWaypointPanel(
-                                teamPin,
-                                who: _name(teamPin.from),
-                                own: _allowed ? _own : null,
-                                onClose: _close,
-                                // Nothing made up stays on the phone.
-                                onKeep: _demo || _isKept(teamPin)
-                                    ? null
-                                    : () => _keep(teamPin),
-                                onHide: () => _hide(teamPin),
-                              )
-                            : WaypointPanel(
-                                pin!,
-                                own: _allowed ? _own : null,
-                                onClose: _close,
-                                onEdit: () => _after(
-                                  _flow.write(context, pin.spot, old: pin),
-                                ),
-                                onDelete: () => _delete(pin),
-                                c: widget.c,
-                                onSend: () => _overMap(
-                                  () => askToSend(context, widget.c, pin),
-                                ),
-                              ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+  /// What is known about the chosen thing. Null: nothing is chosen.
+  Widget? _panelOf({
+    required Peer? chosen,
+    required Track? track,
+    required TeamWaypoint? teamPin,
+    required Waypoint? pin,
+  }) {
+    final found = _found;
+    final own = _allowed ? _own : null;
+    if (chosen != null) {
+      return PersonPanel(
+        chosen,
+        own: own,
+        onClose: _close,
+        onMessage: () => tapPerson(context, widget.c, chosen),
+      );
+    }
+    if (track != null) return _trackPanel(track);
+    if (found != null) {
+      return FoundPanel(
+        found,
+        own: own,
+        onClose: _close,
+        onKeep: () => _after(
+          _flow.write(context, found.at, name: found.title(L10n.of(context))),
         ),
       );
-    },
-  );
+    }
+    if (_plans.hasPanel) return _pointPanel();
+    if (teamPin != null) {
+      return TeamWaypointPanel(
+        teamPin,
+        who: _name(teamPin.from),
+        own: own,
+        onClose: _close,
+        // Nothing made up stays on the phone.
+        onKeep: _demo || _isKept(teamPin) ? null : () => _keep(teamPin),
+        onHide: () => _hide(teamPin),
+      );
+    }
+    if (pin == null) return null;
+    return WaypointPanel(
+      pin,
+      own: own,
+      onClose: _close,
+      onEdit: () => _after(_flow.write(context, pin.spot, old: pin)),
+      onDelete: () => _delete(pin),
+      c: widget.c,
+      onSend: () => _overMap(() => askToSend(context, widget.c, pin)),
+    );
+  }
+
+  /// Where the map starts, or where it goes as soon as there are people.
+  void _place(List<Peer> people) {
+    if (_start == null) {
+      final before = _first ?? (_demo ? null : _settings.camera);
+      _start =
+          before ?? (people.isEmpty ? MapCamera.japan : _everybody(people));
+      _camera = _settings.threeD
+          ? MapCamera(_start!.at, _start!.zoom, pitch: MapCamera.tilt)
+          : _start!;
+      _placed = before != null || people.isNotEmpty;
+    } else if (!_placed && _waiting == null && people.isNotEmpty) {
+      _placed = true;
+      final everybody = _everybody(people);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _mover.go(everybody));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_demo != widget.c.isDemo) _onDemo();
+    final people = _people;
+    final chosen = people.where((p) => p.num == _selected).firstOrNull;
+    final pin = _waypoints.find(_pin);
+    final team = [
+      for (final w in widget.c.teamWaypoints)
+        if (!w.hidden && w.own == null) w,
+    ];
+    final teamPin = team.where((w) => Pin.teamId(w.id) == _pin).firstOrNull;
+    _plans.settle();
+    final track = _tracks.chosen;
+    final about = _made
+        ? _panelOf(chosen: chosen, track: track, teamPin: teamPin, pin: pin)
+        : null;
+    final side = isSideways(context);
+    if (side != _side) {
+      _side = side;
+      if (about != null) _again?.call();
+    }
+    final covered = side && (about != null || _sheets > 0 || widget.covered);
+    return PopScope(
+      canPop: !(about != null || _plans.plan != null) || !widget.visible,
+      onPopInvokedWithResult: (popped, _) {
+        if (popped) return;
+        about != null ? _close() : _plans.close();
+      },
+      child: MapFrame(
+        header: widget.header,
+        covered: covered,
+        panel: side && about != null
+            ? KeyedSubtree(key: _panel, child: about)
+            : null,
+        map: LayoutBuilder(
+          builder: (context, box) {
+            _size = box.biggest;
+            if (!_made) return const SizedBox();
+            _place(people);
+            return _map(
+              context,
+              people: people,
+              chosen: chosen,
+              pin: pin,
+              team: team,
+              teamPin: teamPin,
+              covered: covered,
+              below: side ? null : about,
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// The map with its buttons. [below]: the panel, if the phone is held
+  /// upright.
+  Widget _map(
+    BuildContext context, {
+    required List<Peer> people,
+    required Peer? chosen,
+    required Waypoint? pin,
+    required List<TeamWaypoint> team,
+    required TeamWaypoint? teamPin,
+    required bool covered,
+    required Widget? below,
+  }) {
+    final t = L10n.of(context);
+    _online = _areas.online;
+    final found = _found;
+    // No room for both above the panel: they would cover its point.
+    final tight = below != null && _size.height < 360;
+    final radius = chosen?.place!.radius;
+    final threeD = _settings.threeD && !_failed;
+    final shown = widget.visible || _sheets > 0 || widget.covered;
+    final language = t.localeName == 'ja' ? 'ja' : 'en';
+    // What is not for the buttons: a panel, or the camera of the phone.
+    final right = covered
+        ? panelWidth(context)
+        : MediaQuery.paddingOf(context).right;
+    final credit = MapCredit(
+      _settings.kind,
+      language,
+      threeD: threeD,
+      full:
+          widget.visible && !_failed && !_settings.sourcesSeen(_settings.kind),
+      onSeen: () => _settings.seeSources(_settings.kind),
+    );
+    final buttons = MapButtons(
+      low: _size.height < (_tracks.records ? 480 : 360),
+      side: !_side
+          ? null
+          : (
+              above: credit,
+              below: _tracks.records ? RecordingLine(_tracks.recorder) : null,
+            ),
+      searching: _searching != null,
+      threeD: _failed ? null : threeD,
+      bearing: _camera.bearing,
+      onNorth: _mover.north,
+      on3d: () => _settings.threeD = !threeD,
+      onKinds: _chooseKind,
+      onOwn: _showOwn,
+      onRecords: _side && _recordsOpen ? null : _openRecords,
+    );
+    final notes = Column(
+      spacing: 8,
+      crossAxisAlignment: _side
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        if (_plans.plan case final plan? when !tight)
+          PlanBar(plan, checked: _plans.plans!.checked, onClose: _plans.close),
+        if (_failed)
+          MapNote(
+            t.mapFailed,
+            action: t.tryAgain,
+            onTap: () => setState(() => _failed = false),
+          ),
+        if (!tight) ?_offlineNote(t),
+        if (people.isEmpty && widget.c.current != null) MapNote(t.mapPeople),
+      ],
+    );
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) {
+              if (!_failed) _settings.seeSources(_settings.kind);
+            },
+            child: widget.map(
+              MapInput(
+                kind: _settings.kind,
+                names: _settings.names,
+                threeD: threeD,
+                language: language,
+                empty: _failed,
+                start: _start!,
+                marks: [for (final p in people) _mark(t, p)],
+                selected: chosen?.num,
+                pins: [
+                  // Above the one it is a copy of.
+                  for (final w in _waypoints.all)
+                    Pin.of(w, team: widget.c.sentToTeam(w) != null),
+                  for (final w in team) Pin.ofTeam(w),
+                  ..._plans.pins(t),
+                ],
+                selectedPin:
+                    _plans.selectedPin ??
+                    (pin == null && teamPin == null ? null : _pin),
+                found: found == null ? null : (found.at, found.title(t)),
+                onPin: (id) {
+                  if (_waypoints.find(id) case final w?) {
+                    _selectPin(w);
+                  } else if (_plans.pointOfPin(id) case final p?) {
+                    _selectPoint(p);
+                  } else if ([
+                        ...team,
+                        ..._plans.left,
+                      ].where((w) => Pin.teamId(w.id) == id).firstOrNull
+                      case final w?) {
+                    w.isOfPlan ? _selectSent(w) : _selectTeam(w);
+                  }
+                },
+                onHold: _onHold,
+                area: radius == null ? null : circle(_spot(chosen!), radius),
+                saved: [
+                  if (!_online && _settings.kind == MapKind.karida)
+                    for (final a in _areas.ready)
+                      square(a.plan.centre, a.plan.km * 1000),
+                ],
+                plan: _plans.plan,
+                tracks: _tracks.shapes,
+                shown: shown,
+                showOwn: _allowed && shown,
+                mover: _mover,
+                onMark: (who) {
+                  final p = _people.where((p) => p.num == who).firstOrNull;
+                  if (p != null) _select(p);
+                },
+                onGround: _onGround,
+                onOwn: _onOwn,
+                onMoved: _onMoved,
+                onFailed: () => setState(() => _failed = true),
+                onAgain: () => setState(() => _failed = false),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 16,
+          right: right + 16,
+          top: 12,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              // Not on the right, where the other buttons can reach up to here.
+              MapButton(
+                t.searchPlace,
+                _openSearch,
+                const Icon(Icons.search_rounded, size: 26),
+              ),
+              Expanded(
+                child: _side
+                    ? Align(
+                        alignment: Alignment.topLeft,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.textScalerOf(context)
+                                .scale(280),
+                          ),
+                          child: notes,
+                        ),
+                      )
+                    : notes,
+              ),
+            ],
+          ),
+        ),
+        if (_side)
+          Positioned(
+            left: 0,
+            right: right,
+            bottom: MediaQuery.paddingOf(context).bottom + 8,
+            // The buttons shrink before they reach out of the map.
+            height: max(
+              0,
+              _size.height - MediaQuery.paddingOf(context).bottom - 16,
+            ),
+            child: buttons,
+          )
+        else
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (below == null) buttons,
+                credit,
+                if (below == null && _tracks.records)
+                  RecordingPanel(
+                    _tracks.recorder,
+                    // Large letters need more height.
+                    low:
+                        _size.height <
+                        MediaQuery.textScalerOf(context).scale(480),
+                  ),
+                if (below != null)
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: max(120, _size.height * 0.75),
+                      ),
+                      child: KeyedSubtree(key: _panel, child: below),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }

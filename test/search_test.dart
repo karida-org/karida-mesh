@@ -325,7 +325,7 @@ void main() {
       (const Size(667, 375), 1.0),
       (const Size(844, 390), 1.3),
     ]) {
-      testWidgets('above the panel, also after the keyboard: $size, $scale', (
+      testWidgets('next to the panel, also after the keyboard: $size, $scale', (
         t,
       ) async {
         await open(t, size: size, scale: scale);
@@ -343,7 +343,16 @@ void main() {
         }
         await t.pumpAndSettle();
         final map = t.getRect(find.byType(SimpleMap));
-        final panel = t.getRect(find.byType(FoundPanel)).top - map.top;
+        final side = size.width > size.height;
+        final rect = t.getRect(find.byType(FoundPanel));
+        final panel = side ? map.height : rect.top - map.top;
+        if (side) {
+          // In the middle of what the panel leaves of the map.
+          final metres = distance(to!.at, Spot(to!.at.lat, 136.1));
+          final left = pointsFor(metres, to!.at.lat, to!.zoom);
+          expect(to!.at.lon, greaterThan(136.1));
+          expect(map.center.dx - left, closeTo((map.left + rect.left) / 2, 2));
+        }
         // The whole lake, from its north to its south.
         expect(top(to!, 35.55, map.height), greaterThanOrEqualTo(0));
         expect(top(to!, 35.05, map.height), lessThanOrEqualTo(panel));

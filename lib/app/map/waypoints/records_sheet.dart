@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
+import '../../sideways.dart';
 import '../sheet_title.dart';
 import '../tracks/track_phone.dart';
 
@@ -14,11 +15,8 @@ Future<RecordsChoice?> showRecords(
   required int tracks,
   required bool mayRecord,
   String? plans,
-}) => showModalBottomSheet<RecordsChoice>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: Theme.of(context).cardTheme.color,
+}) => showPanel<RecordsChoice>(
+  context,
   builder: (context) =>
       _Records(waypoints, tracks, mayRecord: mayRecord, plans: plans),
 );
@@ -42,13 +40,21 @@ class _Records extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final m = MeshColors.of(context);
+    // Everything fits without scrolling then, but the hint comes last.
+    final side = isSideways(context);
+    final hint = Text(
+      t.holdHint,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: m.muted),
+    );
     return SafeArea(
+      left: !side,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+        padding: EdgeInsets.fromLTRB(20, side ? 8 : 16, 20, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
+          spacing: side ? 6 : 12,
           children: [
             SheetTitle(plans == null ? t.records : t.recordsAndPlans),
             FilledButton.icon(
@@ -56,11 +62,7 @@ class _Records extends StatelessWidget {
               icon: const Icon(Icons.add_location_alt_outlined),
               label: Text(t.setHere),
             ),
-            Text(
-              t.holdHint,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: m.muted),
-            ),
+            if (!side) hint,
             if (mayRecord)
               OutlinedButton.icon(
                 onPressed: () =>
@@ -93,6 +95,7 @@ class _Records extends StatelessWidget {
                 plans,
                 RecordsChoice.plans,
               ),
+            if (side) hint,
           ],
         ),
       ),
@@ -107,6 +110,7 @@ class _Records extends StatelessWidget {
     RecordsChoice choice,
   ) => ListTile(
     contentPadding: EdgeInsets.zero,
+    dense: isSideways(context),
     leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
     title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
     subtitle: Text(about),

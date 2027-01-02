@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
 import '../../backup/backup_scope.dart';
+import '../../sideways.dart';
 import '../sheet_title.dart';
 import 'track_pace.dart';
 import 'track_rest.dart';
@@ -17,11 +18,8 @@ Future<TrackChoice?> showTrackStart(
   required DevicePace? device,
   required bool explain,
   required bool rests,
-}) => showModalBottomSheet<TrackChoice>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: Theme.of(context).cardTheme.color,
+}) => showPanel<TrackChoice>(
+  context,
   builder: (_) => _Start(choice, device, explain: explain, rests: rests),
 );
 
@@ -59,7 +57,9 @@ class _StartState extends State<_Start> {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final m = MeshColors.of(context);
+    final side = isSideways(context);
     return SafeArea(
+      left: !side,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
         child: Column(
@@ -69,6 +69,8 @@ class _StartState extends State<_Start> {
           children: [
             SheetTitle(t.recordTrack),
             Flexible(
+              // The button stays at the bottom beside the map.
+              fit: side ? FlexFit.tight : FlexFit.loose,
               // Always with its bar: with large letters there is more below.
               child: Scrollbar(
                 controller: _scroll,

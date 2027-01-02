@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +25,8 @@ import 'map/waypoints/waypoint_kinds.dart';
 import 'messages_page.dart';
 import 'page_width.dart';
 import 'person_list.dart';
+import 'side_tabs.dart';
+import 'sideways.dart';
 import 'team_page.dart';
 import 'team_text.dart';
 
@@ -333,72 +336,147 @@ class _HomeScreenState extends State<HomeScreen> {
     final t = L10n.of(context);
     final c = widget.c;
     final front = ModalRoute.of(context)?.isCurrent ?? true;
-    return Scaffold(
+    final side = isSideways(context);
+    final tabs = homeTabs(t, c);
+    void select(int i) {
+      FocusScope.of(context).unfocus();
+      closePanels(context);
+      setState(() => _page = i);
+    }
+
+    // The same order of widgets in both cases, so that every page stays as it
+    // is when the phone is turned.
+    final page = Scaffold(
       body: SafeArea(
+        top: false,
         bottom: false,
-        child: ListenableBuilder(
-          listenable: c,
-          builder: (context, _) => Column(
-            children: [
-              DeviceLine(c, onDevices: () => setState(() => _page = _devices)),
-              TrackBar(c.recorder, onTap: _openTrack),
-              Expanded(
-                child: IndexedStack(
-                  index: _page,
-                  children: [
-                    MapPage(
-                      c,
-                      visible: _page == _map && front,
-                      map: widget.map,
-                      areas: widget.areas,
-                      search: widget.search,
-                    ),
-                    MessagesPage(
-                      c,
-                      visible: _page == _messages && front,
-                      team: _team,
-                      onTeam: (v) => setState(() => _team = v),
-                    ),
-                    PageWidth(child: TeamPage(c)),
-                    PageWidth(child: DevicesPage(c)),
-                  ],
+        left: !side,
+        right: !side,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (side) SideTabs(tabs, selected: _page, onSelected: select),
+            Expanded(
+              key: const ValueKey('pages'),
+              child: MediaQuery.removePadding(
+                context: context,
+                removeLeft: true,
+                removeRight: !side,
+                child: ListenableBuilder(
+                  listenable: c,
+                  builder: (context, _) => _pages(side: side, front: front),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _page,
-        onDestinationSelected: (i) {
-          FocusScope.of(context).unfocus();
-          setState(() => _page = i);
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.map_outlined),
-            label: t.tabMap,
-          ),
-          NavigationDestination(
-            icon: ListenableBuilder(
-              listenable: c,
-              builder: (_, _) => Badge(
-                isLabelVisible: c.unseenTotal > 0,
-                label: Text('${c.unseenTotal}'),
-                child: const Icon(Icons.chat_bubble_outline_rounded),
+      bottomNavigationBar: side
+          ? null
+          : NavigationBar(
+              selectedIndex: _page,
+              onDestinationSelected: select,
+              destinations: [
+                for (final (name, icon) in tabs)
+                  NavigationDestination(icon: icon, label: name),
+              ],
+            ),
+    );
+    // A note must not cover the tabs.
+    final theme = Theme.of(context);
+    return Theme(
+      data: !side
+          ? theme
+          : theme.copyWith(
+              snackBarTheme: theme.snackBarTheme.copyWith(
+                behavior: SnackBarBehavior.floating,
+                insetPadding: EdgeInsets.fromLTRB(
+                  MediaQuery.paddingOf(context).left + SideTabs.width + 24,
+                  0,
+                  MediaQuery.paddingOf(context).right + 16,
+                  12,
+                ),
               ),
             ),
-            label: t.tabMessages,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.group_outlined),
-            label: t.tabTeam,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.smartphone_rounded),
-            label: t.tabDevices,
-          ),
-        ],
+      child: page,
+    );
+  }
+
+  Widget _pages({required bool side, required bool front}) {
+    final c = widget.c;
+    return IndexedStack(
+      index: _page == _map ? 0 : 1,
+      children: [
+        MapPage(
+          c,
+          visible: _page == _map && front,
+          map: widget.map,
+          areas: widget.areas,
+          search: widget.search,
+          // A panel beside the map reaches up to the top, next to this.
+          header: _header(onMap: side),
+          covered: side && _deviceOpen && _page == _map,
+        ),
+        Column(
+          children: [
+            _header(onMap: false),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: SafeArea(
+                  child: IndexedStack(
+                    index: max(0, _page - 1),
+                    children: [
+                      MessagesPage(
+                        c,
+                        visible: _page == _messages && front,
+                        team: _team,
+                        onTeam: (v) => setState(() => _team = v),
+                      ),
+                      PageWidth(child: TeamPage(c)),
+                      PageWidth(child: DevicesPage(c)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  bool _deviceOpen = false;
+
+  /// [onMap]: the line of the recording is on the map, so it is not needed
+  /// here too. Only an interrupted one has none there.
+  Widget _header({required bool onMap}) {
+    final recorder = widget.c.recorder;
+    return MediaQuery.withClampedTextScaling(
+      // Held sideways there is little height, and little width next to a panel.
+      maxScaleFactor: isSideways(context) ? 1.3 : double.infinity,
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DeviceLine(
+              widget.c,
+              onDevices: () => setState(() => _page = _devices),
+              onSheet: (open) {
+                if (mounted) setState(() => _deviceOpen = open);
+              },
+            ),
+            ListenableBuilder(
+              listenable: recorder,
+              builder: (_, _) =>
+                  onMap && recorder.state != TrackState.interrupted
+                  ? const SizedBox.shrink()
+                  : TrackBar(recorder, onTap: _openTrack),
+            ),
+          ],
+        ),
       ),
     );
   }

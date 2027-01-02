@@ -134,12 +134,12 @@ void main() {
     });
 
     test('above: the middle of the map moves towards the viewer', () {
-      final flat = above(a, 100, 14, MapCamera.japan).at;
+      final flat = beside(a, 14, MapCamera.japan, up: 100).at;
       expect(flat.lat, lessThan(a.lat));
       expect(flat.lon, a.lon);
       // East is at the top, so the middle is further west.
       const east = MapCamera(a, 14, bearing: 90, pitch: 60);
-      final turned = above(a, 100, 14, east).at;
+      final turned = beside(a, 14, east, up: 100).at;
       expect(turned.lat, closeTo(a.lat, 1e-6));
       expect(turned.lon, lessThan(a.lon));
       expect(distance(a, turned), closeTo(2 * distance(a, flat), 5));

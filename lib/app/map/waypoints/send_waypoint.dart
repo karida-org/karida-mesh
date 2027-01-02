@@ -6,7 +6,10 @@ import '../../../l10n/app_localizations.dart';
 import '../../../theme/mesh_theme.dart';
 import '../../app_controller.dart';
 import '../../safety/chat_rules.dart';
+import '../../sideways.dart';
 import '../../team_text.dart';
+import '../map_panel.dart';
+import '../sheet_title.dart';
 import 'waypoint_kinds.dart';
 
 /// How long the team sees a waypoint.
@@ -105,11 +108,8 @@ Future<void> askToSend(
   Waypoint w,
 ) async {
   final talk = c.teamTalk;
-  final until = await showModalBottomSheet<ShowUntil>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Theme.of(context).cardTheme.color,
+  final until = await showPanel<ShowUntil>(
+    context,
     builder: (_) => _SendSheet(c, w),
   );
   if (until == null || !context.mounted) return;
@@ -154,13 +154,32 @@ class _SendSheetState extends State<_SendSheet> {
       final t = L10n.of(context);
       final c = widget.c;
       final ok = c.waypointProblem == null && c.teamTalk == _talk;
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
+      final side = isSideways(context);
+      final send = FilledButton.icon(
+        onPressed: ok ? () => Navigator.pop(context, _until) : null,
+        icon: const Icon(Icons.send_rounded),
+        label: Text(t.send),
+      );
+      final cancel = TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(t.cancel),
+      );
+      return PanelBody(
+        // Little height: side by side.
+        main: side
+            ? Row(
+                spacing: 12,
+                children: [
+                  Expanded(child: cancel),
+                  Expanded(child: send),
+                ],
+              )
+            : send,
+        after: [if (!side) cancel],
+        children: [
+          if (side)
+            SheetTitle(t.sendToTeamAsk)
+          else
             Text(
               t.sendToTeamAsk,
               style: TextStyle(
@@ -169,32 +188,22 @@ class _SendSheetState extends State<_SendSheet> {
                 color: MeshColors.of(context).heading,
               ),
             ),
-            Text(widget.w.title(t), style: const TextStyle(fontSize: 16)),
-            if (c.current case final device?)
-              SendOptions(
-                team: teamOf(t, device),
-                name: widget.w.name,
-                note: widget.w.note,
-                until: _until,
-                ofPlan: widget.w.id < 0,
-                onUntil: (u) => setState(() => _until = u),
-              ),
-            if (!ok)
-              Text(
-                t.connectToSend,
-                style: TextStyle(color: MeshColors.of(context).warning),
-              ),
-            FilledButton.icon(
-              onPressed: ok ? () => Navigator.pop(context, _until) : null,
-              icon: const Icon(Icons.send_rounded),
-              label: Text(t.send),
+          Text(widget.w.title(t), style: const TextStyle(fontSize: 16)),
+          if (c.current case final device?)
+            SendOptions(
+              team: teamOf(t, device),
+              name: widget.w.name,
+              note: widget.w.note,
+              until: _until,
+              ofPlan: widget.w.id < 0,
+              onUntil: (u) => setState(() => _until = u),
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(t.cancel),
+          if (!ok)
+            Text(
+              t.connectToSend,
+              style: TextStyle(color: MeshColors.of(context).warning),
             ),
-          ],
-        ),
+        ],
       );
     },
   );

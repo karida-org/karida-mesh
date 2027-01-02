@@ -4,6 +4,7 @@ What changes for people who use the app. Newest first. Versions follow [Semantic
 
 ## Unreleased
 
+- With the phone or tablet held sideways there is more room for the map: the tabs are on the left, and what you tap opens beside the map, with its main button always in view. The map can still be moved and its buttons still work
 - Your plans from Karida Cloud are in the app, if you are signed in: under "Records" on the map, with their points, lines and areas. They are kept on the phone and open without a signal, and the app says whether the map behind a plan is saved too. Send a single point of a plan to your team. If it is changed in the plan later, the app tells you, and sends nothing by itself. You change plans in Karida Cloud. Signing out removes them from the phone
 - Four more icons for waypoints: camp, toilet, summit and view. "Car" is now called "Parking", also on waypoints you already have. Karida Cloud has the same twelve
 - Save your waypoints and tracks in Karida Cloud, if you are signed in: they are still there with a new phone, and all your phones have the same. After signing in, the app asks, and nothing is sent before you choose "Save in Karida Cloud". You can switch it off or delete what is saved at any time. Messages, positions of others and the keys of your teams are not saved (only in builds that ask for it, none so far)

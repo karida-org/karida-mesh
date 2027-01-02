@@ -46,13 +46,12 @@ class FoundPanel extends StatelessWidget {
           ),
       ],
       onClose: onClose,
-      children: [
-        OutlinedButton.icon(
-          onPressed: onKeep,
-          icon: const Icon(Icons.add_location_alt_outlined),
-          label: Text(t.setHere),
-        ),
-      ],
+      main: OutlinedButton.icon(
+        onPressed: onKeep,
+        icon: const Icon(Icons.add_location_alt_outlined),
+        label: Text(t.setHere),
+      ),
+      children: const [],
     );
   }
 }

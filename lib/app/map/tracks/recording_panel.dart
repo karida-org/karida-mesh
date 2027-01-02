@@ -8,6 +8,15 @@ import 'track_figures.dart';
 import 'track_recorder.dart';
 import 'track_text.dart';
 
+/// Why nothing, or not everything, is recorded. In full, for a panel.
+String? _problem(L10n t, TrackRecorder recorder) => switch (recorder) {
+  TrackRecorder(full: true) => t.trackFull,
+  _ when recorder.state != TrackState.recording => null,
+  TrackRecorder(signal: TrackSignal.off) => t.trackOff,
+  TrackRecorder(signal: TrackSignal.searching) => t.ownSearching,
+  _ => null,
+};
+
 /// Below the map while there is a recording: how far, how long, and the
 /// buttons. [low]: one line, when there is little height.
 class RecordingPanel extends StatelessWidget {
@@ -30,14 +39,7 @@ class RecordingPanel extends StatelessWidget {
 
   bool get _runs => recorder.state == TrackState.recording;
 
-  /// Why nothing, or not everything, is recorded.
-  String? _note(L10n t) => switch (recorder) {
-    TrackRecorder(full: true) => t.trackFull,
-    _ when !_runs => null,
-    TrackRecorder(signal: TrackSignal.off) => t.trackOff,
-    TrackRecorder(signal: TrackSignal.searching) => t.ownSearching,
-    _ => null,
-  };
+  String? _note(L10n t) => _problem(t, recorder);
 
   void _pauseOrGoOn(BuildContext context) =>
       _runs ? recorder.pause() : resumeTrack(context, recorder);
@@ -130,6 +132,124 @@ class RecordingPanel extends StatelessWidget {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// On the map of a phone held sideways: distance, time and the buttons.
+class RecordingLine extends StatelessWidget {
+  const RecordingLine(this.recorder, {super.key});
+  final TrackRecorder recorder;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    // Very large letters would leave nothing of the map.
+    maxScaleFactor: 1.3,
+    child: ListenableBuilder(
+      listenable: recorder,
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, box) => _line(
+          context,
+          words: box.maxWidth >= MediaQuery.textScalerOf(context).scale(340),
+        ),
+      ),
+    ),
+  );
+
+  Widget _line(BuildContext context, {required bool words}) {
+    final t = L10n.of(context);
+    final m = MeshColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final runs = recorder.state == TrackState.recording;
+    final trouble = trackTrouble(t, recorder);
+    final state =
+        trouble ??
+        switch (recorder.signal) {
+          _ when !runs => t.trackPaused,
+          TrackSignal.resting => t.trackResting,
+          TrackSignal.unseen => t.trackSearching,
+          _ => null,
+        };
+    final bad = trouble != null || !runs;
+    void change() => runs ? recorder.pause() : resumeTrack(context, recorder);
+    void finish() => finishTrack(context, recorder);
+    final (word, icon) = runs
+        ? (t.trackPause, Icons.pause_rounded)
+        : (t.trackContinue, Icons.play_arrow_rounded);
+    final small = OutlinedButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+    );
+    return Material(
+      color: Theme.of(context).cardTheme.color,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+        side: BorderSide(color: m.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 4, 4, 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    trackLine(t, recorder.time, recorder.metres),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: m.heading,
+                    ),
+                  ),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      state ?? t.trackRunning,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.2,
+                        color: bad
+                            ? m.warning
+                            : state == null
+                            ? scheme.primary
+                            : m.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (words) ...[
+              OutlinedButton.icon(
+                onPressed: change,
+                style: small,
+                icon: Icon(icon),
+                label: Text(word),
+              ),
+              FilledButton.icon(
+                onPressed: finish,
+                style: small,
+                icon: const Icon(Icons.stop_rounded),
+                label: Text(t.trackFinish),
+              ),
+            ] else ...[
+              IconButton(onPressed: change, tooltip: word, icon: Icon(icon)),
+              IconButton(
+                onPressed: finish,
+                tooltip: t.trackFinish,
+                icon: const Icon(Icons.stop_rounded),
+              ),
+            ],
           ],
         ),
       ),
