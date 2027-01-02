@@ -39,7 +39,6 @@ class PanelBody extends StatelessWidget {
       );
     }
     return SafeArea(
-      left: false,
       child: LayoutBuilder(
         builder: (context, box) => Column(
           children: [

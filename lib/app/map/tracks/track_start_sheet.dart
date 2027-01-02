@@ -59,7 +59,6 @@ class _StartState extends State<_Start> {
     final m = MeshColors.of(context);
     final side = isSideways(context);
     return SafeArea(
-      left: !side,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
         child: Column(
@@ -78,38 +77,45 @@ class _StartState extends State<_Start> {
                 child: SingleChildScrollView(
                   controller: _scroll,
                   padding: const EdgeInsets.only(right: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (widget.explain) ..._about(t, m),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4, bottom: 4),
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            t.paceTitle,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                      RadioGroup<TrackChoice>(
-                        groupValue: _choice,
-                        onChanged: (c) => setState(() => _choice = c!),
-                        child: Column(
-                          children: [
-                            for (final c in TrackChoice.values) _row(t, m, c),
-                          ],
-                        ),
-                      ),
-                      if (widget.rests && TrackRest.fits(_pace(_choice)!))
+                  // Draws the lines between the choices, so that they end
+                  // where the list ends.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.explain) ..._about(t, m),
                         Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            t.paceRest(paceTime(t, _pace(_choice)!.longest)),
-                            style: TextStyle(color: m.muted, fontSize: 14),
+                          padding: const EdgeInsets.only(top: 4, bottom: 4),
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              t.paceTitle,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
-                    ],
+                        RadioGroup<TrackChoice>(
+                          groupValue: _choice,
+                          onChanged: (c) => setState(() => _choice = c!),
+                          child: Column(
+                            children: [
+                              for (final c in TrackChoice.values) _row(t, m, c),
+                            ],
+                          ),
+                        ),
+                        if (widget.rests && TrackRest.fits(_pace(_choice)!))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              t.paceRest(paceTime(t, _pace(_choice)!.longest)),
+                              style: TextStyle(color: m.muted, fontSize: 14),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

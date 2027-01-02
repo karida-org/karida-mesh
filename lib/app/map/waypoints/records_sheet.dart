@@ -48,7 +48,6 @@ class _Records extends StatelessWidget {
       style: TextStyle(color: m.muted),
     );
     return SafeArea(
-      left: !side,
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(20, side ? 8 : 16, 20, 12),
         child: Column(
@@ -110,7 +109,9 @@ class _Records extends StatelessWidget {
     RecordsChoice choice,
   ) => ListTile(
     contentPadding: EdgeInsets.zero,
-    dense: isSideways(context),
+    visualDensity: isSideways(context)
+        ? const VisualDensity(vertical: -4)
+        : null,
     leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
     title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
     subtitle: Text(about),

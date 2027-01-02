@@ -195,6 +195,24 @@ void main() {
     });
   }
 
+  testWidgets('writing a message: the whole field is there', (t) async {
+    await open(t);
+    await tap(t, find.text(l.tabMessages).first);
+    await t.tap(find.byType(TextField));
+    t.view.viewInsets = const FakeViewPadding(bottom: 260);
+    addTearDown(t.view.resetViewInsets);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    final field = rect(t, find.byType(TextField));
+    expect(field.top, greaterThanOrEqualTo(24));
+    expect(field.bottom, lessThanOrEqualTo(390 - 260));
+    expect(t.testTextInput.isVisible, isTrue);
+    t.view.resetViewInsets();
+    await t.pumpAndSettle();
+    expect(find.byType(DeviceLine), findsOneWidget);
+    await close(t);
+  });
+
   testWidgets('the camera on the right: nothing is below it', (t) async {
     await open(t, padding: const FakeViewPadding(right: 58, top: 24));
     expect(
@@ -316,6 +334,11 @@ void main() {
       await open(t, lang: lang, size: const Size(923, 411));
       await tap(t, find.text(l.records));
       expect(rect(t, find.text(l.waypoints)).bottom, lessThan(411));
+      // Not moved by the camera on the other side.
+      expect(
+        rect(t, find.byIcon(Icons.place_outlined)).left,
+        closeTo(923 - 336 + 20, 1),
+      );
       expect(rect(t, find.text(l.setHere)).top, greaterThan(24));
       await close(t);
     });

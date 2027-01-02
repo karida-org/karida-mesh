@@ -32,7 +32,12 @@ class PanelSurface extends StatelessWidget {
           ? const BorderRadius.horizontal(left: Radius.circular(24))
           : const BorderRadius.vertical(top: Radius.circular(24)),
       clipBehavior: Clip.antiAlias,
-      child: child,
+      // The camera on the left is far away from here.
+      child: MediaQuery.removePadding(
+        context: context,
+        removeLeft: side,
+        child: child,
+      ),
     );
   }
 }

@@ -252,8 +252,8 @@ class _MapPageState extends State<MapPage> {
 
   MapCamera _everybody(List<Peer> people) => around(
     [for (final p in people) _spot(p)],
-    max(120, _size.width - 160),
-    max(120, _size.height - (_side ? 140 : 200)),
+    max(120, _size.width - (_side ? 240 : 160)),
+    max(120, _size.height - (_side ? 180 : 200)),
   );
 
   // Own place.

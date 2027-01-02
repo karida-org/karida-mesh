@@ -453,6 +453,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// here too. Only an interrupted one has none there.
   Widget _header({required bool onMap}) {
     final recorder = widget.c.recorder;
+    // The keyboard of a phone held sideways leaves room for one field.
+    final typing =
+        isSideways(context) && MediaQuery.viewInsetsOf(context).bottom > 0;
     return MediaQuery.withClampedTextScaling(
       // Held sideways there is little height, and little width next to a panel.
       maxScaleFactor: isSideways(context) ? 1.3 : double.infinity,
@@ -460,22 +463,24 @@ class _HomeScreenState extends State<HomeScreen> {
         bottom: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            DeviceLine(
-              widget.c,
-              onDevices: () => setState(() => _page = _devices),
-              onSheet: (open) {
-                if (mounted) setState(() => _deviceOpen = open);
-              },
-            ),
-            ListenableBuilder(
-              listenable: recorder,
-              builder: (_, _) =>
-                  onMap && recorder.state != TrackState.interrupted
-                  ? const SizedBox.shrink()
-                  : TrackBar(recorder, onTap: _openTrack),
-            ),
-          ],
+          children: typing
+              ? const []
+              : [
+                  DeviceLine(
+                    widget.c,
+                    onDevices: () => setState(() => _page = _devices),
+                    onSheet: (open) {
+                      if (mounted) setState(() => _deviceOpen = open);
+                    },
+                  ),
+                  ListenableBuilder(
+                    listenable: recorder,
+                    builder: (_, _) =>
+                        onMap && recorder.state != TrackState.interrupted
+                        ? const SizedBox.shrink()
+                        : TrackBar(recorder, onTap: _openTrack),
+                  ),
+                ],
         ),
       ),
     );

@@ -63,7 +63,6 @@ class _DeviceSheet extends StatelessWidget {
     final level = data?.battery;
     void all() => Navigator.pop(context, true);
     return SafeArea(
-      left: !isSideways(context),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
         child: Column(
