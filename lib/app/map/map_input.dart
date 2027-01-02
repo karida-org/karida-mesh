@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../data/plan.dart';
 import '../../data/team_waypoint.dart';
 import '../../data/waypoint.dart';
 import 'geo.dart';
@@ -38,6 +39,8 @@ class Pin {
     required this.name,
     required this.kind,
     this.team = false,
+    this.plan = false,
+    this.spoken,
   });
 
   /// One of ours. [team]: it was sent.
@@ -54,11 +57,31 @@ class Pin {
         team: true,
       );
 
+  /// The point of the plan on the map with this place in its list.
+  Pin.ofPlan(int place, PlanPoint p, {bool team = false})
+    : this(
+        planId(place),
+        Spot(p.lat, p.lon),
+        name: p.name,
+        kind: p.kind,
+        team: team,
+        plan: true,
+      );
+
+  /// Far below those from others.
+  static int planId(int place) => -0x10000000000 - place;
+
   /// Those from others are below 0, so that no two pins have the same number.
   static int teamId(int id) => -id;
 
   /// The team has it too.
   final bool team;
+
+  /// From a plan of the user.
+  final bool plan;
+
+  /// For a screen reader, if the name alone is not enough.
+  final String? spoken;
   final int id;
   final Spot at;
 
@@ -85,6 +108,7 @@ class MapInput {
     required this.area,
     this.saved = const [],
     this.tracks = const [],
+    this.plan,
     this.frame,
     required this.shown,
     required this.showOwn,
@@ -126,6 +150,9 @@ class MapInput {
 
   /// Ways that were or are being recorded.
   final List<TrackShape> tracks;
+
+  /// Its lines and areas. The points are in [pins].
+  final Plan? plan;
 
   /// Shows a square in the middle with sides of this many metres.
   final double? frame;

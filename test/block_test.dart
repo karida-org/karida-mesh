@@ -237,6 +237,7 @@ void main() {
         'DROP TABLE blocked; DROP TABLE rules; DROP TABLE team_waypoints; '
         'DROP TABLE sync_items; DROP TABLE sync_state; '
         'DROP TABLE backup_choice; '
+        'DROP TABLE plans; DROP TABLE plan_state; DROP TABLE plan_points; '
         'DROP TABLE tracks; DROP TABLE track_points; '
         'ALTER TABLE waypoints DROP COLUMN arrived; '
         'DROP TABLE waypoint_packets; '

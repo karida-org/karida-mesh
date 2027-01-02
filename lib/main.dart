@@ -19,7 +19,10 @@ import 'app/map/phone_map.dart';
 import 'app/map/saved_areas.dart';
 import 'app/map/search/found_place.dart';
 import 'app/phone.dart';
+import 'app/plans/plans_controller.dart';
+import 'app/plans/plans_scope.dart';
 import 'app/start/opening.dart';
+import 'data/plan_server.dart';
 import 'data/sync/cloud_sync_server.dart';
 import 'l10n/app_localizations.dart';
 import 'notify/local_notifier.dart';
@@ -67,17 +70,39 @@ Future<void> main() async {
       if (account.person case final who?) c.kept.sync.choice.meet(who);
     });
   }
+  final plans = cloud == null || account == null
+      ? null
+      : PlansController(
+          c.kept.plans,
+          PlanServer(
+            url: cloud.url,
+            key: cloud.key,
+            token: account.token,
+            person: () => account.person,
+            client: http.Client(),
+          ),
+          c.log,
+          account: account,
+          person: () => account.person,
+          hasLeft: (whose) =>
+              account.isSignedOut ||
+              (account.userId != null && account.userId != whose),
+        );
   runApp(
     AccountScope(
       account,
       child: BackupScope(
         backup,
-        child: KaridaMesh(c, areas: PhoneAreas(), opening: true),
+        child: PlansScope(
+          plans,
+          child: KaridaMesh(c, areas: PhoneAreas(), opening: true),
+        ),
       ),
     ),
   );
   await account?.begin(); // The app never waits for it.
   backup?.begin();
+  plans?.begin();
 }
 
 class KaridaMesh extends StatelessWidget {

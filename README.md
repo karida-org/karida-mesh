@@ -23,12 +23,13 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SE
 - Waypoints from others in the team, in the messages and on the map until they end. The standard Meshtastic message. Keep a copy, or hide one
 - Tracks of the own way, only on Android so far: record, pause, finish, name, see on the map, share as a GPX file. Kept on the phone and not sent to anybody, unless the person [saves in Karida Cloud](#saving-in-karida-cloud). Works without a device, an account or a signal
 - Save own waypoints and tracks in Karida Cloud, and have the same on several phones, if the person is signed in and agreed (only in builds with `CLOUD_BACKUP`)
-- Sign in to a Karida account with a code by email, if the build has the settings for it. It is not needed for anything else
+- Plans drawn in Karida Cloud, only to look at, also without a signal, and single points of them for the team, see [Plans](#plans). Only if the person is signed in
+- Sign in to a Karida account with a code by email, if the build has the settings for it. Needed only for plans and for saving in Karida Cloud
 - A demo for people without a device: "Try without a device" on the "Devices" tab, also in the released app. Made-up people, marked as a demo everywhere, and nothing is sent by radio. Reviewers of the app stores use it too
 - Join a team with the QR code or link of an invitation, switch between the teams on the device, remove one, undo, and invite others. Standard Meshtastic links, only radio settings for Japan.
 - Create a team: a name, a new random key, and then the invitation. The team in use before stays on the device.
 
-It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, ping, sending the own place, recording tracks on an iPhone, using data from Karida Cloud.
+It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controller.dart`). That is the only model this was tested with, on firmware 2.7.15. Not there yet: messages of other channels, ping, sending the own place, recording tracks on an iPhone, drawing or changing a plan.
 
 ## Code
 
@@ -39,6 +40,7 @@ It changes the settings of a SenseCAP T1000-E only (`mayChange` in `app_controll
 - `lib/app/`: screens, and connecting again after the system closed the app
 - `lib/app/safety/`: blocking and reporting people, and the rules for messages. The app itself sends nothing. If the rules change, raise `RulesStore.version`
 - `lib/app/backup/`: saving in Karida Cloud: when it runs, the question after the sign-in and the part of the account page, see below
+- `lib/app/plans/`, `lib/app/map/plans/`: the pages with the plans, and a plan on the map, see below
 - `lib/app/account/`: signing in to the Karida account, see below
 - `lib/app/map/`: the map tab. Only `phone_map.dart`, `people_layer.dart`, `frame_layer.dart`, `own_place.dart` and `phone_areas.dart` know the map package, tests use `test/simple_map.dart` and `test/simple_areas.dart` instead
 - `lib/app/map/waypoints/`: setting, changing and listing waypoints. `waypoint_flow.dart` puts the pages in order
@@ -110,6 +112,19 @@ Only with `"CLOUD_BACKUP": "true"` next to the three settings of the account. Be
 - What a person deletes while saving is off goes to Karida Cloud when that person saves from this phone again. It is forgotten if somebody else saves from this phone in between, so the app points to the website.
 - The page never says "all saved" while something is waiting.
 - Tests use `test/fake_sync_cloud.dart` instead of a server.
+
+## Plans
+
+The app loads the plans of the person who is signed in and never changes them. In Karida Cloud they are the table `trip_plans`.
+
+- `PlansController` asks for the numbers of all plans and their revisions when the app comes to the front and when somebody opens the list. It loads only what has changed, and keeps all plans, without a choice.
+- A plan can hold what this version does not know, because Karida Cloud is newer. `Plan` leaves that out and shows the rest.
+- The plans go when the person signs out or somebody else signs in. They stay when the server ended the login or the phone cannot read it, because somebody outdoors still needs them.
+- A point for the team is sent like a waypoint of the phone, but with a number below 0 (`PlanStore.number`, `TeamWaypoint.isOfPlan`). The number stays the same, so a point that is sent again replaces the one the team has. After signing out the team still sees it, and the app can still delete it there.
+- The app never sends by itself when a plan was changed. It shows the old and the new place.
+- No name, note or place of a plan goes into the log.
+- Before a build with this goes to anybody, the privacy policy has to say that the app loads the plans and keeps them on the phone.
+- Tests use `test/plan_cloud.dart` instead of a server.
 
 ## Invitations
 

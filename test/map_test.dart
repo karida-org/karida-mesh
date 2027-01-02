@@ -603,7 +603,10 @@ void main() {
       );
       expect(logs, isNotEmpty);
       for (final f in logs) {
-        final all = String.fromCharCodes(f.readAsBytesSync());
+        // Without the times, which can have the same digits by chance.
+        final all = String.fromCharCodes(f.readAsBytesSync())
+            .replaceAll(RegExp('"t":"[^"]*"'), '');
+        expect(all, contains('POSITION_APP'));
         expect(all, isNot(matches(RegExp(r'35\.?4[45]|139\.?1'))));
         expect(all.toLowerCase(), isNot(contains('latitude')));
       }

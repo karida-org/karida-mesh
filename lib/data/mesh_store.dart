@@ -4,6 +4,7 @@ import '../radio/place.dart';
 import '../radio/radio_snapshot.dart';
 import 'block_store.dart';
 import 'message.dart';
+import 'plan_store.dart';
 import 'rules_store.dart';
 import 'sync/backup_choice.dart';
 import 'sync/sync_notes.dart';
@@ -27,6 +28,7 @@ class MeshStore {
   late final waypoints = WaypointStore(_db, notes);
   late final teamWaypoints = TeamWaypointStore(_db);
   late final tracks = TrackStore(_db, notes);
+  late final plans = PlanStore(_db);
   late final blocked = BlockStore(_db);
   late final rules = RulesStore(_db);
   late final sync = SyncStore(_db);
@@ -137,6 +139,14 @@ class MeshStore {
         BEGIN;
         ${BackupChoiceStore.table}
         PRAGMA user_version = 10;
+        COMMIT;
+      ''');
+    }
+    if (_db.userVersion < 11) {
+      _db.execute('''
+        BEGIN;
+        ${PlanStore.tables}
+        PRAGMA user_version = 11;
         COMMIT;
       ''');
     }

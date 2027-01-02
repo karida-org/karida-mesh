@@ -50,11 +50,15 @@ class SendOptions extends StatelessWidget {
     required this.note,
     required this.until,
     required this.onUntil,
+    this.ofPlan = false,
     super.key,
   });
   final String team, name, note;
   final ShowUntil until;
   final ValueChanged<ShowUntil> onUntil;
+
+  /// A point of a plan.
+  final bool ofPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +72,7 @@ class SendOptions extends StatelessWidget {
       spacing: 12,
       children: [
         Text(t.sendsExact(team)),
+        if (ofPlan) Text(t.planSendRest),
         if (cut)
           Text(
             t.shortened(
@@ -171,6 +176,7 @@ class _SendSheetState extends State<_SendSheet> {
                 name: widget.w.name,
                 note: widget.w.note,
                 until: _until,
+                ofPlan: widget.w.id < 0,
                 onUntil: (u) => setState(() => _until = u),
               ),
             if (!ok)

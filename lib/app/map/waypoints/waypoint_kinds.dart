@@ -58,8 +58,12 @@ extension PinWords on Pin {
   };
 
   /// Read aloud, no word twice. The colour tells whether the team has it.
-  String label(L10n t) =>
-      {kind.word(t), ?title(t), if (team) t.tabTeam}.join(', ');
+  String label(L10n t) => {
+    kind.word(t),
+    ?(spoken ?? title(t)),
+    if (plan) t.plan,
+    if (team) t.tabTeam,
+  }.join(', ');
 }
 
 /// Four in a row, six where there is room, fewer with large letters.
